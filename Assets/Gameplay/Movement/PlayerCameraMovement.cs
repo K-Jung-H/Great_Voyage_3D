@@ -1,0 +1,127 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace GreatVoyage.Movement
+{
+    [RequireComponent(typeof(PlanarActor))]
+    public sealed class PlayerCameraMovement : MonoBehaviour
+    {
+        [SerializeField] private InputActionAsset input;
+        [SerializeField] private Camera view;
+        [SerializeField] private float distance = 12;
+        [SerializeField] private float pitch = 45;
+        [SerializeField] private float sensitivity = .2f;
+        [SerializeField, Min(.1f)] private float inertiaDamping = 7;
+        [SerializeField, Min(1)] private float snapStartSpeed = 25;
+        [SerializeField, Min(.01f)] private float snapSmoothTime = .22f;
+        [SerializeField, Min(1)] private float maxAngularSpeed = 360;
+        private InputActionAsset ownedInput;
+        private InputAction move;
+        private PlanarActor actor;
+        private float yaw = 45;
+        private int cameraSector;
+        private bool rotating;
+        private bool dragging;
+        private bool snapping;
+        private float angularVelocity;
+        private float snapTarget;
+        public void Configure(InputActionAsset actions, Camera camera) { input = actions; view = camera; }
+
+        private void OnEnable()
+        {
+            actor = GetComponent<PlanarActor>();
+            if (!input || !view) { enabled = false; return; }
+            ownedInput = Instantiate(input);
+            move = ownedInput.FindAction("Player/Move", true);
+            move.Enable();
+            rotating = dragging = snapping = false;
+            angularVelocity = 0;
+            UpdateMapping();
+        }
+        private void OnDisable()
+        {
+            move?.Disable();
+            if (ownedInput) Destroy(ownedInput);
+            move = null;
+        }
+        private void Update()
+        {
+            if (move == null) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0) return;
+            bool rotate = Mouse.current != null && Mouse.current.rightButton.isPressed;
+            if (rotate)
+            {
+                if (!dragging) angularVelocity = 0;
+                snapping = false;
+                float delta = Mouse.current.delta.ReadValue().x * sensitivity;
+                float speed = Mathf.Clamp(delta / dt, -maxAngularSpeed, maxAngularSpeed);
+                yaw = Mathf.Repeat(yaw + speed * dt, 360);
+                angularVelocity = Mathf.Lerp(angularVelocity, speed, 1 - Mathf.Exp(-20 * dt));
+                rotating = true;
+            }
+            else if (rotating)
+            {
+                if (!snapping)
+                {
+                    // Integrate exponential drag exactly so coast distance is frame-rate independent.
+                    float decay = Mathf.Exp(-inertiaDamping * dt);
+                    yaw = Mathf.Repeat(yaw + angularVelocity * (1 - decay) / inertiaDamping, 360);
+                    angularVelocity *= decay;
+                    if (Mathf.Abs(angularVelocity) <= snapStartSpeed)
+                    {
+                        snapTarget = Mathf.Round(yaw / 45) * 45;
+                        snapping = true;
+                    }
+                }
+                if (snapping)
+                {
+                    yaw = Mathf.Repeat(Mathf.SmoothDampAngle(yaw, snapTarget, ref angularVelocity,
+                        snapSmoothTime, maxAngularSpeed, dt), 360);
+                    if (Mathf.Abs(Mathf.DeltaAngle(yaw, snapTarget)) < .05f && Mathf.Abs(angularVelocity) < .1f)
+                    {
+                        yaw = Mathf.Repeat(snapTarget, 360);
+                        angularVelocity = 0;
+                        rotating = snapping = false;
+                        UpdateMapping();
+                    }
+                }
+            }
+            dragging = rotate;
+            if (rotating)
+                actor.Move(Vector3.zero, dt);
+            else
+            {
+                Vector2 raw = move.ReadValue<Vector2>();
+                Vector2 digital = new(Mathf.Abs(raw.x) > .25f ? Mathf.Sign(raw.x) : 0,
+                    Mathf.Abs(raw.y) > .25f ? Mathf.Sign(raw.y) : 0);
+                Vector3 direction = ResolveDirection(digital, cameraSector);
+                actor.Move(direction, Time.deltaTime);
+            }
+        }
+        private void UpdateMapping()
+        {
+            // Use the same eight world directions as the camera's 45-degree alignment.
+            Vector3 toTarget = transform.position - view.transform.position;
+            float angle = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+            cameraSector = Mathf.FloorToInt((Mathf.Repeat(angle, 360) + 22.5f) / 45) % 8;
+        }
+        public static Vector3 ResolveDirection(Vector2 input, int sector)
+        {
+            if (input.sqrMagnitude < .001f) return Vector3.zero;
+            int inputSector = Mathf.RoundToInt(Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg / 45);
+            int worldSector = ((inputSector + sector) % 8 + 8) % 8;
+            // Integer axes keep the eight world directions fixed rather than rotating freely.
+            int x = worldSector == 0 || worldSector == 4 ? 0 : worldSector < 4 ? 1 : -1;
+            int z = worldSector == 2 || worldSector == 6 ? 0 : worldSector < 2 || worldSector > 6 ? 1 : -1;
+            return new Vector3(x, 0, z).normalized;
+        }
+        private void LateUpdate()
+        {
+            if (!view) return;
+            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
+            Vector3 focus = transform.position + Vector3.up * .8f;
+            view.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
+        }
+    }
+}
