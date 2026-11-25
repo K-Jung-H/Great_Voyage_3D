@@ -8,5 +8,14 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/OceanOnly.unity
     guid: 144367ab80b97cd4c8fff787f21e167e
+  - enabled: 1
+    path: Assets/Scenes/ZoneStage.unity
+    guid: 646ff30dcec08844bb189e4b2ba319d2
+  - enabled: 1
+    path: Assets/Scenes/ZonePort.unity
+    guid: 5ee3146b2ca6bdd468e98b8207257d31
+  - enabled: 1
+    path: Assets/Scenes/ZoneStarboard.unity
+    guid: 3489ed8c95034b04292e19770e91c9bb
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

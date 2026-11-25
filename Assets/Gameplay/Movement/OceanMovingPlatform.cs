@@ -15,6 +15,18 @@ namespace GreatVoyage.Movement
         [SerializeField] private float response = 4;
         private WaterInteractor interactor;
         private float heading;
+        private Object physicsSyncOwner;
+        public int PhysicsSyncCount { get; private set; }
+        public bool TryOwnPhysicsSync(Object owner)
+        {
+            if (!owner || (physicsSyncOwner && physicsSyncOwner != owner)) return false;
+            physicsSyncOwner = owner;
+            return true;
+        }
+        public void ReleasePhysicsSync(Object owner)
+        {
+            if (physicsSyncOwner == owner) physicsSyncOwner = null;
+        }
         public void Configure(DwtWaterInteractions surface) { water = surface; }
         private void OnEnable()
         {
@@ -46,7 +58,11 @@ namespace GreatVoyage.Movement
             window.position = new Vector3(Mathf.Round(position.x / 4) * 4,
                 window.position.y, Mathf.Round(position.z / 4) * 4);
             // Child colliders must be up to date before the actor's support/capsule queries.
-            Physics.SyncTransforms();
+            if (!physicsSyncOwner)
+            {
+                Physics.SyncTransforms();
+                PhysicsSyncCount++;
+            }
         }
     }
 }

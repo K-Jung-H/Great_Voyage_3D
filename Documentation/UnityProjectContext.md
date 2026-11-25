@@ -1,5 +1,11 @@
 # Great_Voyage_3D 프로젝트 기준 및 현재 상태
 
+최신 사용자 판정: **1-2 구현 완료·통과 보류**. 1-3 갑판 전환/실내 진입 이후 WaterShader 비활성화, 내부 사물 렌더링, 영역 분리 및 최적화로 통과 여부를 평가한다. 루트 README의 통과 조건을 우선 참조한다.
+
+1-2 후속 지시: 렌더링 최적화/실내외·영역 판정은 1-3에서 검토. 중복 물리 Sync 제거, Zone kinematic compound body, 표식 시간/pose 분리, 실패·재활성화·Scene 소유권/입력 복구를 보완했다. Stage1_2.md의 비렌더 구조 보완 절 참조. Play 회귀 및 실패 경로 테스트는 아직 미실행이다.
+
+최신 구현: **1-2 Zone 기반 추가, 실행 검증 대기**. ZoneStage + ZonePort/ZoneStarboard Additive 로딩, Renderer 제외/검은 footprint, 지속 물리 표식. [Stage1_2.md](Stage1_2.md) 참조. 현재 브랜치는 stage-1-space-and-movement. TP/선원은 다음 범위.
+
 현재 상태: **1-1 완료, 사용자 이동 테스트 통과**. 카메라 관성·45도 정렬과 입력 매핑 수정까지 반영되었다. 단계 전체 및 Zone/TP는 미완료. 최신 기준은 루트 README.md를 참조한다.
 
 최신 추가: 사용자가 1-1 이동/카메라 실행 검증 통과를 확인했다. 다음 승인 작업으로 움직이는 Ocean 발판 환경을 구성했다. [OceanMovementStage.md](OceanMovementStage.md) 참조. 현재 개발 Scene은 OceanMovementStage이며 해당 동적 환경의 Play 검증은 미실행이다.
