@@ -29,6 +29,7 @@ namespace GreatVoyage.Editor
             compute.SetVector("_Exemplar_TexelSize",new Vector4(1f/exemplar.width,1f/exemplar.height,exemplar.width,exemplar.height));
             compute.SetVector("_OceanOrigin",Vector4.zero);
             compute.SetFloat("_HeightScale",1);
+            compute.SetFloat("_WaveHeightScale",6);
             compute.SetFloat("_Speed",1);
             using(var buffer=new ComputeBuffer(1024,sizeof(float)))
             {

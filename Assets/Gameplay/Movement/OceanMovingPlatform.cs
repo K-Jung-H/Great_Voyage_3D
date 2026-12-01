@@ -8,7 +8,10 @@ namespace GreatVoyage.Movement
     [RequireComponent(typeof(WaterInteractor))]
     public sealed class OceanMovingPlatform : MonoBehaviour
     {
-        [SerializeField] private DwtWaterInteractions water;
+        [SerializeField, HideInInspector] private DwtWaterInteractions water;
+        [SerializeField] private DwtWaveField waveField;
+        [SerializeField, HideInInspector] private Transform oceanWindow;
+        [SerializeField, HideInInspector] private bool legacyWindowFollow = true;
         [SerializeField] private float travelSpeed = .8f;
         [SerializeField] private float turnSpeed = 4;
         [SerializeField] private float deckHeight = .65f;
@@ -28,6 +31,12 @@ namespace GreatVoyage.Movement
             if (physicsSyncOwner == owner) physicsSyncOwner = null;
         }
         public void Configure(DwtWaterInteractions surface) { water = surface; }
+        public void ConfigureWaveField(DwtWaveField field)
+        {
+            waveField=field;
+            water=null; oceanWindow=null; legacyWindowFollow=false;
+            GetComponent<WaterInteractor>().SetWaveField(field);
+        }
         private void OnEnable()
         {
             interactor = GetComponent<WaterInteractor>();
@@ -41,12 +50,13 @@ namespace GreatVoyage.Movement
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (!water || dt <= 0) return;
+            var field=waveField ? waveField : water ? water.SharedField : null;
+            if (!field || dt <= 0) return;
             heading += turnSpeed * dt;
             Vector3 forward = Quaternion.Euler(0, heading, 0) * Vector3.forward;
             Vector3 position = transform.position + forward * (travelSpeed * dt);
             Quaternion rotation = Quaternion.Euler(0, heading, 0);
-            if (water.TryGetSurfacePose(interactor, out float level, out Vector3 normal))
+            if (field.TryGetSurfacePose(interactor, out float level, out Vector3 normal))
             {
                 float blend = 1 - Mathf.Exp(-response * dt);
                 position.y = Mathf.Lerp(position.y, level + deckHeight, blend);
@@ -54,9 +64,14 @@ namespace GreatVoyage.Movement
             }
             transform.SetPositionAndRotation(position,
                 Quaternion.Slerp(transform.rotation, rotation, 1 - Mathf.Exp(-response * dt)));
-            Transform window = water.transform;
-            window.position = new Vector3(Mathf.Round(position.x / 4) * 4,
-                window.position.y, Mathf.Round(position.z / 4) * 4);
+            // Legacy scenes retain their old display movement. Migrated scenes
+            // give this responsibility to DwtOceanPlacement, including Fixed mode.
+            if(legacyWindowFollow)
+            {
+                Transform window = oceanWindow ? oceanWindow : water ? water.transform : null;
+                if(window) window.position = new Vector3(Mathf.Round(position.x / 4) * 4,
+                    window.position.y, Mathf.Round(position.z / 4) * 4);
+            }
             // Child colliders must be up to date before the actor's support/capsule queries.
             if (!physicsSyncOwner)
             {

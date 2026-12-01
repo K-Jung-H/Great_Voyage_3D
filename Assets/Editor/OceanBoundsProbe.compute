@@ -1,0 +1,15 @@
+#pragma kernel CheckBounds
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "../Ocean/DWT/Shaders/DwtSynthesis.hlsl"
+StructuredBuffer<float2> _CheckPositions;
+RWStructuredBuffer<float> _CheckHeights;
+int _CheckCount;
+float _CheckSpacing;
+[numthreads(64,1,1)]
+void CheckBounds(uint id:SV_DispatchThreadID)
+{
+    if(id>=(uint)_CheckCount) return;
+    float variance;
+    float2 p=_CheckPositions[id]+_OceanOrigin.xz;
+    _CheckHeights[id]=DwtSurfaceHeight(p,float2(_CheckSpacing,0),float2(0,_CheckSpacing));
+}

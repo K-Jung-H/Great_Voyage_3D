@@ -15,6 +15,18 @@ namespace GreatVoyage.Movement
         public bool IsMoving { get; private set; }
         public LayerMask TerrainMask { set => terrainMask = value; }
         private Vector3 Up => transform.parent ? transform.parent.up : Vector3.up;
+        public void Teleport(Vector3 position, Vector3 forward)
+        {
+            transform.position=position;
+            Facing=Vector3.ProjectOnPlane(forward,Up).normalized;
+            IsMoving=false;
+        }
+        public bool TryGetArrival(Vector3 requested,out Vector3 grounded)
+        {
+            if(!Ground(requested,out grounded)) return false;
+            return !Physics.CheckCapsule(grounded+Up*(radius+.03f),grounded+Up*(height-radius),
+                radius*.95f,terrainMask,QueryTriggerInteraction.Ignore);
+        }
 
         public void Move(Vector3 direction, float deltaTime)
         {

@@ -32,6 +32,32 @@ namespace GreatVoyage.Zones
         public LoadState State { get; private set; }
         public string LastError { get; private set; }
         public int PhysicsSyncCount { get; private set; }
+        public Transform Player => player;
+        public PlayerCameraMovement PlayerInput => playerInput;
+        public event Action<SimulationZone> CurrentZoneChanged;
+        public SimulationZone CurrentZone => current;
+        public event Action EnvironmentReleased;
+        public bool TryTransition(string zoneId, Vector3 localArrival, Vector3 localForward, float lockSeconds)
+        {
+            if(!Ready || playerInput.TransitionLocked || !byId.TryGetValue(zoneId,out var destination)) return false;
+            Vector3 world=destination.transform.TransformPoint(localArrival);
+            if(!destination.Contains(world)) return false;
+            var actor=player.GetComponent<PlanarActor>();
+            if(!actor) return false;
+            if(!TryMoveActor(actor,destination,localArrival,localForward)) return false;
+            playerInput.LockForTransition(Mathf.Max(.05f,lockSeconds));
+            SetCurrent(destination);
+            return true;
+        }
+        // Entity movement is independent of player input and camera visibility.
+        public bool TryMoveActor(PlanarActor actor,SimulationZone destination,Vector3 localArrival,Vector3 localForward)
+        {
+            if(!Ready || !actor || !destination || !zones.Contains(destination)) return false;
+            Vector3 world=destination.transform.TransformPoint(localArrival);
+            if(!destination.Contains(world) || !actor.TryGetArrival(world,out world) || !destination.Contains(world)) return false;
+            actor.Teleport(world,destination.transform.TransformDirection(localForward));
+            return true;
+        }
         public void Configure(Transform platform, Transform actor, PlayerCameraMovement input, string[] paths, string initial)
         { carrier=platform; player=actor; playerInput=input; scenePaths=paths; initialZoneId=initial; }
 
@@ -65,6 +91,11 @@ namespace GreatVoyage.Zones
             }
             if(!byId.TryGetValue(initialZoneId,out var initial))
             { Fail("Initial Zone ID is not loaded."); yield break; }
+            // Loading yields across carrier updates. Publish all current poses
+            // before testing membership against the player's current pose.
+            foreach(var zone in zones) zone.Follow(carrier);
+            Physics.SyncTransforms();
+            PhysicsSyncCount++;
             if(!string.IsNullOrEmpty(CurrentZoneId))
             {
                 if(byId.TryGetValue(CurrentZoneId,out var previous) && previous.Contains(player.position)) initial=previous;
@@ -127,6 +158,7 @@ namespace GreatVoyage.Zones
                 snapshots.Add(zone,zone.CaptureVisibility());
                 zones.Add(zone);
                 byId.Add(zone.Id,zone);
+                foreach(var portal in zone.GetComponentsInChildren<ZonePortal>(true)) portal.Bind(this,zone);
                 zone.Follow(carrier);
                 zone.SetVisible(false);
                 count++;
@@ -157,6 +189,7 @@ namespace GreatVoyage.Zones
             current=zone;
             CurrentZoneId=zone.Id;
             foreach(var item in zones) item.SetVisible(item==zone);
+            CurrentZoneChanged?.Invoke(zone);
         }
         private void RestoreInput()
         {
@@ -195,6 +228,7 @@ namespace GreatVoyage.Zones
         }
         private void ReleaseEnvironment()
         {
+            EnvironmentReleased?.Invoke();
             generation++;
             foreach(var pair in snapshots) if(pair.Key) pair.Key.RestoreVisibility(pair.Value);
             snapshots.Clear(); zones.Clear(); byId.Clear(); current=null;

@@ -11,12 +11,20 @@ namespace GreatVoyage.Ocean
         private Renderer surface;
         private MaterialPropertyBlock properties;
         private double elapsed;
+        private DwtWaterInteractions adapter;
 
-        public double ElapsedSeconds => elapsed;
+        public double ElapsedSeconds => adapter && adapter.SharedField ? adapter.SharedField.ElapsedSeconds : elapsed;
+
+        // Render consumers share this clock instead of creating a clock per tile.
+        public void WriteRenderProperties(MaterialPropertyBlock target)
+        {
+            target.SetFloat(OceanTimeId, (float)ElapsedSeconds);
+        }
 
         private void OnEnable()
         {
             surface = GetComponent<Renderer>();
+            adapter = GetComponent<DwtWaterInteractions>();
             properties ??= new MaterialPropertyBlock();
             elapsed = 0;
             ApplyTime(0);
@@ -25,8 +33,11 @@ namespace GreatVoyage.Ocean
         private void Update()
         {
             if (!Application.isPlaying) return;
-            elapsed += Time.deltaTime;
-            ApplyTime((float)elapsed);
+            if (!adapter || !adapter.SharedField) elapsed += Time.deltaTime;
+            // The adapter uploads time with the rest of the field snapshot
+            // only when the legacy Renderer is actually used.
+            if(adapter && adapter.SharedField) return;
+            ApplyTime((float)ElapsedSeconds);
         }
 
         private void OnDisable()

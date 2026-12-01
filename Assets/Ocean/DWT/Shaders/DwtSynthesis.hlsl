@@ -9,14 +9,26 @@ TEXTURE2D(_Profile); SAMPLER(sampler_Profile);
 TEXTURE2D(_FoamMap); SAMPLER(sampler_FoamMap);
 TEXTURE2D(_WakeImpulse); SAMPLER(sampler_WakeImpulse);
 TEXTURE3D(_SprayExemplar); SAMPLER(sampler_SprayExemplar);
+TEXTURE2D(_WaveDetailNormal); SAMPLER(sampler_WaveDetailNormal);
+TEXTURE2D(_DwtBaseMap); SAMPLER(sampler_DwtBaseMap);
+TEXTURE2D_ARRAY(_DwtInteractionMap); SAMPLER(sampler_DwtInteractionMap);
+float4 _DwtMapRect;
+float _DwtMapsEnabled;
+float _DwtMapSpacing;
+bool DwtMapContains(float2 p) { float2 uv=(p-_DwtMapRect.xy)/max(_DwtMapRect.zw,.001); return _DwtMapsEnabled>.5 && all(uv>.01) && all(uv<.99); }
+float4 DwtReadBase(float2 p) { return SAMPLE_TEXTURE2D_LOD(_DwtBaseMap,sampler_DwtBaseMap,(p-_DwtMapRect.xy)/_DwtMapRect.zw,0); }
+float4 DwtReadInteraction(float2 p,int layer) { return SAMPLE_TEXTURE2D_ARRAY_LOD(_DwtInteractionMap,sampler_DwtInteractionMap,(p-_DwtMapRect.xy)/_DwtMapRect.zw,layer,0); }
+float DwtCachedHeight(float2 p) { return DwtReadBase(p).x+DwtReadInteraction(p,0).x; }
 CBUFFER_START(UnityPerMaterial)
 float4 _Exemplar_TexelSize;
 float4 _Wave0, _Wave1, _Wave2, _Wave3, _Wave4;
 float4 _WaterColor;
 float4 _OceanOrigin;
-float _HeightScale, _Speed, _MeshSpacing, _FootprintScale;
+float _HeightScale, _WaveHeightScale, _Speed, _MeshSpacing, _FootprintScale;
+float _WaveDetailStrength, _WaveDetailSize, _WaveDetailSpeed, _WaveDetailFade;
 float _Roughness, _ReflectionStrength, _OceanTime;
 float _DebugView;
+float _FoamSlopeAmount, _FoamCrestWidth;
 float _FoamStrength, _SprayStrength, _BreakingGain;
 int _InteractionCount;
 float4 _InteractionSources[48];
@@ -27,9 +39,20 @@ float4 _TrailShape[72];
 float4 _TrailPressure[72];
 float _WakeWaveStrength;
 float _WakeSeaStateResponse;
+// Region-local, camera-specific geometry LOD policy. Compute queries do not use it.
+float4 _DwtLodCamera;
+float4 _DwtGeometryLod; // near distance, far distance, fine spacing, coarse spacing
+float _DwtMaxTessellation;
+float4 _DwtPixelLodRanges; // detail fade start/end, distant effects fade start/end
+float _DwtPixelLodEnabled;
 CBUFFER_END
 
 float DwtTime() { return _OceanTime * _Speed; }
+
+float DwtScaleHeight(float height)
+{
+    return height * max(0,_WaveHeightScale);
+}
 
 // Artist-controlled gain for a stronger base sea. Shared by mesh and shading.
 float WakeSeaStateGain()
@@ -225,24 +248,56 @@ float DwtHeight(float2 world, float2 dx, float2 dz, out float variance)
     return DwtHeight(world,dx,dz,variance,unused);
 }
 
-struct DwtAttributes { float4 positionOS : POSITION; };
+float DwtSurfaceHeight(float2 world,float2 dx,float2 dz)
+{
+    float height=0;
+    if(DwtMapContains(world)) height=DwtReadBase(world).x+DwtReadInteraction(world,0).x;
+    else
+    {
+        float variance=0;
+        height=DwtScaleHeight(DwtHeight(world,dx,dz,variance)+InteractionWaves(world).x);
+    }
+    return height;
+}
+struct DwtAttributes
+{
+    float4 positionOS : POSITION;
+    float2 gridSpacing : TEXCOORD1;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
 struct DwtVaryings
 {
     float4 positionCS : SV_POSITION;
     float3 positionWS : TEXCOORD0;
     float2 ocean : TEXCOORD1;
     float fog : TEXCOORD2;
+    float baseHeight : TEXCOORD3;
+    float3 surfaceNormal : TEXCOORD4;
 };
-DwtVaryings DwtVertex(DwtAttributes input)
+DwtVaryings DwtWorldVertex(float3 world, float2 spacing)
 {
-    DwtVaryings o;
-    float3 world=TransformObjectToWorld(input.positionOS.xyz);
+    DwtVaryings o=(DwtVaryings)0;
+    o.baseHeight=world.y;
     o.ocean=world.xz+_OceanOrigin.xz;
-    float ignored;
-    world.y+=DwtHeight(o.ocean,float2(_MeshSpacing,0),float2(0,_MeshSpacing),ignored)+InteractionWaves(o.ocean).x;
+    o.surfaceNormal=float3(0,1,0);
+#if !defined(DWT_DEPTH_ONLY) && !defined(_DWT_FLAT_TEST)
+    float s=DwtMapContains(o.ocean) ? max(.001,_DwtMapSpacing) : max(.01,max(spacing.x,spacing.y));
+    float2 dx=float2(spacing.x,0), dz=float2(0,spacing.y);
+    float hx=DwtSurfaceHeight(o.ocean+float2(s,0),dx,dz)-DwtSurfaceHeight(o.ocean-float2(s,0),dx,dz);
+    float hz=DwtSurfaceHeight(o.ocean+float2(0,s),dx,dz)-DwtSurfaceHeight(o.ocean-float2(0,s),dx,dz);
+    o.surfaceNormal=normalize(float3(-hx,2*s,-hz));
+#endif
+    world.y+=DwtSurfaceHeight(o.ocean,float2(spacing.x,0),float2(0,spacing.y));
     o.positionWS=world;
     o.positionCS=TransformWorldToHClip(world);
     o.fog=ComputeFogFactor(o.positionCS.z);
     return o;
+}
+DwtVaryings DwtVertex(DwtAttributes input)
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    float3 world=TransformObjectToWorld(input.positionOS.xyz);
+    float2 spacing=max(input.gridSpacing,float2(_MeshSpacing,_MeshSpacing));
+    return DwtWorldVertex(world,spacing);
 }
 #endif

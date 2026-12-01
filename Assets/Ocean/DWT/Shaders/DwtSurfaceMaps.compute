@@ -1,0 +1,28 @@
+#pragma kernel BaseWave
+#pragma kernel Interaction
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "DwtSynthesis.hlsl"
+RWTexture2D<float4> _BaseOutput;
+RWTexture2DArray<float4> _InteractionOutput;
+float4 _MapRect;
+int _MapResolution;
+[numthreads(8,8,1)]
+void BaseWave(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy >= (uint)_MapResolution)) return;
+    float spacing=_MapRect.z/_MapResolution;
+    float2 p=_MapRect.xy+(id.xy+.5)*spacing;
+    float variance; float2 swell;
+    float h=DwtHeight(p,float2(spacing,0),float2(0,spacing),variance,swell);
+    _BaseOutput[id.xy]=float4(DwtScaleHeight(h),variance,swell);
+}
+[numthreads(8,8,1)]
+void Interaction(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy >= (uint)_MapResolution)) return;
+    float2 p=_MapRect.xy+(id.xy+.5)*(_MapRect.z/_MapResolution);
+    float wake; float3 flow;
+    float2 interaction=InteractionWaves(p,wake,flow);
+    _InteractionOutput[uint3(id.xy,0)]=float4(DwtScaleHeight(interaction.x),wake,interaction.y,flow.z);
+    _InteractionOutput[uint3(id.xy,1)]=float4(flow.xy,0,0);
+}

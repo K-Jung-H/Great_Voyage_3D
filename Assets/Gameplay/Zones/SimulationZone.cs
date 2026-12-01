@@ -6,6 +6,9 @@ namespace GreatVoyage.Zones
     public sealed class SimulationZone : MonoBehaviour
     {
         [SerializeField] private string zoneId;
+        [SerializeField] private bool interior;
+        public bool Interior => interior;
+        public void SetInterior(bool value) { interior=value; }
         [SerializeField] private Vector3 localOrigin;
         [SerializeField] private Bounds membershipBounds;
         [SerializeField] private Renderer[] content;

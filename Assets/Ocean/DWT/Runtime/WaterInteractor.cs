@@ -7,6 +7,9 @@ namespace GreatVoyage.Ocean
     {
         internal static readonly List<WaterInteractor> Active = new();
         [SerializeField] private Collider contactShape;
+        [SerializeField] private DwtWaveField waveField;
+        public DwtWaveField WaveField => waveField;
+        public void SetWaveField(DwtWaveField field) => waveField=field;
         [SerializeField, Min(0)] private float response = 1;
         internal float Response => response;
         public enum InteractionMode { Contact, Wake }

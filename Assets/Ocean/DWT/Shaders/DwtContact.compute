@@ -9,6 +9,9 @@ void SampleSurface(uint id : SV_DispatchThreadID)
 {
     if (id >= (uint)_ContactCount) return;
     float variance;
-    _ContactHeights[id] = DwtHeight(_ContactPositions[id],
-        float2(_MeshSpacing,0),float2(0,_MeshSpacing),variance);
+    if(DwtMapContains(_ContactPositions[id]))
+    { _ContactHeights[id]=DwtReadBase(_ContactPositions[id]).x; return; }
+    // Ship probes deliberately exclude their own wake, but obey the same cap.
+    _ContactHeights[id] = DwtScaleHeight(DwtHeight(_ContactPositions[id],
+        float2(_MeshSpacing,0),float2(0,_MeshSpacing),variance));
 }
