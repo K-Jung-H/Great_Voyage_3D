@@ -25,7 +25,8 @@ namespace GreatVoyage.Movement
         private InputAction move;
         private InputAction interact;
         private float inputLock;
-        public bool TransitionLocked => inputLock > 0;
+        public bool PlacementEditing { get; set; }
+        public bool TransitionLocked => inputLock > 0 || PlacementEditing;
         public bool InteractPressed => !TransitionLocked && interact != null && interact.WasPressedThisFrame();
         public void LockForTransition(float seconds)
         {
@@ -126,7 +127,7 @@ namespace GreatVoyage.Movement
                 Vector2 digital = new(Mathf.Abs(raw.x) > .25f ? Mathf.Sign(raw.x) : 0,
                     Mathf.Abs(raw.y) > .25f ? Mathf.Sign(raw.y) : 0);
                 Vector3 direction = ResolveDirection(digital, cameraSector);
-                actor.Move(direction, Time.deltaTime);
+                actor.Move(PlacementEditing ? Vector3.zero : direction, Time.deltaTime);
             }
         }
         private void UpdateMapping()
@@ -170,3 +171,4 @@ namespace GreatVoyage.Movement
         }
     }
 }
+

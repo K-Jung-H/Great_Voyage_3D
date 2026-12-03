@@ -20,6 +20,7 @@ namespace GreatVoyage.Movement
         private float heading;
         private Object physicsSyncOwner;
         public int PhysicsSyncCount { get; private set; }
+        public bool PlacementEditing { get; set; }
         public bool TryOwnPhysicsSync(Object owner)
         {
             if (!owner || (physicsSyncOwner && physicsSyncOwner != owner)) return false;
@@ -49,6 +50,7 @@ namespace GreatVoyage.Movement
         }
         private void Update()
         {
+            if (PlacementEditing) return;
             float dt = Time.deltaTime;
             var field=waveField ? waveField : water ? water.SharedField : null;
             if (!field || dt <= 0) return;
@@ -81,3 +83,4 @@ namespace GreatVoyage.Movement
         }
     }
 }
+

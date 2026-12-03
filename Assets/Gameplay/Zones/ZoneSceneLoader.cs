@@ -61,11 +61,31 @@ namespace GreatVoyage.Zones
         public void Configure(Transform platform, Transform actor, PlayerCameraMovement input, string[] paths, string initial)
         { carrier=platform; player=actor; playerInput=input; scenePaths=paths; initialZoneId=initial; }
 
-        private void OnEnable() { routine=StartCoroutine(Initialize()); }
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded += RejectDuplicateScene;
+            routine=StartCoroutine(Initialize());
+        }
+        private void RejectDuplicateScene(Scene loaded, LoadSceneMode mode)
+        {
+            if (!Ready) return;
+            foreach (var zone in zones)
+            {
+                if (!zone) continue;
+                var existing = zone.gameObject.scene;
+                if (existing.path != loaded.path || existing == loaded) continue;
+                Debug.LogWarning("Duplicate Zone scene unloaded: " + loaded.path, this);
+                SceneManager.UnloadSceneAsync(loaded);
+                return;
+            }
+        }
         private IEnumerator Initialize()
         {
             State=LoadState.Loading;
             LastError=null;
+            // OnEnable runs before Unity has published every Scene from the Editor's
+            // initial multi-scene setup. Wait before deciding which Scenes to load.
+            yield return null;
             // An uncancellable load from a previous activation must finish and unload first.
             while(pendingLoad!=null || HasPendingUnloads()) yield return null;
             if(!ValidateConfiguration(out string error)) { Fail(error); yield break; }
@@ -102,6 +122,8 @@ namespace GreatVoyage.Zones
                 else foreach(var zone in zones) if(zone.Contains(player.position)) { initial=zone; break; }
             }
             if(!initial.Contains(player.position)) { Fail("Player is outside the initial Zone."); yield break; }
+            try { var grid = carrier.GetComponent<GreatVoyage.Grid.ShipCellGrid>(); if (grid) { grid.LoadPlatforms(zones); grid.RegisterInitialFurniture(zones); } }
+            catch(Exception exception) { Fail(exception.Message); yield break; }
             SetCurrent(initial);
             State=LoadState.Ready;
             // Input resumes in Update after all physics poses have been synchronized.
@@ -229,6 +251,7 @@ namespace GreatVoyage.Zones
         private void ReleaseEnvironment()
         {
             EnvironmentReleased?.Invoke();
+            if (carrier) carrier.GetComponent<GreatVoyage.Grid.ShipCellGrid>()?.ClearFurniture();
             generation++;
             foreach(var pair in snapshots) if(pair.Key) pair.Key.RestoreVisibility(pair.Value);
             snapshots.Clear(); zones.Clear(); byId.Clear(); current=null;
@@ -240,6 +263,7 @@ namespace GreatVoyage.Zones
         }
         private void OnDisable()
         {
+            SceneManager.sceneLoaded -= RejectDuplicateScene;
             if(routine!=null) StopCoroutine(routine);
             routine=null;
             State=LoadState.Disabled;
@@ -249,3 +273,5 @@ namespace GreatVoyage.Zones
         private void OnDestroy() { destroyed=true; }
     }
 }
+
+

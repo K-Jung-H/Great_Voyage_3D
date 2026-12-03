@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8ec74bbc02a8c246938fbfb4f2a1555, type: 3}
+  m_Name: CrateFurniture
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurnitureDefinition
+  furnitureId: crate
+  size: {x: 2, y: 1, z: 1}
+  customCells: []
+  prefab: {fileID: 8827186523100194465, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}

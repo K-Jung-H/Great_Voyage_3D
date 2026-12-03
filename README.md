@@ -76,6 +76,18 @@ Great_Voyage_3D를 메인 프로젝트로 개발한다. 완성된 DWT 수면·�
 | 1-5 | 선박 상대 위치·공간 연결 통합 | Ocean 이동 발판 선행 구현; 단계 전체 완료 아님 |
 | 1-6 | 임시 8방향 애니메이션·마을 적용·통합 확인 | 예정 |
 
+### 캐릭터·렌더링 기반 추가 대기 항목 — 2026-12-01
+
+`CharacterAppearanceDesign.txt`를 [기술 설계 §7](Documentation/Design/TechnicalDesign.md#7-캐릭터-외형-커스터마이징-및-렌더링)에 반영했다. **사용자 결정: 외형 시스템의 구현 시점은 미확정으로 유지한다.** 다음 1-4, 이후 1-5 및 기존 1-6 순서를 유지하며 1-6에 외형 기능을 자동 배정하지 않는다. 이번 문서 갱신은 진행 작업 중단이나 구현 착수 지시가 아니다.
+
+| 대기 작업 | 구현·검증 범위 | 착수 조건/상태 |
+|---|---|---|
+| 캐릭터 외형 및 렌더링 기반 | 외형 데이터·파츠 라이브러리·Palette Swapping·Runtime Sprite Baking·공유 캐시·단일 SpriteRenderer 및 애니메이션 제어 연계 | 미구현. 사용자와 구체 시점·미정 구현 정책을 확인한 뒤 착수 |
+| 임시 자산 기능 검증 | 파츠/색상 변경, 8방향·동작·프레임 정렬/합성 순서, cache hit 재사용/miss Baking, 동일 외형 공유, 이동·방향·애니메이션 중 재합성 없음 | 외형 구현 단계의 인수 기준. 현재 통과 이력 없음 |
+| 정식 아트 적용 | 확정 공통 규격의 파츠 교체로 적용 | 최후 순위 유지. 기능 구현을 이 단계까지 연기하지 않음 |
+
+현재 `ActorSpriteView`는 8방향 정지 Sprite 선택만 제공하며 동작·프레임 Animation Controller는 아직 없다. 첨부의 기존 Controller 연계 전제와 실제 구현 차이를 사용자에게 확인했고, 함께 구현할 단계는 확정하지 않았다. 세부 미정 사항과 정합성 근거는 [추가 검토 기록](Documentation/DesignAlignmentReview.md#10-캐릭터-외형-추가-정합성-검토--2026-12-01)을 참조한다.
+
 ## 1-2 구현 완료 및 통과 조건
 
 2026-11-26 업데이트: 사용자가 1-3 통과 및 1-2 의도 일치를 확인했다. 아래 보류 내용은 이전 평가 기준의 기록이다. 이후 구조·자원 정리는 [FrameworkResourceReview.md](Documentation/FrameworkResourceReview.md)에 기록한다. GPU 성능 수치를 측정했다는 의미는 아니다.
@@ -164,3 +176,32 @@ Scene을 단독으로 연다. Editor에 Play 시작 Scene이 명시되어 있으
 - Foam 발생 분포 첫 단계 및 유기적 Detail 혼합 적용. Detail 조회 2회 유지, alpha 혼합 마스크 재사용. [설정·검증](Documentation/OceanFoamDistribution.md).
 
 - Foam 밀도 역전 수정: 경사 강조를 제거하고 swell 마루 중심의 양방향 감쇠 적용. 불필요한 경사 임계값 제거, Density/Spread로 조절. [상세](Documentation/OceanFoamDistribution.md).
+
+- 공통 Grid 첫 분할 정정: Unity Scene 편집 도구를 제거하고 인게임 선내 편집 진입/종료, 선박 고정, 현재 Zone Grid 표시와 Cell 선택 미리보기를 적용했다. Tab/화면 버튼으로 진입, Tab/Esc로 종료. 사용자 실행 검증 대기. 장비 배치·점유·충돌은 다음 분할. [사용법](Documentation/ShipGridAuthoring.md).
+
+
+## 2026-12-03 — 가구 식별·공통 선택·복원 기반
+
+- `FurnitureDefinition.TypeId`로 종류를 식별한다. 기존 `furnitureId` 직렬화 데이터는 `FormerlySerializedAs`로 유지한다. `FurniturePlacement.InstanceId`는 신규 배치 시 생성하며 이동·회전·복원 시 유지한다. 현재 Scene의 초기 배치 두 개에는 개별 ID override를 저장했다.
+- `FurnitureCatalog.asset`에 Crate/L 가구를 등록하고 ShipCellGrid에 연결했다. Q/E 목록도 Catalog를 사용한다. 종류 ID/Prefab/Footprint/중복 Cell/CenterCell을 검증하며, 빌드 시 Catalog와 Scene의 owner_id/instance_id 누락·중복을 거부한다.
+- 일반 플레이와 편집모드는 `FurnitureSelection.Pick/Select`를 공유한다. 일반 플레이에서는 클릭으로 선택, 편집모드에서는 선택 후 기존 이동·회전·제거 명령을 실행한다. 비가시 Zone은 선택에서 제외하고 현재 Zone의 앞쪽 지형은 선택을 차폐한다. 배치면 계산은 선택 판별과 분리했다. 선택 변경 이벤트가 이후 UI/사용 명령의 연결점이며, 사용 UI나 선택 강조 표현은 이번 범위가 아니다.
+- `CaptureLayout/ValidateLayout/TryRestoreLayout` 경로를 추가했다. version/owner_id 및 가구별 type_id/instance_id/zone_id/로컬 Anchor/회전만 기록한다. 월드 위치와 점유 Cell은 저장하지 않는다. 복원은 전체 검증→비활성 객체 준비→기존 배치 교체 순서다. 미등록 종류, 중복 ID, 잘못된 Zone/Cell/회전, 점유 충돌은 기존 배치를 유지하고 오류를 반환한다.
+- 배치 가능 판정은 유효 Cell·소속 Zone·점유만 사용한다. Collider 겹침 및 플레이어 겹침 제한은 추가하지 않았다. 복원 시 편집 중 상태와 선택을 해제하고, 복원 가구의 Zone 가시성과 로컬 부모를 적용한다.
+- 검증: Unity 컴파일 오류 없음. 임시 객체를 이용한 Edit Mode 데이터 검증에서 초기 등록, JSON 왕복, 잘못된 종류/ID/Cell/Zone/owner/version/겹침 거부, 검증 실패 시 기존 데이터 유지, 자기 점유 재배치, ID 및 로컬 좌표 유지 통과. 실제 Play Mode 조작과 객체 교체 복원은 사용자 검증 대기. 디스크 Save/Load·슬롯 UI·개별 가구 사용 기능은 이후 단계다.
+- 재검증 메뉴: `Great Voyage > Furniture > Validate Catalogs`, `Validate Placement Data`. 구현 계약은 `Documentation/FurnitureFoundation.md` 참조.
+
+## 2026-12-03 — 마지막 커밋 이후 구현 저장 및 설계 확정
+
+기준 커밋: `11c2606` (1-3 통과). 이번 저장 범위:
+
+- 인게임 가구 편집 진입/종료, 현재 공간 Grid 표시, 배치 Preview, Q/E 종류 선택, 배치·집기·90도 회전·제거.
+- Platform Prefab별 복수 분리 Grid 영역과 베이크된 유효 Cell, 공통 선박 로컬 좌표, 가구 Prefab별 CenterCell/Footprint/Collider.
+- Cell만을 이용한 배치 가능 판정, 자기 점유 제외, 플레이어 겹침 허용, 기울어진 선박의 배치 좌표 및 초기 가구 등록 정리.
+- 플레이어 벽 슬라이드, 장비 충돌 레이어, 편집 입력 잠금, Scene View의 플랫폼 확인 도구.
+- Zone Transform 동기화 및 초기 다중 Scene 로딩 시 중복 Zone/고립된 가구 발생 수정.
+- type_id/instance_id, Catalog, 공통 선택 및 배치 데이터 검증/일괄 복원 기반. 현재 구조 반영에 대한 **사용자 테스트 통과** 확인. 앞선 절의 사용자 검증 대기는 이번 확인으로 갱신한다. 에이전트가 모든 Play Mode 복원 예외를 직접 검증했다는 의미는 아니다.
+- 함께 보존하는 기존 문서 변경: 캐릭터 외형 설계와 구현 시점 미확정 기록.
+
+새 설계만 반영한 항목: 편집모드 전체 게임 시간 정지, 실제 Collider 기반 길찾기, 공간 연결 경로/경유지/Context Steering, 배치 변경 이벤트와 편집 종료 시 내비게이션 갱신. 이 기능들은 아직 구현 완료가 아니다. 상세 계약은 TechnicalDesign §3.3~3.7을 따른다.
+
+이번 저장 작업에서는 런타임 코드를 추가 변경하지 않았으며, 기존 컴파일·데이터 검증과 사용자 테스트 통과를 인수 근거로 사용한다. 다음 단계는 1-4 선원 이동을 위한 공통 정지/변경 기록 기반 및 한 공간 내비게이션 검증이다.

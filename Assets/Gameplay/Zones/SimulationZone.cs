@@ -17,6 +17,7 @@ namespace GreatVoyage.Zones
         private Rigidbody body;
         private ZoneSimulationMarker[] markers;
         public string Id => zoneId;
+        public Vector3 LocalOrigin => localOrigin;
         public bool IsVisible { get; private set; }
         private void Awake()
         {
@@ -28,8 +29,9 @@ namespace GreatVoyage.Zones
         { zoneId=id; localOrigin=origin; membershipBounds=bounds; content=renderers; blackMasks=masks; }
         public void Follow(Transform carrier)
         {
-            body.position=carrier.TransformPoint(localOrigin);
-            body.rotation=carrier.rotation;
+            // Publish the authored Transform before the loader synchronizes physics.
+            // Rigidbody pose setters can leave child Transform queries on the previous pose.
+            transform.SetPositionAndRotation(carrier.TransformPoint(localOrigin), carrier.rotation);
             foreach(var marker in markers) if(marker && marker.isActiveAndEnabled) marker.ApplyPhysicsPose();
         }
         public bool ValidatePhysics(out string error)
@@ -79,3 +81,4 @@ namespace GreatVoyage.Zones
         }
     }
 }
+

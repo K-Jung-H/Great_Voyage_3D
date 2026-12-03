@@ -1,0 +1,1567 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &181878406794385604
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3702695153544249240}
+  - component: {fileID: 7633267124185491648}
+  - component: {fileID: 1375732784871805992}
+  - component: {fileID: 6004771054364045751}
+  m_Layer: 30
+  m_Name: Wall
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3702695153544249240
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181878406794385604}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 5.8}
+  m_LocalScale: {x: 12, y: 2, z: 0.3}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5153214533318686538}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7633267124185491648
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181878406794385604}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!65 &1375732784871805992
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181878406794385604}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &6004771054364045751
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181878406794385604}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 73d7070ef38d11a42a02eec5e7c78c9f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1186190559057507406
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 436240876779053757}
+  - component: {fileID: 84524600003815362}
+  - component: {fileID: 7949181205412479757}
+  - component: {fileID: 8126968697947529044}
+  m_Layer: 30
+  m_Name: Floor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &436240876779053757
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186190559057507406}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.25, z: 0}
+  m_LocalScale: {x: 12, y: 0.5, z: 12}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5153214533318686538}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &84524600003815362
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186190559057507406}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!65 &7949181205412479757
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186190559057507406}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &8126968697947529044
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186190559057507406}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 401af2d5ddf623248b7bb149fb3173e8, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &2364849738993598782
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5153214533318686538}
+  - component: {fileID: 16100613747161124}
+  - component: {fileID: 2009023742408684834}
+  - component: {fileID: 5076548464379479196}
+  m_Layer: 0
+  m_Name: DeckPlatform
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5153214533318686538
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2364849738993598782}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 436240876779053757}
+  - {fileID: 3702695153544249240}
+  - {fileID: 3019300083851124463}
+  - {fileID: 8005703405357246817}
+  - {fileID: 4134751683006790302}
+  - {fileID: 8387901520513751440}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &16100613747161124
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2364849738993598782}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &2009023742408684834
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2364849738993598782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea6b79fb70e934849ad8e138a7439082, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Zones.SimulationZone
+  zoneId: deck
+  interior: 0
+  localOrigin: {x: 0, y: 0, z: 0}
+  membershipBounds:
+    m_Center: {x: 0, y: 1, z: 0}
+    m_Extent: {x: 6, y: 1.5, z: 6}
+  content:
+  - {fileID: 8126968697947529044}
+  - {fileID: 6004771054364045751}
+  - {fileID: 8214326070835245901}
+  - {fileID: 7643051627406806555}
+  - {fileID: 6690734769445017437}
+  blackMasks: []
+--- !u!114 &5076548464379479196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2364849738993598782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cbe8b7aaa6593e4bacc5704c8a46c70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.PlatformGridDefinition
+  regions:
+  - id: deck
+    minimum: {x: -10, y: 0, z: -10}
+    size: {x: 20, y: 1, z: 20}
+  bakedCells:
+  - index: {x: -10, y: 0, z: -10}
+    region: deck
+  - index: {x: -10, y: 0, z: -9}
+    region: deck
+  - index: {x: -10, y: 0, z: -8}
+    region: deck
+  - index: {x: -10, y: 0, z: -7}
+    region: deck
+  - index: {x: -10, y: 0, z: -6}
+    region: deck
+  - index: {x: -10, y: 0, z: -5}
+    region: deck
+  - index: {x: -10, y: 0, z: -4}
+    region: deck
+  - index: {x: -10, y: 0, z: -3}
+    region: deck
+  - index: {x: -10, y: 0, z: -2}
+    region: deck
+  - index: {x: -10, y: 0, z: -1}
+    region: deck
+  - index: {x: -10, y: 0, z: 0}
+    region: deck
+  - index: {x: -10, y: 0, z: 1}
+    region: deck
+  - index: {x: -10, y: 0, z: 2}
+    region: deck
+  - index: {x: -10, y: 0, z: 3}
+    region: deck
+  - index: {x: -10, y: 0, z: 4}
+    region: deck
+  - index: {x: -10, y: 0, z: 5}
+    region: deck
+  - index: {x: -10, y: 0, z: 6}
+    region: deck
+  - index: {x: -10, y: 0, z: 7}
+    region: deck
+  - index: {x: -10, y: 0, z: 8}
+    region: deck
+  - index: {x: -10, y: 0, z: 9}
+    region: deck
+  - index: {x: -9, y: 0, z: -10}
+    region: deck
+  - index: {x: -9, y: 0, z: -9}
+    region: deck
+  - index: {x: -9, y: 0, z: -8}
+    region: deck
+  - index: {x: -9, y: 0, z: -7}
+    region: deck
+  - index: {x: -9, y: 0, z: -6}
+    region: deck
+  - index: {x: -9, y: 0, z: -5}
+    region: deck
+  - index: {x: -9, y: 0, z: -4}
+    region: deck
+  - index: {x: -9, y: 0, z: -3}
+    region: deck
+  - index: {x: -9, y: 0, z: -2}
+    region: deck
+  - index: {x: -9, y: 0, z: -1}
+    region: deck
+  - index: {x: -9, y: 0, z: 0}
+    region: deck
+  - index: {x: -9, y: 0, z: 1}
+    region: deck
+  - index: {x: -9, y: 0, z: 2}
+    region: deck
+  - index: {x: -9, y: 0, z: 3}
+    region: deck
+  - index: {x: -9, y: 0, z: 4}
+    region: deck
+  - index: {x: -9, y: 0, z: 5}
+    region: deck
+  - index: {x: -9, y: 0, z: 6}
+    region: deck
+  - index: {x: -9, y: 0, z: 7}
+    region: deck
+  - index: {x: -9, y: 0, z: 8}
+    region: deck
+  - index: {x: -9, y: 0, z: 9}
+    region: deck
+  - index: {x: -8, y: 0, z: -10}
+    region: deck
+  - index: {x: -8, y: 0, z: -9}
+    region: deck
+  - index: {x: -8, y: 0, z: -8}
+    region: deck
+  - index: {x: -8, y: 0, z: -7}
+    region: deck
+  - index: {x: -8, y: 0, z: -6}
+    region: deck
+  - index: {x: -8, y: 0, z: -5}
+    region: deck
+  - index: {x: -8, y: 0, z: -4}
+    region: deck
+  - index: {x: -8, y: 0, z: -3}
+    region: deck
+  - index: {x: -8, y: 0, z: -2}
+    region: deck
+  - index: {x: -8, y: 0, z: -1}
+    region: deck
+  - index: {x: -8, y: 0, z: 0}
+    region: deck
+  - index: {x: -8, y: 0, z: 1}
+    region: deck
+  - index: {x: -8, y: 0, z: 2}
+    region: deck
+  - index: {x: -8, y: 0, z: 3}
+    region: deck
+  - index: {x: -8, y: 0, z: 4}
+    region: deck
+  - index: {x: -8, y: 0, z: 5}
+    region: deck
+  - index: {x: -8, y: 0, z: 6}
+    region: deck
+  - index: {x: -8, y: 0, z: 7}
+    region: deck
+  - index: {x: -8, y: 0, z: 8}
+    region: deck
+  - index: {x: -8, y: 0, z: 9}
+    region: deck
+  - index: {x: -7, y: 0, z: -10}
+    region: deck
+  - index: {x: -7, y: 0, z: -9}
+    region: deck
+  - index: {x: -7, y: 0, z: -8}
+    region: deck
+  - index: {x: -7, y: 0, z: -7}
+    region: deck
+  - index: {x: -7, y: 0, z: -6}
+    region: deck
+  - index: {x: -7, y: 0, z: -5}
+    region: deck
+  - index: {x: -7, y: 0, z: -4}
+    region: deck
+  - index: {x: -7, y: 0, z: -3}
+    region: deck
+  - index: {x: -7, y: 0, z: -2}
+    region: deck
+  - index: {x: -7, y: 0, z: -1}
+    region: deck
+  - index: {x: -7, y: 0, z: 0}
+    region: deck
+  - index: {x: -7, y: 0, z: 1}
+    region: deck
+  - index: {x: -7, y: 0, z: 2}
+    region: deck
+  - index: {x: -7, y: 0, z: 3}
+    region: deck
+  - index: {x: -7, y: 0, z: 4}
+    region: deck
+  - index: {x: -7, y: 0, z: 5}
+    region: deck
+  - index: {x: -7, y: 0, z: 6}
+    region: deck
+  - index: {x: -7, y: 0, z: 7}
+    region: deck
+  - index: {x: -7, y: 0, z: 8}
+    region: deck
+  - index: {x: -7, y: 0, z: 9}
+    region: deck
+  - index: {x: -6, y: 0, z: -10}
+    region: deck
+  - index: {x: -6, y: 0, z: -9}
+    region: deck
+  - index: {x: -6, y: 0, z: -8}
+    region: deck
+  - index: {x: -6, y: 0, z: -7}
+    region: deck
+  - index: {x: -6, y: 0, z: -6}
+    region: deck
+  - index: {x: -6, y: 0, z: -5}
+    region: deck
+  - index: {x: -6, y: 0, z: -4}
+    region: deck
+  - index: {x: -6, y: 0, z: -3}
+    region: deck
+  - index: {x: -6, y: 0, z: -2}
+    region: deck
+  - index: {x: -6, y: 0, z: -1}
+    region: deck
+  - index: {x: -6, y: 0, z: 0}
+    region: deck
+  - index: {x: -6, y: 0, z: 1}
+    region: deck
+  - index: {x: -6, y: 0, z: 2}
+    region: deck
+  - index: {x: -6, y: 0, z: 3}
+    region: deck
+  - index: {x: -6, y: 0, z: 4}
+    region: deck
+  - index: {x: -6, y: 0, z: 5}
+    region: deck
+  - index: {x: -6, y: 0, z: 6}
+    region: deck
+  - index: {x: -6, y: 0, z: 7}
+    region: deck
+  - index: {x: -6, y: 0, z: 8}
+    region: deck
+  - index: {x: -6, y: 0, z: 9}
+    region: deck
+  - index: {x: -5, y: 0, z: -10}
+    region: deck
+  - index: {x: -5, y: 0, z: -9}
+    region: deck
+  - index: {x: -5, y: 0, z: -8}
+    region: deck
+  - index: {x: -5, y: 0, z: -7}
+    region: deck
+  - index: {x: -5, y: 0, z: -6}
+    region: deck
+  - index: {x: -5, y: 0, z: -5}
+    region: deck
+  - index: {x: -5, y: 0, z: -4}
+    region: deck
+  - index: {x: -5, y: 0, z: -3}
+    region: deck
+  - index: {x: -5, y: 0, z: -2}
+    region: deck
+  - index: {x: -5, y: 0, z: -1}
+    region: deck
+  - index: {x: -5, y: 0, z: 0}
+    region: deck
+  - index: {x: -5, y: 0, z: 1}
+    region: deck
+  - index: {x: -5, y: 0, z: 2}
+    region: deck
+  - index: {x: -5, y: 0, z: 3}
+    region: deck
+  - index: {x: -5, y: 0, z: 4}
+    region: deck
+  - index: {x: -5, y: 0, z: 5}
+    region: deck
+  - index: {x: -5, y: 0, z: 6}
+    region: deck
+  - index: {x: -5, y: 0, z: 7}
+    region: deck
+  - index: {x: -5, y: 0, z: 8}
+    region: deck
+  - index: {x: -5, y: 0, z: 9}
+    region: deck
+  - index: {x: -4, y: 0, z: -10}
+    region: deck
+  - index: {x: -4, y: 0, z: -9}
+    region: deck
+  - index: {x: -4, y: 0, z: -8}
+    region: deck
+  - index: {x: -4, y: 0, z: -7}
+    region: deck
+  - index: {x: -4, y: 0, z: -6}
+    region: deck
+  - index: {x: -4, y: 0, z: -5}
+    region: deck
+  - index: {x: -4, y: 0, z: -4}
+    region: deck
+  - index: {x: -4, y: 0, z: -3}
+    region: deck
+  - index: {x: -4, y: 0, z: -2}
+    region: deck
+  - index: {x: -4, y: 0, z: -1}
+    region: deck
+  - index: {x: -4, y: 0, z: 0}
+    region: deck
+  - index: {x: -4, y: 0, z: 1}
+    region: deck
+  - index: {x: -4, y: 0, z: 2}
+    region: deck
+  - index: {x: -4, y: 0, z: 3}
+    region: deck
+  - index: {x: -4, y: 0, z: 4}
+    region: deck
+  - index: {x: -4, y: 0, z: 5}
+    region: deck
+  - index: {x: -4, y: 0, z: 6}
+    region: deck
+  - index: {x: -4, y: 0, z: 7}
+    region: deck
+  - index: {x: -4, y: 0, z: 8}
+    region: deck
+  - index: {x: -4, y: 0, z: 9}
+    region: deck
+  - index: {x: -3, y: 0, z: -10}
+    region: deck
+  - index: {x: -3, y: 0, z: -9}
+    region: deck
+  - index: {x: -3, y: 0, z: -8}
+    region: deck
+  - index: {x: -3, y: 0, z: -7}
+    region: deck
+  - index: {x: -3, y: 0, z: -6}
+    region: deck
+  - index: {x: -3, y: 0, z: -5}
+    region: deck
+  - index: {x: -3, y: 0, z: -4}
+    region: deck
+  - index: {x: -3, y: 0, z: -3}
+    region: deck
+  - index: {x: -3, y: 0, z: -2}
+    region: deck
+  - index: {x: -3, y: 0, z: -1}
+    region: deck
+  - index: {x: -3, y: 0, z: 0}
+    region: deck
+  - index: {x: -3, y: 0, z: 1}
+    region: deck
+  - index: {x: -3, y: 0, z: 2}
+    region: deck
+  - index: {x: -3, y: 0, z: 3}
+    region: deck
+  - index: {x: -3, y: 0, z: 4}
+    region: deck
+  - index: {x: -3, y: 0, z: 5}
+    region: deck
+  - index: {x: -3, y: 0, z: 6}
+    region: deck
+  - index: {x: -3, y: 0, z: 7}
+    region: deck
+  - index: {x: -3, y: 0, z: 8}
+    region: deck
+  - index: {x: -3, y: 0, z: 9}
+    region: deck
+  - index: {x: -2, y: 0, z: -10}
+    region: deck
+  - index: {x: -2, y: 0, z: -9}
+    region: deck
+  - index: {x: -2, y: 0, z: -8}
+    region: deck
+  - index: {x: -2, y: 0, z: -7}
+    region: deck
+  - index: {x: -2, y: 0, z: -6}
+    region: deck
+  - index: {x: -2, y: 0, z: -5}
+    region: deck
+  - index: {x: -2, y: 0, z: -4}
+    region: deck
+  - index: {x: -2, y: 0, z: -3}
+    region: deck
+  - index: {x: -2, y: 0, z: -2}
+    region: deck
+  - index: {x: -2, y: 0, z: -1}
+    region: deck
+  - index: {x: -2, y: 0, z: 0}
+    region: deck
+  - index: {x: -2, y: 0, z: 1}
+    region: deck
+  - index: {x: -2, y: 0, z: 2}
+    region: deck
+  - index: {x: -2, y: 0, z: 3}
+    region: deck
+  - index: {x: -2, y: 0, z: 4}
+    region: deck
+  - index: {x: -2, y: 0, z: 5}
+    region: deck
+  - index: {x: -2, y: 0, z: 6}
+    region: deck
+  - index: {x: -2, y: 0, z: 7}
+    region: deck
+  - index: {x: -2, y: 0, z: 8}
+    region: deck
+  - index: {x: -2, y: 0, z: 9}
+    region: deck
+  - index: {x: -1, y: 0, z: -10}
+    region: deck
+  - index: {x: -1, y: 0, z: -9}
+    region: deck
+  - index: {x: -1, y: 0, z: -8}
+    region: deck
+  - index: {x: -1, y: 0, z: -7}
+    region: deck
+  - index: {x: -1, y: 0, z: -6}
+    region: deck
+  - index: {x: -1, y: 0, z: -5}
+    region: deck
+  - index: {x: -1, y: 0, z: -4}
+    region: deck
+  - index: {x: -1, y: 0, z: -3}
+    region: deck
+  - index: {x: -1, y: 0, z: -2}
+    region: deck
+  - index: {x: -1, y: 0, z: -1}
+    region: deck
+  - index: {x: -1, y: 0, z: 0}
+    region: deck
+  - index: {x: -1, y: 0, z: 1}
+    region: deck
+  - index: {x: -1, y: 0, z: 2}
+    region: deck
+  - index: {x: -1, y: 0, z: 3}
+    region: deck
+  - index: {x: -1, y: 0, z: 4}
+    region: deck
+  - index: {x: -1, y: 0, z: 5}
+    region: deck
+  - index: {x: -1, y: 0, z: 6}
+    region: deck
+  - index: {x: -1, y: 0, z: 7}
+    region: deck
+  - index: {x: -1, y: 0, z: 8}
+    region: deck
+  - index: {x: -1, y: 0, z: 9}
+    region: deck
+  - index: {x: 0, y: 0, z: -10}
+    region: deck
+  - index: {x: 0, y: 0, z: -9}
+    region: deck
+  - index: {x: 0, y: 0, z: -8}
+    region: deck
+  - index: {x: 0, y: 0, z: -7}
+    region: deck
+  - index: {x: 0, y: 0, z: -6}
+    region: deck
+  - index: {x: 0, y: 0, z: -5}
+    region: deck
+  - index: {x: 0, y: 0, z: -4}
+    region: deck
+  - index: {x: 0, y: 0, z: -3}
+    region: deck
+  - index: {x: 0, y: 0, z: -2}
+    region: deck
+  - index: {x: 0, y: 0, z: -1}
+    region: deck
+  - index: {x: 0, y: 0, z: 0}
+    region: deck
+  - index: {x: 0, y: 0, z: 1}
+    region: deck
+  - index: {x: 0, y: 0, z: 2}
+    region: deck
+  - index: {x: 0, y: 0, z: 3}
+    region: deck
+  - index: {x: 0, y: 0, z: 4}
+    region: deck
+  - index: {x: 0, y: 0, z: 5}
+    region: deck
+  - index: {x: 0, y: 0, z: 6}
+    region: deck
+  - index: {x: 0, y: 0, z: 7}
+    region: deck
+  - index: {x: 0, y: 0, z: 8}
+    region: deck
+  - index: {x: 0, y: 0, z: 9}
+    region: deck
+  - index: {x: 1, y: 0, z: -10}
+    region: deck
+  - index: {x: 1, y: 0, z: -9}
+    region: deck
+  - index: {x: 1, y: 0, z: -8}
+    region: deck
+  - index: {x: 1, y: 0, z: -7}
+    region: deck
+  - index: {x: 1, y: 0, z: -6}
+    region: deck
+  - index: {x: 1, y: 0, z: -5}
+    region: deck
+  - index: {x: 1, y: 0, z: -4}
+    region: deck
+  - index: {x: 1, y: 0, z: -3}
+    region: deck
+  - index: {x: 1, y: 0, z: -2}
+    region: deck
+  - index: {x: 1, y: 0, z: -1}
+    region: deck
+  - index: {x: 1, y: 0, z: 0}
+    region: deck
+  - index: {x: 1, y: 0, z: 1}
+    region: deck
+  - index: {x: 1, y: 0, z: 2}
+    region: deck
+  - index: {x: 1, y: 0, z: 3}
+    region: deck
+  - index: {x: 1, y: 0, z: 4}
+    region: deck
+  - index: {x: 1, y: 0, z: 5}
+    region: deck
+  - index: {x: 1, y: 0, z: 6}
+    region: deck
+  - index: {x: 1, y: 0, z: 7}
+    region: deck
+  - index: {x: 1, y: 0, z: 8}
+    region: deck
+  - index: {x: 1, y: 0, z: 9}
+    region: deck
+  - index: {x: 2, y: 0, z: -10}
+    region: deck
+  - index: {x: 2, y: 0, z: -9}
+    region: deck
+  - index: {x: 2, y: 0, z: -8}
+    region: deck
+  - index: {x: 2, y: 0, z: -7}
+    region: deck
+  - index: {x: 2, y: 0, z: -6}
+    region: deck
+  - index: {x: 2, y: 0, z: -5}
+    region: deck
+  - index: {x: 2, y: 0, z: -4}
+    region: deck
+  - index: {x: 2, y: 0, z: -3}
+    region: deck
+  - index: {x: 2, y: 0, z: -2}
+    region: deck
+  - index: {x: 2, y: 0, z: -1}
+    region: deck
+  - index: {x: 2, y: 0, z: 0}
+    region: deck
+  - index: {x: 2, y: 0, z: 1}
+    region: deck
+  - index: {x: 2, y: 0, z: 2}
+    region: deck
+  - index: {x: 2, y: 0, z: 3}
+    region: deck
+  - index: {x: 2, y: 0, z: 4}
+    region: deck
+  - index: {x: 2, y: 0, z: 5}
+    region: deck
+  - index: {x: 2, y: 0, z: 6}
+    region: deck
+  - index: {x: 2, y: 0, z: 7}
+    region: deck
+  - index: {x: 2, y: 0, z: 8}
+    region: deck
+  - index: {x: 2, y: 0, z: 9}
+    region: deck
+  - index: {x: 3, y: 0, z: -10}
+    region: deck
+  - index: {x: 3, y: 0, z: -9}
+    region: deck
+  - index: {x: 3, y: 0, z: -8}
+    region: deck
+  - index: {x: 3, y: 0, z: -7}
+    region: deck
+  - index: {x: 3, y: 0, z: -6}
+    region: deck
+  - index: {x: 3, y: 0, z: -5}
+    region: deck
+  - index: {x: 3, y: 0, z: -4}
+    region: deck
+  - index: {x: 3, y: 0, z: -3}
+    region: deck
+  - index: {x: 3, y: 0, z: -2}
+    region: deck
+  - index: {x: 3, y: 0, z: -1}
+    region: deck
+  - index: {x: 3, y: 0, z: 0}
+    region: deck
+  - index: {x: 3, y: 0, z: 1}
+    region: deck
+  - index: {x: 3, y: 0, z: 2}
+    region: deck
+  - index: {x: 3, y: 0, z: 3}
+    region: deck
+  - index: {x: 3, y: 0, z: 4}
+    region: deck
+  - index: {x: 3, y: 0, z: 5}
+    region: deck
+  - index: {x: 3, y: 0, z: 6}
+    region: deck
+  - index: {x: 3, y: 0, z: 7}
+    region: deck
+  - index: {x: 3, y: 0, z: 8}
+    region: deck
+  - index: {x: 3, y: 0, z: 9}
+    region: deck
+  - index: {x: 4, y: 0, z: -10}
+    region: deck
+  - index: {x: 4, y: 0, z: -9}
+    region: deck
+  - index: {x: 4, y: 0, z: -8}
+    region: deck
+  - index: {x: 4, y: 0, z: -7}
+    region: deck
+  - index: {x: 4, y: 0, z: -6}
+    region: deck
+  - index: {x: 4, y: 0, z: -5}
+    region: deck
+  - index: {x: 4, y: 0, z: -4}
+    region: deck
+  - index: {x: 4, y: 0, z: -3}
+    region: deck
+  - index: {x: 4, y: 0, z: -2}
+    region: deck
+  - index: {x: 4, y: 0, z: -1}
+    region: deck
+  - index: {x: 4, y: 0, z: 0}
+    region: deck
+  - index: {x: 4, y: 0, z: 1}
+    region: deck
+  - index: {x: 4, y: 0, z: 2}
+    region: deck
+  - index: {x: 4, y: 0, z: 3}
+    region: deck
+  - index: {x: 4, y: 0, z: 4}
+    region: deck
+  - index: {x: 4, y: 0, z: 5}
+    region: deck
+  - index: {x: 4, y: 0, z: 6}
+    region: deck
+  - index: {x: 4, y: 0, z: 7}
+    region: deck
+  - index: {x: 4, y: 0, z: 8}
+    region: deck
+  - index: {x: 4, y: 0, z: 9}
+    region: deck
+  - index: {x: 5, y: 0, z: -10}
+    region: deck
+  - index: {x: 5, y: 0, z: -9}
+    region: deck
+  - index: {x: 5, y: 0, z: -8}
+    region: deck
+  - index: {x: 5, y: 0, z: -7}
+    region: deck
+  - index: {x: 5, y: 0, z: -6}
+    region: deck
+  - index: {x: 5, y: 0, z: -5}
+    region: deck
+  - index: {x: 5, y: 0, z: -4}
+    region: deck
+  - index: {x: 5, y: 0, z: -3}
+    region: deck
+  - index: {x: 5, y: 0, z: -2}
+    region: deck
+  - index: {x: 5, y: 0, z: -1}
+    region: deck
+  - index: {x: 5, y: 0, z: 0}
+    region: deck
+  - index: {x: 5, y: 0, z: 1}
+    region: deck
+  - index: {x: 5, y: 0, z: 2}
+    region: deck
+  - index: {x: 5, y: 0, z: 3}
+    region: deck
+  - index: {x: 5, y: 0, z: 4}
+    region: deck
+  - index: {x: 5, y: 0, z: 5}
+    region: deck
+  - index: {x: 5, y: 0, z: 6}
+    region: deck
+  - index: {x: 5, y: 0, z: 7}
+    region: deck
+  - index: {x: 5, y: 0, z: 8}
+    region: deck
+  - index: {x: 5, y: 0, z: 9}
+    region: deck
+  - index: {x: 6, y: 0, z: -10}
+    region: deck
+  - index: {x: 6, y: 0, z: -9}
+    region: deck
+  - index: {x: 6, y: 0, z: -8}
+    region: deck
+  - index: {x: 6, y: 0, z: -7}
+    region: deck
+  - index: {x: 6, y: 0, z: -6}
+    region: deck
+  - index: {x: 6, y: 0, z: -5}
+    region: deck
+  - index: {x: 6, y: 0, z: -4}
+    region: deck
+  - index: {x: 6, y: 0, z: -3}
+    region: deck
+  - index: {x: 6, y: 0, z: -2}
+    region: deck
+  - index: {x: 6, y: 0, z: -1}
+    region: deck
+  - index: {x: 6, y: 0, z: 0}
+    region: deck
+  - index: {x: 6, y: 0, z: 1}
+    region: deck
+  - index: {x: 6, y: 0, z: 2}
+    region: deck
+  - index: {x: 6, y: 0, z: 3}
+    region: deck
+  - index: {x: 6, y: 0, z: 4}
+    region: deck
+  - index: {x: 6, y: 0, z: 5}
+    region: deck
+  - index: {x: 6, y: 0, z: 6}
+    region: deck
+  - index: {x: 6, y: 0, z: 7}
+    region: deck
+  - index: {x: 6, y: 0, z: 8}
+    region: deck
+  - index: {x: 6, y: 0, z: 9}
+    region: deck
+  - index: {x: 7, y: 0, z: -10}
+    region: deck
+  - index: {x: 7, y: 0, z: -9}
+    region: deck
+  - index: {x: 7, y: 0, z: -8}
+    region: deck
+  - index: {x: 7, y: 0, z: -7}
+    region: deck
+  - index: {x: 7, y: 0, z: -6}
+    region: deck
+  - index: {x: 7, y: 0, z: -5}
+    region: deck
+  - index: {x: 7, y: 0, z: -4}
+    region: deck
+  - index: {x: 7, y: 0, z: -3}
+    region: deck
+  - index: {x: 7, y: 0, z: -2}
+    region: deck
+  - index: {x: 7, y: 0, z: -1}
+    region: deck
+  - index: {x: 7, y: 0, z: 0}
+    region: deck
+  - index: {x: 7, y: 0, z: 1}
+    region: deck
+  - index: {x: 7, y: 0, z: 2}
+    region: deck
+  - index: {x: 7, y: 0, z: 3}
+    region: deck
+  - index: {x: 7, y: 0, z: 4}
+    region: deck
+  - index: {x: 7, y: 0, z: 5}
+    region: deck
+  - index: {x: 7, y: 0, z: 6}
+    region: deck
+  - index: {x: 7, y: 0, z: 7}
+    region: deck
+  - index: {x: 7, y: 0, z: 8}
+    region: deck
+  - index: {x: 7, y: 0, z: 9}
+    region: deck
+  - index: {x: 8, y: 0, z: -10}
+    region: deck
+  - index: {x: 8, y: 0, z: -9}
+    region: deck
+  - index: {x: 8, y: 0, z: -8}
+    region: deck
+  - index: {x: 8, y: 0, z: -7}
+    region: deck
+  - index: {x: 8, y: 0, z: -6}
+    region: deck
+  - index: {x: 8, y: 0, z: -5}
+    region: deck
+  - index: {x: 8, y: 0, z: -4}
+    region: deck
+  - index: {x: 8, y: 0, z: -3}
+    region: deck
+  - index: {x: 8, y: 0, z: -2}
+    region: deck
+  - index: {x: 8, y: 0, z: -1}
+    region: deck
+  - index: {x: 8, y: 0, z: 0}
+    region: deck
+  - index: {x: 8, y: 0, z: 1}
+    region: deck
+  - index: {x: 8, y: 0, z: 2}
+    region: deck
+  - index: {x: 8, y: 0, z: 3}
+    region: deck
+  - index: {x: 8, y: 0, z: 4}
+    region: deck
+  - index: {x: 8, y: 0, z: 5}
+    region: deck
+  - index: {x: 8, y: 0, z: 6}
+    region: deck
+  - index: {x: 8, y: 0, z: 7}
+    region: deck
+  - index: {x: 8, y: 0, z: 8}
+    region: deck
+  - index: {x: 8, y: 0, z: 9}
+    region: deck
+  - index: {x: 9, y: 0, z: -10}
+    region: deck
+  - index: {x: 9, y: 0, z: -9}
+    region: deck
+  - index: {x: 9, y: 0, z: -8}
+    region: deck
+  - index: {x: 9, y: 0, z: -7}
+    region: deck
+  - index: {x: 9, y: 0, z: -6}
+    region: deck
+  - index: {x: 9, y: 0, z: -5}
+    region: deck
+  - index: {x: 9, y: 0, z: -4}
+    region: deck
+  - index: {x: 9, y: 0, z: -3}
+    region: deck
+  - index: {x: 9, y: 0, z: -2}
+    region: deck
+  - index: {x: 9, y: 0, z: -1}
+    region: deck
+  - index: {x: 9, y: 0, z: 0}
+    region: deck
+  - index: {x: 9, y: 0, z: 1}
+    region: deck
+  - index: {x: 9, y: 0, z: 2}
+    region: deck
+  - index: {x: 9, y: 0, z: 3}
+    region: deck
+  - index: {x: 9, y: 0, z: 4}
+    region: deck
+  - index: {x: 9, y: 0, z: 5}
+    region: deck
+  - index: {x: 9, y: 0, z: 6}
+    region: deck
+  - index: {x: 9, y: 0, z: 7}
+    region: deck
+  - index: {x: 9, y: 0, z: 8}
+    region: deck
+  - index: {x: 9, y: 0, z: 9}
+    region: deck
+--- !u!1 &3942806556587925888
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4134751683006790302}
+  - component: {fileID: 4602783796381344804}
+  - component: {fileID: 6690734769445017437}
+  - component: {fileID: 6811280845688165095}
+  m_Layer: 30
+  m_Name: Stairs - Interact
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4134751683006790302
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3942806556587925888}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.1, z: 0}
+  m_LocalScale: {x: 1.5, y: 0.2, z: 1.5}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5153214533318686538}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &4602783796381344804
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3942806556587925888}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &6690734769445017437
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3942806556587925888}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 73d7070ef38d11a42a02eec5e7c78c9f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &6811280845688165095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3942806556587925888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a825bc4b444485340943dc8f5b7baf95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Zones.ZonePortal
+  activation: 0
+  triggerBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 1, y: 1, z: 1}
+  destinationId: interior
+  arrival: {x: 0, y: 0, z: -2.5}
+  facing: {x: 0, y: 0, z: -1}
+  lockSeconds: 0.35
+--- !u!1 &4287396584310874857
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3019300083851124463}
+  - component: {fileID: 3195492679745753377}
+  - component: {fileID: 8559879177926595410}
+  - component: {fileID: 8214326070835245901}
+  m_Layer: 30
+  m_Name: Crate A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3019300083851124463
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4287396584310874857}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3, y: 0.5, z: 2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5153214533318686538}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &3195492679745753377
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4287396584310874857}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!65 &8559879177926595410
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4287396584310874857}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &8214326070835245901
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4287396584310874857}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 73d7070ef38d11a42a02eec5e7c78c9f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7048427503578139987
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8005703405357246817}
+  - component: {fileID: 3177131743118759032}
+  - component: {fileID: 1822133563824445883}
+  - component: {fileID: 7643051627406806555}
+  m_Layer: 30
+  m_Name: Crate B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8005703405357246817
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7048427503578139987}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 3, y: 0.75, z: 3}
+  m_LocalScale: {x: 2, y: 1.5, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5153214533318686538}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &3177131743118759032
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7048427503578139987}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!65 &1822133563824445883
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7048427503578139987}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &7643051627406806555
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7048427503578139987}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 73d7070ef38d11a42a02eec5e7c78c9f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &4929075144452886759
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5153214533318686538}
+    m_Modifications:
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -4.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8827186523100194465, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      propertyPath: m_Name
+      value: CrateFurniture
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8827186523100194465, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7769715796031976062}
+  m_SourcePrefab: {fileID: 100100000, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+--- !u!1 &4532838825530160710 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8827186523100194465, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+  m_PrefabInstance: {fileID: 4929075144452886759}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7769715796031976062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4532838825530160710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17fc3a949180dbb44afaa6caf361893d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurniturePlacement
+  <Definition>k__BackingField: {fileID: 11400000, guid: 0b025d2c97eecc740b2be8f5ab8fed18, type: 2}
+  <Anchor>k__BackingField: {x: -10, y: 0, z: -10}
+  <Turns>k__BackingField: 0
+--- !u!4 &8387901520513751440 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3458861577623308663, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}
+  m_PrefabInstance: {fileID: 4929075144452886759}
+  m_PrefabAsset: {fileID: 0}
