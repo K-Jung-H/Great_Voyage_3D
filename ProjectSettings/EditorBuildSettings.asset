@@ -6,15 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/OceanOnly.unity
-    guid: 144367ab80b97cd4c8fff787f21e167e
-  - enabled: 1
-    path: Assets/Scenes/TransitionDeck.unity
-    guid: 04f90e34301beea4ea222d0362c03213
-  - enabled: 1
-    path: Assets/Scenes/TransitionInterior.unity
-    guid: 4c9dd803b460ecd4c8dbd602c13560d2
-  - enabled: 1
     path: Assets/Scenes/DeckTransitionStage.unity
     guid: fbbed5fee04dfb74992bb7a1a4247a9d
   m_configObjects:

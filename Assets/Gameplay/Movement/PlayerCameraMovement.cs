@@ -25,8 +25,8 @@ namespace GreatVoyage.Movement
         private InputAction move;
         private InputAction interact;
         private float inputLock;
-        public bool PlacementEditing { get; set; }
-        public bool TransitionLocked => inputLock > 0 || PlacementEditing;
+        public bool TransitionInProgress => inputLock > 0;
+        public bool TransitionLocked => TransitionInProgress || GameTime.IsPaused;
         public bool InteractPressed => !TransitionLocked && interact != null && interact.WasPressedThisFrame();
         public void LockForTransition(float seconds)
         {
@@ -70,12 +70,12 @@ namespace GreatVoyage.Movement
             if (move == null) return;
             if(inputLock > 0)
             {
-                inputLock = Mathf.Max(0, inputLock - Time.deltaTime);
-                actor.Move(Vector3.zero, Time.deltaTime);
+                inputLock = Mathf.Max(0, inputLock - GameTime.DeltaTime);
+                actor.Move(Vector3.zero, GameTime.DeltaTime);
                 if(inputLock == 0) UpdateMapping();
                 return;
             }
-            float dt = Time.deltaTime;
+            float dt = Time.unscaledDeltaTime;
             if (dt <= 0) return;
             bool rotate = Mouse.current != null && Mouse.current.rightButton.isPressed;
             if (rotate)
@@ -120,14 +120,14 @@ namespace GreatVoyage.Movement
             }
             dragging = rotate;
             if (rotating)
-                actor.Move(Vector3.zero, dt);
+                actor.Move(Vector3.zero, GameTime.DeltaTime);
             else
             {
                 Vector2 raw = move.ReadValue<Vector2>();
                 Vector2 digital = new(Mathf.Abs(raw.x) > .25f ? Mathf.Sign(raw.x) : 0,
                     Mathf.Abs(raw.y) > .25f ? Mathf.Sign(raw.y) : 0);
                 Vector3 direction = ResolveDirection(digital, cameraSector);
-                actor.Move(PlacementEditing ? Vector3.zero : direction, Time.deltaTime);
+                actor.Move(direction, GameTime.DeltaTime);
             }
         }
         private void UpdateMapping()

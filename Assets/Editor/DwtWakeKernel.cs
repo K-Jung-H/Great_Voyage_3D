@@ -55,7 +55,7 @@ namespace GreatVoyage.Editor
             }
             else AssetDatabase.CreateAsset(texture, AssetPath);
 
-            var material = AssetDatabase.LoadAssetAtPath<Material>(DwtOceanSetup.MaterialPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(DwtAuthoringAssets.MaterialPath);
             material.SetTexture("_WakeImpulse", texture);
             EditorUtility.SetDirty(material);
             AssetDatabase.SaveAssets();

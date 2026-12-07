@@ -13,10 +13,11 @@ namespace GreatVoyage.Grid
         [SerializeField] private ShipCellGrid grid;
         [SerializeField] private FurnitureDefinition furniture;
         [SerializeField] private FurnitureSelection selection;
+        [SerializeField] private GreatVoyage.Navigation.LocalNavigation navigation;
+        private string exitError;
         public FurnitureSelection Selection => selection;
         private FurnitureDefinition previewDefinition;
         private readonly List<Vector3Int> candidateCells = new();
-        [SerializeField] private OceanMovingPlatform platform;
         [SerializeField] private ZoneSceneLoader zones;
         [SerializeField] private MeshFilter overlay;
         [SerializeField] private Transform preview;
@@ -24,18 +25,16 @@ namespace GreatVoyage.Grid
         [SerializeField] private Text status;
         private Mesh mesh;
 
-        private readonly List<BoundsInt> boxes = new();
-        private readonly HashSet<Vector3Int> visible=new();
         private bool editing;
-        private bool previousPlatformLock, previousInputLock;
+        private System.IDisposable pause;
         private int slice;
         private GameObject moving;
         private int turns;
         private MaterialPropertyBlock tint;
 
         public bool IsEditing => editing;
-        public void Configure(ShipCellGrid g,OceanMovingPlatform p,ZoneSceneLoader z,MeshFilter o,Transform v,Button b,Text text)
-        { grid=g; platform=p; zones=z; overlay=o; preview=v; toggle=b; status=text; }
+        public void Configure(ShipCellGrid g,ZoneSceneLoader z,MeshFilter o,Transform v,Button b,Text text)
+        { grid=g; zones=z; overlay=o; preview=v; toggle=b; status=text; }
         private void OnEnable()
         {
             tint ??= new MaterialPropertyBlock();
@@ -46,7 +45,7 @@ namespace GreatVoyage.Grid
             zones.CurrentZoneChanged+=ZoneChanged;
             overlay.gameObject.SetActive(false); preview.gameObject.SetActive(false);
         }
-        private void ResetInteraction() { Exit(); if (selection) selection.Select(null); }
+        private void ResetInteraction() { Close(); if (selection) selection.Select(null); }
         private void OnFurnitureRemoved(FurniturePlacement item)
         {
             if (selection.Selected == item) selection.Select(null);
@@ -61,39 +60,47 @@ namespace GreatVoyage.Grid
         public void Toggle() { if(editing) Exit(); else Enter(); }
         private void Enter()
         {
-            if(!furniture || !furniture.Prefab || !zones.Ready || zones.PlayerInput.TransitionLocked) return;
-            previousPlatformLock=platform.PlacementEditing;
-            previousInputLock=zones.PlayerInput.PlacementEditing;
-            platform.PlacementEditing=true; zones.PlayerInput.PlacementEditing=true;
-            // Freeze and query the same final carrier/Zone pose, including UI-driven entry.
-            zones.CurrentZone.Follow(grid.transform);
-            Physics.SyncTransforms();
-            editing=true; moving=null; turns=0;
-            BuildFurnitureMesh();
-            // View the placement level under the player, in the common ship coordinates.
-            slice=grid.WorldToCell(zones.Player.position+grid.transform.up*.05f).y;
-            var vertices=new List<Vector3>(); var indices=new List<int>(); visible.Clear();
-            foreach(var cell in grid.Cells)
+            if(editing || !furniture || !furniture.Prefab || !zones.Ready || zones.PlayerInput.TransitionInProgress) return;
+            pause = GameTime.Pause();
+            try
             {
-                if(cell.index.y!=slice || !zones.CurrentZone.Contains(grid.CellWorldCenter(cell.index))) continue;
-                visible.Add(cell.index);
-                Vector3 min=grid.LocalOrigin+(Vector3)cell.index*grid.CellSize+Vector3.up*.025f;
-                int start=vertices.Count; float s=grid.CellSize;
-                vertices.Add(min); vertices.Add(min+Vector3.right*s);
-                vertices.Add(min+new Vector3(s,0,s)); vertices.Add(min+Vector3.forward*s);
-                for(int i=0;i<4;i++) { indices.Add(start+i); indices.Add(start+(i+1)%4); }
+                // Freeze and query the same final carrier/Zone pose, including UI-driven entry.
+                zones.CurrentZone.Follow(grid.transform);
+                Physics.SyncTransforms();
+                editing=true; moving=null; turns=0;
+                BuildFurnitureMesh();
+                // View the placement level under the player, in the common ship coordinates.
+                slice=grid.WorldToCell(zones.Player.position+grid.transform.up*.05f).y;
+                var vertices=new List<Vector3>(); var indices=new List<int>();
+                foreach(var cell in grid.Cells)
+                {
+                    if(cell.index.y!=slice || !zones.CurrentZone.Contains(grid.CellWorldCenter(cell.index))) continue;
+                    Vector3 min=grid.LocalOrigin+(Vector3)cell.index*grid.CellSize+Vector3.up*.025f;
+                    int start=vertices.Count; float s=grid.CellSize;
+                    vertices.Add(min); vertices.Add(min+Vector3.right*s);
+                    vertices.Add(min+new Vector3(s,0,s)); vertices.Add(min+Vector3.forward*s);
+                    for(int i=0;i<4;i++) { indices.Add(start+i); indices.Add(start+(i+1)%4); }
+                }
+                if(!mesh) { mesh=new Mesh { name="Placement Cell Overlay" }; mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32; }
+                mesh.Clear(); mesh.SetVertices(vertices); mesh.SetIndices(indices,MeshTopology.Lines,0); mesh.RecalculateBounds();
+                overlay.sharedMesh=mesh; overlay.gameObject.SetActive(true);
             }
-            if(!mesh) { mesh=new Mesh { name="Placement Cell Overlay" }; mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32; }
-            mesh.Clear(); mesh.SetVertices(vertices); mesh.SetIndices(indices,MeshTopology.Lines,0); mesh.RecalculateBounds();
-            overlay.sharedMesh=mesh; overlay.gameObject.SetActive(true);
+            catch
+            {
+                Close();
+                throw;
+            }
         }
         public void Exit()
         {
-            if(editing)
-            {
-                platform.PlacementEditing=previousPlatformLock;
-                if(zones.PlayerInput) zones.PlayerInput.PlacementEditing=previousInputLock;
-            }
+            if (editing && navigation && !navigation.TryRefresh(out exitError)) return;
+            Close();
+        }
+        private void Close()
+        {
+            exitError = null;
+            pause?.Dispose();
+            pause = null;
             editing=false; moving=null; turns=0;
             if(overlay) overlay.gameObject.SetActive(false);
             if(preview) preview.gameObject.SetActive(false);
@@ -109,6 +116,7 @@ namespace GreatVoyage.Grid
                 if(editing && Keyboard.current.eKey.wasPressedThisFrame) CycleFurniture(1);
             }
             status.text=editing ? $"Q/E: furniture [{furniture.FurnitureId}]   Click: place / pick up   R: rotate   Delete: remove   Esc: exit" : "Tab or button: enter ship edit";
+            if (exitError != null) status.text = "Navigation update failed; editing remains paused: " + exitError;
             if (!zones.Ready || Mouse.current == null) return;
             if (!editing)
             {
@@ -209,7 +217,6 @@ namespace GreatVoyage.Grid
         private void BuildFurnitureMesh()
         {
             if (previewDefinition == furniture && preview) return;
-            furniture.GetBoxes(boxes);
             previewDefinition = furniture;
                         var oldPreview = preview;
             preview = Instantiate(furniture.Prefab, grid.transform).transform;

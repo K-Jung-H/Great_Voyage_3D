@@ -22,6 +22,10 @@ namespace GreatVoyage.Grid
         public bool FurnitureReady { get; private set; }
         public event Action FurnitureReset;
         public event Action<FurniturePlacement> FurnitureRemoved;
+        // A null Zone invalidates the complete layout (initial registration/restoration).
+        public event Action<GreatVoyage.Zones.SimulationZone> GeometryChanged;
+        internal void NotifyGeometryChanged(GreatVoyage.Zones.SimulationZone zone) => GeometryChanged?.Invoke(zone);
+        public bool TryGetZone(string id, out GreatVoyage.Zones.SimulationZone zone) => loadedZones.TryGetValue(id, out zone);
         private readonly Dictionary<string, FurniturePlacement> byInstance = new(StringComparer.Ordinal);
         private readonly Dictionary<string, GreatVoyage.Zones.SimulationZone> loadedZones = new(StringComparer.Ordinal);
         private Dictionary<Vector3Int, GreatVoyage.Zones.SimulationZone> cellZones = new();
@@ -48,13 +52,34 @@ namespace GreatVoyage.Grid
             var target = new List<Vector3Int>();
             if (!ValidatePlacement(definition, anchor, turns, zone, target, out _)) return false;
             foreach (var cell in target) if (!CanOccupy(cell, item)) return false;
+            var previousZone = item.Zone;
+            bool changed = !furniture.Contains(item) || item.Definition != definition || item.Anchor != anchor || item.Turns != turns || previousZone != zone;
             RemoveFurniture(item, false);
             item.SetState(this, definition, anchor, turns, zone, target.ToArray());
             ApplyFurniturePose(item, zone);
             foreach (var cell in target) occupancy[cell] = item;
             furniture.Add(item);
             byInstance[item.InstanceId] = item;
+            if (changed)
+            {
+                if (previousZone && previousZone != zone) NotifyGeometryChanged(previousZone);
+                NotifyGeometryChanged(zone);
+            }
             return true;
+        }
+        public void ReleaseSpaces()
+        {
+            try
+            {
+                ClearFurniture();
+            }
+            finally
+            {
+                loadedZones.Clear();
+                cellZones.Clear();
+                cells.Clear();
+                regions = null;
+            }
         }
         public void ClearFurniture()
         {
@@ -103,6 +128,7 @@ namespace GreatVoyage.Grid
             }
             FurnitureReady = true;
             Physics.SyncTransforms();
+            NotifyGeometryChanged(null);
         }
         private void ApplyFurniturePose(FurniturePlacement item, GreatVoyage.Zones.SimulationZone zone)
         {
@@ -123,6 +149,7 @@ namespace GreatVoyage.Grid
             if (item.InstanceId != null && byInstance.TryGetValue(item.InstanceId, out var known) && known == item)
                 byInstance.Remove(item.InstanceId);
             if (removed && notify) FurnitureRemoved?.Invoke(item);
+            if (removed && notify) NotifyGeometryChanged(item.Zone);
         }
         public Vector3 LocalOrigin => localOrigin;
         public float CellSize => cellSize;
@@ -169,39 +196,6 @@ namespace GreatVoyage.Grid
             regions = combined;
             cellZones = owners;
         }
-#if UNITY_EDITOR
-        // Authoring only. Invalid cells impose no movement restriction.
-        public bool EditBox(Vector3Int min,Vector3Int size,string region,bool remove,out string error)
-        {
-            error=null;
-            if(Application.isPlaying) { error="Grid editing is disabled in Play Mode."; return false; }
-            if(size.x<=0 || size.y<=0 || size.z<=0 || (double)size.x*size.y*size.z>100000)
-            { error="Use positive dimensions, at most 100000 cells per edit."; return false; }
-            if((long)min.x+size.x>int.MaxValue || (long)min.y+size.y>int.MaxValue || (long)min.z+size.z>int.MaxValue)
-            { error="Cell range exceeds integer coordinates."; return false; }
-            if(!remove && string.IsNullOrWhiteSpace(region)) { error="Region ID is required."; return false; }
-            for(int x=0;x<size.x;x++) for(int y=0;y<size.y;y++) for(int z=0;z<size.z;z++)
-            {
-                var p=min+new Vector3Int(x,y,z);
-                if(!remove && TryGetRegion(p,out var existing) && existing!=region)
-                { error=$"Cell {p} belongs to region '{existing}'. Remove it explicitly before reassignment."; return false; }
-            }
-            var map=new Dictionary<Vector3Int,string>();
-            foreach(var cell in cells) map.Add(cell.index,cell.region);
-            for(int x=0;x<size.x;x++) for(int y=0;y<size.y;y++) for(int z=0;z<size.z;z++)
-            {
-                var p=min+new Vector3Int(x,y,z);
-                if(remove) map.Remove(p); else map[p]=region;
-            }
-            cells.Clear();
-            foreach(var pair in map) cells.Add(new Cell(pair.Key,pair.Value));
-            cells.Sort((a,b)=> { int c=a.index.y.CompareTo(b.index.y); if(c!=0)return c; c=a.index.z.CompareTo(b.index.z); return c!=0?c:a.index.x.CompareTo(b.index.x); });
-            regions=null;
-            return true;
-        }
-#endif
+
     }
 }
-
-
-

@@ -33,7 +33,7 @@ namespace GreatVoyage.Ocean
         private void Update()
         {
             if (!Application.isPlaying) return;
-            if (!adapter || !adapter.SharedField) elapsed += Time.deltaTime;
+            if (!adapter || !adapter.SharedField) elapsed += GameTime.DeltaTime;
             // The adapter uploads time with the rest of the field snapshot
             // only when the legacy Renderer is actually used.
             if(adapter && adapter.SharedField) return;

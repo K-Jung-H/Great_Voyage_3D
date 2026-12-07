@@ -192,10 +192,11 @@ namespace GreatVoyage.Ocean
             nextProbe=0;
         }
 
-        private void Update() => elapsed+=Time.deltaTime;
+        private void Update() => elapsed+=GameTime.DeltaTime;
         private void LateUpdate()
         {
-            if (positions == null) return;
+            // Keep pending GPU results until simulation resumes; rendering reads the frozen state.
+            if (GameTime.IsPaused || positions == null) return;
             float time = (float)elapsed;
             if (inFlight && request.done)
             {

@@ -15,14 +15,13 @@ namespace GreatVoyage.Zones
         [SerializeField] private Renderer[] blackMasks;
         private bool[] originalForceOff;
         private Rigidbody body;
-        private ZoneSimulationMarker[] markers;
         public string Id => zoneId;
         public Vector3 LocalOrigin => localOrigin;
+        public Bounds LocalBounds => membershipBounds;
         public bool IsVisible { get; private set; }
         private void Awake()
         {
             body=GetComponent<Rigidbody>();
-            markers=GetComponentsInChildren<ZoneSimulationMarker>(true);
             if(content!=null && blackMasks!=null) SetVisible(false);
         }
         public void Configure(string id, Vector3 origin, Bounds bounds, Renderer[] renderers, Renderer[] masks)
@@ -32,7 +31,6 @@ namespace GreatVoyage.Zones
             // Publish the authored Transform before the loader synchronizes physics.
             // Rigidbody pose setters can leave child Transform queries on the previous pose.
             transform.SetPositionAndRotation(carrier.TransformPoint(localOrigin), carrier.rotation);
-            foreach(var marker in markers) if(marker && marker.isActiveAndEnabled) marker.ApplyPhysicsPose();
         }
         public bool ValidatePhysics(out string error)
         {
@@ -43,24 +41,7 @@ namespace GreatVoyage.Zones
             error=null;
             return true;
         }
-        public sealed class VisibilitySnapshot
-        {
-            internal bool Visible;
-            internal bool[] ContentOff, MaskEnabled;
-        }
-        public VisibilitySnapshot CaptureVisibility()
-        {
-            var state=new VisibilitySnapshot { Visible=IsVisible, ContentOff=new bool[content.Length], MaskEnabled=new bool[blackMasks.Length] };
-            for(int i=0;i<content.Length;i++) if(content[i]) state.ContentOff[i]=content[i].forceRenderingOff;
-            for(int i=0;i<blackMasks.Length;i++) if(blackMasks[i]) state.MaskEnabled[i]=blackMasks[i].enabled;
-            return state;
-        }
-        public void RestoreVisibility(VisibilitySnapshot state)
-        {
-            IsVisible=state.Visible;
-            for(int i=0;i<content.Length;i++) if(content[i]) content[i].forceRenderingOff=state.ContentOff[i];
-            for(int i=0;i<blackMasks.Length;i++) if(blackMasks[i]) blackMasks[i].enabled=state.MaskEnabled[i];
-        }
+
         public bool Contains(Vector3 worldPosition) => membershipBounds.Contains(transform.InverseTransformPoint(worldPosition));
         public void SetVisible(bool visible)
         {
@@ -81,4 +62,3 @@ namespace GreatVoyage.Zones
         }
     }
 }
-

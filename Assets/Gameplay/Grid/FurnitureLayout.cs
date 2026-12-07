@@ -138,6 +138,7 @@ namespace GreatVoyage.Grid
             foreach (var item in previous) if (item) Destroy(item.gameObject);
             Destroy(staging);
             Physics.SyncTransforms();
+            NotifyGeometryChanged(null);
             return true;
         }
     }

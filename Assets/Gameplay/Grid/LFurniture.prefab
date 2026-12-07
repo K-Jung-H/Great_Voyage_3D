@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 8523388295912988450}
   - component: {fileID: 673725465006007583}
   - component: {fileID: 1649630875192677371}
-  - component: {fileID: 3715765390631665183}
   - component: {fileID: 2470547954134570623}
   - component: {fileID: 7858744227008081668}
   - component: {fileID: 3466382618987181643}
@@ -94,19 +93,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &3715765390631665183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4384011102168711496}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 332de0dbc9584754c96648ca30d338fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurnitureInstance
-  definition: {fileID: 11400000, guid: 9f3302b88fb06774abcfc44536147558, type: 2}
 --- !u!65 &2470547954134570623
 BoxCollider:
   m_ObjectHideFlags: 0

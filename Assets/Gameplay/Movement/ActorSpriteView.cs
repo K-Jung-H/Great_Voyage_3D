@@ -17,7 +17,6 @@ namespace GreatVoyage.Movement
             Vector3 screen = view.transform.InverseTransformDirection(actor.Facing);
             int index = Mathf.RoundToInt(Mathf.Atan2(screen.x, screen.z) * Mathf.Rad2Deg / 45);
             sprite.sprite = directions[(index + 8) % 8];
-            sprite.color = actor.IsMoving ? Color.yellow : Color.white;
         }
     }
 }

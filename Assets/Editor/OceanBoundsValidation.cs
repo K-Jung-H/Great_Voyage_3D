@@ -88,28 +88,7 @@ namespace GreatVoyage.Editor
             }
             finally { UnityEngine.Object.DestroyImmediate(compute); UnityEngine.Object.DestroyImmediate(query); }
         }
-        public static string RunLimits()
-        {
-            var material=UnityEngine.Object.FindAnyObjectByType<DwtOceanRegion>().WaveField.WaveMaterial;
-            float original=material.GetFloat("_WaveHeightScale"); var suite=new Suite();
-            try
-            {
-                foreach(float limit in new[]{0f,.25f,2f,6f})
-                foreach(bool stress in new[]{false,true})
-                {
-                    material.SetFloat("_WaveHeightScale",limit);
-                    var result=JsonUtility.FromJson<Result>(Run(stress)); suite.cases.Add(result);
-                    suite.failures+=result.violations+result.queryViolations;
-                    if(result.minimumFullHeight16!=limit*2 || result.maximumFullHeight16!=limit*2 ||
-                        result.minimumFullHeight8!=limit*2 || result.maximumFullHeight8!=limit*2) suite.failures++;
-                }
-                string json=JsonUtility.ToJson(suite,true); File.WriteAllText("Temp/OceanTileBenchmarkMaxHeight/limit-validation.json",json);
-                if(suite.failures>0) throw new InvalidOperationException("Max Height validation failed: "+suite.failures);
-                return json;
-            }
-            finally {material.SetFloat("_WaveHeightScale",original);}
-        }
-        [Serializable] private sealed class Suite { public int failures; public List<Result> cases=new(); }
+
         [Serializable] private sealed class Result
         {
             public int checks,violations,contacts,trails,queryChecks,queryViolations;

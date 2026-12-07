@@ -82,7 +82,7 @@ namespace GreatVoyage.Editor
             }
             else AssetDatabase.CreateAsset(volume, AssetPath);
 
-            var material = AssetDatabase.LoadAssetAtPath<Material>(DwtOceanSetup.MaterialPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(DwtAuthoringAssets.MaterialPath);
             material.SetTexture("_SprayExemplar", volume);
             EditorUtility.SetDirty(material);
             AssetDatabase.SaveAssets();
@@ -136,7 +136,7 @@ namespace GreatVoyage.Editor
                 texture = existing;
             }
             else AssetDatabase.CreateAsset(texture, PhasePath);
-            var material = AssetDatabase.LoadAssetAtPath<Material>(DwtOceanSetup.MaterialPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(DwtAuthoringAssets.MaterialPath);
             material.SetTexture("_Exemplar", texture);
             EditorUtility.SetDirty(material);
             AssetDatabase.SaveAssets();

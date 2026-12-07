@@ -37,43 +37,9 @@ namespace GreatVoyage.Grid
             }
         }
 
-        public void GetBoxes(List<BoundsInt> result)
-        {
-            var cells = new List<Vector3Int>();
-            GetOccupiedCells(Vector3Int.zero, 0, cells);
-            cells.Sort((a,b) => { int c=a.y.CompareTo(b.y); if(c!=0) return c; c=a.z.CompareTo(b.z); return c!=0?c:a.x.CompareTo(b.x); });
-            var remaining = new HashSet<Vector3Int>(cells);
-            result.Clear();
-            foreach (var start in cells)
-            {
-                if (!remaining.Contains(start)) continue;
-                var extent = Vector3Int.one;
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    bool expand = true;
-                    while (expand)
-                    {
-                        var next = extent;
-                        next[axis]++;
-                        for (int x=0; x<next.x && expand; x++)
-                        for (int y=0; y<next.y && expand; y++)
-                        for (int z=0; z<next.z; z++)
-                            if (!remaining.Contains(start+new Vector3Int(x,y,z))) { expand=false; break; }
-                        if (expand) extent=next;
-                    }
-                }
-                for(int x=0;x<extent.x;x++)
-                for(int y=0;y<extent.y;y++)
-                for(int z=0;z<extent.z;z++) remaining.Remove(start+new Vector3Int(x,y,z));
-                result.Add(new BoundsInt(start,extent));
-            }
-        }
         private void OnValidate()
         {
             size = Vector3Int.Max(Vector3Int.one, Vector3Int.Min(size, Vector3Int.one * 32));
         }
     }
 }
-
-
-

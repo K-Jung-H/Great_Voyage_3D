@@ -9,8 +9,8 @@ namespace GreatVoyage.Editor
     {
         public static string Run()
         {
-            var material=AssetDatabase.LoadAssetAtPath<Material>(DwtOceanSetup.MaterialPath);
-            var compute=AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Ocean/DWT/Shaders/DwtProbe.compute");
+            var material=AssetDatabase.LoadAssetAtPath<Material>(DwtAuthoringAssets.MaterialPath);
+            var compute=AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Editor/Diagnostics/DwtProbe.compute");
             if(!material || !compute) throw new Exception("DWT validation assets missing.");
             int kernel=compute.FindKernel("Probe");
             for(int i=0;i<5;i++) compute.SetVector("_Wave"+i,material.GetVector("_Wave"+i));
@@ -67,7 +67,7 @@ namespace GreatVoyage.Editor
                 float calmMin=float.MaxValue,calmMax=float.MinValue;
                 foreach(var height in calm) { calmMin=Math.Min(calmMin,height); calmMax=Math.Max(calmMax,height); }
                 if(calmMax-calmMin>1e-6f || Math.Abs(calmMax)>.02) throw new Exception("Zero profile does not become flat.");
-                string report=DwtOceanSetup.ValidateData()+
+                string report=ValidateData(material)+
                     $"GPU samples: 1024; range=[{min:F5},{max:F5}] m\n"+
                     $"Repeat max error={error:G6}; temporal RMS delta (2s)={change:F5} m\n"+
                     $"Fine RMS={energy:F5} m; 64m footprint RMS={filteredEnergy:F5} m\n"+
@@ -77,6 +77,22 @@ namespace GreatVoyage.Editor
                 File.WriteAllText("Documentation/DWT_Validation.txt",report);
                 return report;
             }
+        }
+        public static string ValidateData(Material material)
+        {
+            if (!material) throw new Exception("DWT material missing.");
+            var report=new System.Text.StringBuilder();
+            foreach(var property in new[]{"_Exemplar","_Profile"})
+            {
+                var texture=(Texture2D)material.GetTexture(property);
+                float min=float.MaxValue,max=float.MinValue;
+                foreach(var p in texture.GetPixels()) { min=Mathf.Min(min,p.r); max=Mathf.Max(max,p.r); }
+                if (!(min<-.01f && max>.01f)) throw new Exception(property+" lost signed floating point data.");
+                report.AppendLine($"{property}: {texture.width}x{texture.height}, {texture.format}, mip={texture.mipmapCount}, red=[{min}, {max}]");
+            }
+            if(ShaderUtil.ShaderHasError(material.shader)) throw new Exception("DWT shader compilation failed.");
+            report.AppendLine("DWT signed data and shader validation passed.");
+            return report.ToString();
         }
     }
 }

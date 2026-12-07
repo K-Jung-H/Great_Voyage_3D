@@ -993,6 +993,79 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1001 &807546793
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2027395773}
+    m_Modifications:
+    - target: {fileID: 2561108110916082541, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_Name
+      value: Ship Definition - TestShip
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+--- !u!114 &807546794 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8069099888303558713, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+  m_PrefabInstance: {fileID: 807546793}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44905a51e690eea4da04732bf654cdd9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Ships.ShipDefinition
+--- !u!4 &807546795 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8167919667975246401, guid: 01b8d88fbdf629c4bad6c7c436745ca4, type: 3}
+  m_PrefabInstance: {fileID: 807546793}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &852435247
 GameObject:
   m_ObjectHideFlags: 0
@@ -1579,7 +1652,7 @@ GameObject:
   - component: {fileID: 1816934910}
   - component: {fileID: 1816934912}
   m_Layer: 0
-  m_Name: Persistent Zone Scenes
+  m_Name: Ship Space Loader
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1597,12 +1670,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9169afbd5824b247b7de79a2077c314, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Zones.ZoneSceneLoader
-  carrier: {fileID: 2027395773}
+  ship: {fileID: 2027395779}
   player: {fileID: 1274064965}
   playerInput: {fileID: 1274064963}
-  scenePaths:
-  - Assets/Scenes/TransitionDeck.unity
-  - Assets/Scenes/TransitionInterior.unity
   initialZoneId: deck
 --- !u!4 &1816934911
 Transform:
@@ -1649,6 +1719,8 @@ GameObject:
   - component: {fileID: 2027395775}
   - component: {fileID: 2027395774}
   - component: {fileID: 2027395776}
+  - component: {fileID: 2027395778}
+  - component: {fileID: 2027395779}
   m_Layer: 0
   m_Name: Wave Driven Platform
   m_TagString: Untagged
@@ -1711,6 +1783,7 @@ Transform:
   - {fileID: 1274064965}
   - {fileID: 265232583}
   - {fileID: 1312288334}
+  - {fileID: 807546795}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2027395774
@@ -1728,7 +1801,7 @@ MonoBehaviour:
   grid: {fileID: 2027395775}
   furniture: {fileID: 11400000, guid: 9f3302b88fb06774abcfc44536147558, type: 2}
   selection: {fileID: 2027395776}
-  platform: {fileID: 2027395771}
+  navigation: {fileID: 2027395778}
   zones: {fileID: 1816934910}
   overlay: {fileID: 265232585}
   preview: {fileID: 1312288334}
@@ -2659,6 +2732,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b74742abf520c7d45bc440b59f40014d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurnitureSelection
+--- !u!114 &2027395778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027395770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6b2ae890371c8d4f9a2aa4d0ee8ca98, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Navigation.LocalNavigation
+  grid: {fileID: 2027395775}
+  actor: {fileID: 1274064964}
+  editing: {fileID: 2027395774}
+  zoneId: deck
+--- !u!114 &2027395779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027395770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 763e0ac1d92d8a74882ac6b8c38520d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Ships.ShipInstance
+  carrier: {fileID: 2027395773}
+  definition: {fileID: 807546794}
+  grid: {fileID: 2027395775}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

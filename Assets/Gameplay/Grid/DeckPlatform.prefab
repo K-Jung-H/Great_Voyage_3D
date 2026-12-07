@@ -236,6 +236,7 @@ GameObject:
   - component: {fileID: 16100613747161124}
   - component: {fileID: 2009023742408684834}
   - component: {fileID: 5076548464379479196}
+  - component: {fileID: 6700311219998152810}
   m_Layer: 0
   m_Name: DeckPlatform
   m_TagString: Untagged
@@ -1133,6 +1134,19 @@ MonoBehaviour:
     region: deck
   - index: {x: 9, y: 0, z: 9}
     region: deck
+--- !u!114 &6700311219998152810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2364849738993598782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 617336d28e21b8e458a257d913aadb6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Ships.ShipSpaceDefinition
+  spaceType: 10
 --- !u!1 &3942806556587925888
 GameObject:
   m_ObjectHideFlags: 0
@@ -1236,13 +1250,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a825bc4b444485340943dc8f5b7baf95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Zones.ZonePortal
+  portalId: MainStairs
+  destinationSpace: 20
+  destinationPortalId: MainStairs
+  arrivalLocalPosition: {x: 0, y: -0.5, z: -1.6666667}
+  arrivalLocalForward: {x: 0, y: 0, z: -1}
   activation: 0
   triggerBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 1, y: 1, z: 1}
-  destinationId: interior
-  arrival: {x: 0, y: 0, z: -2.5}
-  facing: {x: 0, y: 0, z: -1}
   lockSeconds: 0.35
 --- !u!1 &4287396584310874857
 GameObject:
@@ -1557,6 +1573,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17fc3a949180dbb44afaa6caf361893d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurniturePlacement
+  instanceId: 
   <Definition>k__BackingField: {fileID: 11400000, guid: 0b025d2c97eecc740b2be8f5ab8fed18, type: 2}
   <Anchor>k__BackingField: {x: -10, y: 0, z: -10}
   <Turns>k__BackingField: 0

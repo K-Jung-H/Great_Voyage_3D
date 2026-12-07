@@ -1,5 +1,39 @@
 # Great Voyage 3D — 1단계: 선내 공간·캐릭터
 
+## 현재 개발 상태 — 2026-12-08
+
+현재 실행 씬은 `Assets/Scenes/DeckTransitionStage.unity`이며 Build Settings의 유일한 시작 씬이다. 실제 항해 씬의 계층 전환은 아직 완료하지 않았다. [재정비 로드맵](Documentation/SailingRestructureRoadmap.md)이 아래 과거 기록의 다음 작업 안내보다 우선한다.
+
+| 단계 | 상태 |
+|---|---|
+| R0 감사 | 스크립트 73개·자원 156개 정적 감사 완료 |
+| R1 정리 | 독립 폐기물·구형 씬·설치 코드·진단 구성 정리 완료. 기능 대체가 필요한 항목은 R2/R3에 남음 |
+| R2-1 | 선박 공간 수명과 플레이어 연결 분리 구현·검증 완료. 재검토에서 종료 순서 오류 보완 |
+| R2-2A | 명시적 공간 로컬 좌표와 공간별 충돌 검사 구현·검증 완료 |
+| R2-2B 이후 | 선박 주행·수면 자세 분리 및 나머지 책임 재편 미완료 |
+| R3 / R4 / R5 | 항해 씬 전환 / 통합 기능·실제 빌드 검증 / 신규 경로·선원 개발은 미완료 |
+
+이번 저장에는 마지막 커밋 이후 누적된 전역 편집 시간 정지, 로컬 내비게이션 기반, 선박·공간 정의, R0/R1 재정비 및 R2-2A까지의 구현을 포함한다.
+
+현재 구조:
+
+- `ShipInstance`: 공간 생성·통로 연결·가구 등록·물리 동기화·해제 소유.
+- `ZoneSceneLoader`: 로컬 플레이어의 공간 연결·전환·가시성 처리. 플레이어 연결 해제는 선박 공간을 파괴하지 않는다.
+- `PlanarActor`: 명시적 소속 공간의 로컬 위치·방향으로 추종. 다른 공간의 Collider는 바닥·장애물 검사에서 제외한다. 월드 고정 8방향 입력 규칙 유지.
+- 편집 모드는 전체 게임 시간 정지. Grid 점유와 실제 가구 Collider의 역할은 분리되어 있다.
+- 일반 실행에서 F6 경로 진단 UI는 제거했다. 진단 코드·비교용 재질은 Editor 영역에 보존한다.
+
+검증과 인수:
+
+- 컴파일·Missing Script 검사, 선박 정의·가구 데이터·로컬 경로·이동 공간 검증 통과.
+- 플레이어 없는 선박 생성, 연결 해제·복구, 실패 후 재시도, 부모와 무관한 공간 추종, 양방향 공간 전환 및 재생성 검사 통과.
+- 플레이어 terrainMask=0 문제를 기존 Floor 레이어 30으로 복원했다.
+- **최근 R2 변경의 사용자 조작 인수는 별도다.** 키보드 이동·벽 슬라이드·층 전환·카메라·편집 진입/종료 확인이 남아 있다. 실제 Player 빌드와 성능 측정은 하지 않았다. 이전 1-3 사용자 통과를 이번 변경의 전체 회귀 통과로 간주하지 않는다.
+
+다음 작업은 **R2-2B 선박 주행과 수면 자세 반응 분리**다. R2 전체 완료나 R5 신규 기능 구현 완료 상태가 아니다.
+
+기록: [R1 종료 대조](Documentation/R1ClosureReview.md), [파일별 처리 목록](Documentation/R1DispositionLedger.csv), [R2-1](Documentation/R2ShipLifetime.md), [R2-1 재검토·R2-2A](Documentation/R2MovementFrame.md).
+
 ## 현재 인수 상태 — 2026-12-01
 
 **사용자 확인: 1-3 기준 통과, 바다 표현 완료.** 이번 저장은 1-2 완료 커밋 이후의 공간 전환, 구조 보완, 카메라 및 Ocean 개선을 포함한다. 아래 날짜별 기록은 개발 이력이며, 과거의 통과 대기·임시 재질·폐기된 높이 설정을 현재 상태로 해석하지 않는다.
@@ -205,3 +239,50 @@ Scene을 단독으로 연다. Editor에 Play 시작 Scene이 명시되어 있으
 새 설계만 반영한 항목: 편집모드 전체 게임 시간 정지, 실제 Collider 기반 길찾기, 공간 연결 경로/경유지/Context Steering, 배치 변경 이벤트와 편집 종료 시 내비게이션 갱신. 이 기능들은 아직 구현 완료가 아니다. 상세 계약은 TechnicalDesign §3.3~3.7을 따른다.
 
 이번 저장 작업에서는 런타임 코드를 추가 변경하지 않았으며, 기존 컴파일·데이터 검증과 사용자 테스트 통과를 인수 근거로 사용한다. 다음 단계는 1-4 선원 이동을 위한 공통 정지/변경 기록 기반 및 한 공간 내비게이션 검증이다.
+
+## 2026-12-04 — 편집모드 공통 시간 정지 적용
+
+- GameTime.Pause()의 소유별 IDisposable 정지 토큰으로 편집 진입/종료를 연결했다. 중첩 정지는 마지막 소유자가 해제될 때 이전 배율로 돌아간다. 진입 전 이미 timeScale=0이었다면 종료 후에도 정지를 유지한다. 후속 정지 기능은 timeScale 직접 대입 대신 이 공통 API를 사용한다.
+- GameTime.DeltaTime으로 플레이어·선박·Ocean 시간을 연결했다. Unity의 배율 시간/FixedUpdate 물리도 정지한다. 수면 GPU 조회 결과의 시뮬레이션 반영은 재개까지 보류하고, 파도/항적 시간은 고정한다. 카메라 회전·관성은 unscaledDeltaTime을 사용해 편집 중 동작한다. 렌더링/편집 입력/Preview는 유지한다.
+- Trigger와 공간 이동 명령은 정지 중 진행하지 않는다. 편집 종료·비활성화·진입 실패 시 편집 소유 토큰을 해제하고, Play 종료/스크립트 재로드 시 정지 토큰을 정리한다.
+- 기존 PlayerCameraMovement/OceanMovingPlatform의 PlacementEditing 속성, 이전 개별 잠금 저장값, ShipPlacementMode의 플랫폼 참조 및 설정 도구 인자를 제거했다. 사용하지 않는 Preview box 계산/Cell 집합도 제거했다.
+- 경로 재탐색·NavMesh·변경 이벤트는 이번 작업에 추가하지 않았다. 현재 편집 종료는 편집 상태를 닫고 자신의 정지 토큰을 해제한다.
+- 검증: Unity 컴파일 오류 없음. Edit Mode에서 중첩 정지, 중복 해제, 이전 배율 복원, 기존 정지 유지 통과. 실제 인게임 편집/카메라/파도 정지·재개는 사용자 실행 검증 대기다.
+
+## 2026-12-04 — 갑판 내비게이션·경유지 생성
+
+- 공통 시간 정지 수정은 사용자 테스트 통과.
+- 갑판 한 공간에 Collider 기반 로컬 NavMesh와 경유지 질의를 연결했다. 가구 Cell은 이동 장애물로 변환하지 않는다. 플레이어 신체 규격을 사용한다.
+- 배치 변경 이벤트, 변경 없는 재배치/종료의 갱신 생략, 편집 종료 시 정지 상태에서 갱신, 실패 시 편집 유지와 이전 데이터 보존을 적용했다. 복원도 동일한 변경 경로에 연결했다.
+- F6으로 이동 영역 표시, 마우스 위치에서 1/2로 시작점/목적지 지정. 경로 상태와 순서가 있는 경유지를 표시한다. 선박 이동·기울기 때문에 재생성하지 않는다.
+- Unity 컴파일 및 임시 플랫폼에서 네이티브 NavMesh 경로 검증 통과: U자 우회, 좁은 통로, Collider/Cell 분리, 로컬 좌표 유지, 기울어진 상태 재생성, 변경 이벤트/실패 복구/자원 해제. 인게임 표시·편집 종료 동작은 사용자 검증 대기.
+- 선원 이동, Context Steering, 공간 연결 경로는 아직 구현하지 않았다. 이번 단계는 1-4 전체 완료가 아니다. 사용법과 제한: [갑판 내비게이션](Documentation/LocalNavigationStage.md).
+
+- 2026-12-04 경로 미표시 수정: NavMeshPath를 MonoBehaviour 필드 초기화에서 생성해 Unity 예외가 발생하던 것을 OnEnable 초기화로 변경했다. 실제 Play Mode의 경로 계산과 Game 카메라 경로선 표시를 확인했다. 상세는 LocalNavigationStage.md 참조.
+
+## 2026-12-06 — 배·공간·통로 제작 정의 1단계
+
+- ShipDefinition 컴포넌트를 가진 TestShip.prefab에 공간 타입 → 공간 Prefab 목록을 구성했다. ShipSpaceDefinition은 각 공간 타입을 선언한다.
+- ZonePortal에 자신의 ID, 목적 공간 타입, 목적 통로 ID와 자기 도착 위치·방향을 추가했다. UI Toolkit Inspector에서 배 전체 연결 검증과 오류 목록을 제공한다.
+- 예제는 Deck/MainStairs ↔ LowerDeck/MainStairs. 기존 실행 설정은 별도 Foldout에 구분했으며 2단계 런타임 전환 때 제거한다. 아직 새 배 정의로 로딩하거나 이동하지 않는다.
+- 컴파일 및 누락/중복/타입 불일치/잘못된 도착 위치/Scene 참조 거부, 복수 통로 연결 검증 통과. 제작 UI 사용자 확인 대기.
+- 사용법: [배 정의 제작](Documentation/ShipDefinitionAuthoring.md). 다음은 2단계 실제 공간 생성·포탈 연결 전환이다.
+
+## 2026-12-06 — 제작 정의의 런타임 전환 (2단계)
+
+- ZoneSceneLoader가 ShipDefinition의 공간 Prefab별 Additive Scene을 생성하고, 같은 배 안에서 목적 공간 타입 + 통로 ID를 연결한다. 기존 Scene 경로 로딩과 포탈 목적 좌표 필드를 제거했다.
+- DeckTransitionStage의 carrier 아래 TestShip 정의 Prefab을 배치하고 로더와 연결했다. 이전 갑판/실내 씬을 닫고, 편집 전용 공간 미리보기로 교체했다. 미리보기는 저장/빌드하지 않으며 Play 진입 전에 제거한다.
+- GetInstanceID 사용으로 발생했던 컴파일 오류는 GetEntityId 사용으로 해소했다. Unity 컴파일 및 Play 초기화 Ready, 공간/가구 중복 없음, 양방향 층 전환 API 확인 완료. 키 입력·배치 회귀의 사용자 테스트는 대기한다.
+- 공간 Prefab과 미리보기 사용법: [배 정의 제작](Documentation/ShipDefinitionAuthoring.md). 모든 공간 NavMesh 및 공간 간 경로 탐색은 다음 단계다.
+## 2026-12-06 — 배·공간 코드 책임 정리
+
+- ShipDefinition/ZonePortal의 Custom Inspector와 버튼 제거. Unity 기본 Inspector를 사용한다.
+- ShipDefinitionValidator로 제작 검증을 분리하고, ShipSpaceRuntime이 배별 Scene 수명 및 Zone/통로 인덱스를 소유하도록 변경했다. 로더는 초기화·이동·표시 전환을 조정한다.
+- 반복 통로 검색과 목적 Zone 탐색을 인덱스/캐시로 변경하고 일회성 ShipRuntimeSetup을 제거했다. 최근 배·공간 영역을 정리했으며 전체 게임 코드의 리팩터링은 아니다.
+- 검증: Unity 컴파일/정의 검사, 배별 통로 분리, 양방향 층 전환 API, 비활성화→즉시 재활성화 시 기존 공간 유지 및 중복 없는 재생성 통과. 최종 Console 오류 0.
+
+## 2026-12-07 — R0 정적 전수 감사
+
+- C# 73개 파일별 판정, 자산 156개와 참조 간선 585개, 현재 Scene/Prefab 5개의 컴포넌트 참조 481개 조사. 현재 Scene/Prefab Missing Script 0. 코드·Scene·자원 수정/삭제 및 Play/Build/Profiler 실행 없음.
+- [감사 결과·목표 구조·회귀 검사표](Documentation/R0AuditReport.md), [파일별 판정](Documentation/ScriptReviewInventory.md), [자원 처리 목록](Documentation/R0AssetDecisions.csv).
+- 다음은 R1-A: 유지할 검증/생성기의 구형 Setup 의존부터 분리하고 독립 폐기물을 정리한다. 현재 수면/이동 기능의 재구현 또는 신규 선원 기능 착수는 아니다.

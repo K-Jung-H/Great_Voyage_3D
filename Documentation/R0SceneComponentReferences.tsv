@@ -1,0 +1,482 @@
+asset	gameobject	component	property	target
+Assets/Scenes/DeckTransitionStage.unity	VesselAnchor	Transform	m_GameObject	VesselAnchor
+Assets/Scenes/DeckTransitionStage.unity	Environment	Transform	m_GameObject	Environment
+Assets/Scenes/DeckTransitionStage.unity	Environment	Transform	m_Children.Array.data[0]	Environment/Sun [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Environment	Transform	m_Children.Array.data[1]	Environment/Ocean Look [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Environment/Sun	Transform	m_GameObject	Environment/Sun
+Assets/Scenes/DeckTransitionStage.unity	Environment/Sun	Transform	m_Father	Environment [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Environment/Sun	Light	m_GameObject	Environment/Sun
+Assets/Scenes/DeckTransitionStage.unity	Environment/Sun	UniversalAdditionalLightData	m_GameObject	Environment/Sun
+Assets/Scenes/DeckTransitionStage.unity	Environment/Sun	UniversalAdditionalLightData	m_Script	Packages/com.unity.render-pipelines.universal/Runtime/UniversalAdditionalLightData.cs
+Assets/Scenes/DeckTransitionStage.unity	Environment/Ocean Look	Transform	m_GameObject	Environment/Ocean Look
+Assets/Scenes/DeckTransitionStage.unity	Environment/Ocean Look	Transform	m_Father	Environment [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Environment/Ocean Look	Volume	m_GameObject	Environment/Ocean Look
+Assets/Scenes/DeckTransitionStage.unity	Environment/Ocean Look	Volume	m_Script	Packages/com.unity.render-pipelines.core/Runtime/Volume/Volume.cs
+Assets/Scenes/DeckTransitionStage.unity	Environment/Ocean Look	Volume	sharedProfile	Assets/Ocean/Settings/OceanVolume.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	Transform	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	Transform	m_Children.Array.data[0]	Wave Driven Platform/Player [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	Transform	m_Children.Array.data[1]	Wave Driven Platform/Placement Grid [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	Transform	m_Children.Array.data[2]	Wave Driven Platform/Cell Selection Preview [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	Transform	m_Children.Array.data[3]	Wave Driven Platform/Ship Definition - TestShip [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	Transform	m_Children.Array.data[4]	Wave Driven Platform/Space Preview (Editor only - edit source Prefabs) [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	WaterInteractor	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	WaterInteractor	m_Script	Assets/Ocean/DWT/Runtime/WaterInteractor.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	WaterInteractor	waveField	Ocean Wave Field [DwtWaveField]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	OceanMovingPlatform	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	OceanMovingPlatform	m_Script	Assets/Gameplay/Movement/OceanMovingPlatform.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	OceanMovingPlatform	waveField	Ocean Wave Field [DwtWaveField]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipCellGrid	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipCellGrid	m_Script	Assets/Gameplay/Grid/ShipCellGrid.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipCellGrid	catalog	Assets/Gameplay/Grid/FurnitureCatalog.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	m_Script	Assets/Gameplay/Grid/ShipPlacementMode.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	grid	Wave Driven Platform [ShipCellGrid]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	furniture	Assets/Gameplay/Grid/LFurniture.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	selection	Wave Driven Platform [FurnitureSelection]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	navigation	Wave Driven Platform [LocalNavigation]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	zones	Ship Space Loader [ZoneSceneLoader]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	overlay	Wave Driven Platform/Placement Grid [MeshFilter]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	preview	Wave Driven Platform/Cell Selection Preview [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	toggle	Ship Editing UI/Ship Edit Toggle [Button]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	ShipPlacementMode	status	Ship Editing UI/Placement Status [Text]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	FurnitureSelection	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	FurnitureSelection	m_Script	Assets/Gameplay/Grid/FurnitureSelection.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	LocalNavigation	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	LocalNavigation	m_Script	Assets/Gameplay/Navigation/LocalNavigation.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	LocalNavigation	grid	Wave Driven Platform [ShipCellGrid]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	LocalNavigation	actor	Wave Driven Platform/Player [PlanarActor]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	LocalNavigation	editing	Wave Driven Platform [ShipPlacementMode]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	NavigationPreview	m_GameObject	Wave Driven Platform
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	NavigationPreview	m_Script	Assets/Gameplay/Navigation/NavigationPreview.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	NavigationPreview	navigation	Wave Driven Platform [LocalNavigation]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	NavigationPreview	zones	Ship Space Loader [ZoneSceneLoader]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	NavigationPreview	status	Ship Editing UI/Navigation Status [Text]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform	NavigationPreview	lineMaterial	Assets/Gameplay/Grid/PlacementGrid.mat
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	Transform	m_GameObject	Wave Driven Platform/Player
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	Transform	m_Children.Array.data[0]	Wave Driven Platform/Player/Temporary Sprite [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	Transform	m_Father	Wave Driven Platform [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	PlanarActor	m_GameObject	Wave Driven Platform/Player
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	PlanarActor	m_Script	Assets/Gameplay/Movement/PlanarActor.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	PlayerCameraMovement	m_GameObject	Wave Driven Platform/Player
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	PlayerCameraMovement	m_Script	Assets/Gameplay/Movement/PlayerCameraMovement.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	PlayerCameraMovement	input	Assets/InputSystem_Actions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player	PlayerCameraMovement	view	Movement Camera [Camera]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	Transform	m_GameObject	Wave Driven Platform/Player/Temporary Sprite
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	Transform	m_Father	Wave Driven Platform/Player [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	SpriteRenderer	m_GameObject	Wave Driven Platform/Player/Temporary Sprite
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	SpriteRenderer	m_Materials.Array.data[0]	Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	SpriteRenderer	m_Sprite	Assets/Gameplay/Movement/Direction0.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	m_GameObject	Wave Driven Platform/Player/Temporary Sprite
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	m_Script	Assets/Gameplay/Movement/ActorSpriteView.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	actor	Wave Driven Platform/Player [PlanarActor]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	view	Movement Camera [Camera]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	sprite	Wave Driven Platform/Player/Temporary Sprite [SpriteRenderer]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[0]	Assets/Gameplay/Movement/Direction0.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[1]	Assets/Gameplay/Movement/Direction1.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[2]	Assets/Gameplay/Movement/Direction2.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[3]	Assets/Gameplay/Movement/Direction3.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[4]	Assets/Gameplay/Movement/Direction4.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[5]	Assets/Gameplay/Movement/Direction5.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[6]	Assets/Gameplay/Movement/Direction6.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Player/Temporary Sprite	ActorSpriteView	directions.Array.data[7]	Assets/Gameplay/Movement/Direction7.asset
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Placement Grid	Transform	m_GameObject	Wave Driven Platform/Placement Grid
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Placement Grid	Transform	m_Father	Wave Driven Platform [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Placement Grid	MeshFilter	m_GameObject	Wave Driven Platform/Placement Grid
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Placement Grid	MeshRenderer	m_GameObject	Wave Driven Platform/Placement Grid
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Placement Grid	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Grid/PlacementGrid.mat
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Cell Selection Preview	Transform	m_GameObject	Wave Driven Platform/Cell Selection Preview
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Cell Selection Preview	Transform	m_Father	Wave Driven Platform [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Cell Selection Preview	MeshFilter	m_GameObject	Wave Driven Platform/Cell Selection Preview
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Cell Selection Preview	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Cell Selection Preview	MeshRenderer	m_GameObject	Wave Driven Platform/Cell Selection Preview
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Cell Selection Preview	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Grid/PlacementPreview.mat
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	Transform	m_CorrespondingSourceObject	Assets/Gameplay/Ships/TestShip.prefab
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	Transform	m_PrefabInstance	
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	Transform	m_GameObject	Wave Driven Platform/Ship Definition - TestShip
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	Transform	m_Father	Wave Driven Platform [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	ShipDefinition	m_CorrespondingSourceObject	Assets/Gameplay/Ships/TestShip.prefab
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	ShipDefinition	m_PrefabInstance	
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	ShipDefinition	m_GameObject	Wave Driven Platform/Ship Definition - TestShip
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	ShipDefinition	m_Script	Assets/Gameplay/Ships/ShipDefinition.cs
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	ShipDefinition	spaces.Array.data[0].prefab	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Scenes/DeckTransitionStage.unity	Wave Driven Platform/Ship Definition - TestShip	ShipDefinition	spaces.Array.data[1].prefab	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Scenes/DeckTransitionStage.unity	Movement Camera	Transform	m_GameObject	Movement Camera
+Assets/Scenes/DeckTransitionStage.unity	Movement Camera	Camera	m_GameObject	Movement Camera
+Assets/Scenes/DeckTransitionStage.unity	Movement Camera	UniversalAdditionalCameraData	m_GameObject	Movement Camera
+Assets/Scenes/DeckTransitionStage.unity	Movement Camera	UniversalAdditionalCameraData	m_Script	Packages/com.unity.render-pipelines.universal/Runtime/UniversalAdditionalCameraData.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	Transform	m_GameObject	Ship Space Loader
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneSceneLoader	m_GameObject	Ship Space Loader
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneSceneLoader	m_Script	Assets/Gameplay/Zones/ZoneSceneLoader.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneSceneLoader	carrier	Wave Driven Platform [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneSceneLoader	player	Wave Driven Platform/Player [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneSceneLoader	playerInput	Wave Driven Platform/Player [PlayerCameraMovement]
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneSceneLoader	shipDefinition	Wave Driven Platform/Ship Definition - TestShip [ShipDefinition]
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneEnvironmentVisibility	m_GameObject	Ship Space Loader
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneEnvironmentVisibility	m_Script	Assets/Gameplay/Zones/ZoneEnvironmentVisibility.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneEnvironmentVisibility	loader	Ship Space Loader [ZoneSceneLoader]
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneEnvironmentVisibility	exteriorRenderers.Array.data[0]	Ocean [MeshRenderer]
+Assets/Scenes/DeckTransitionStage.unity	Ship Space Loader	ZoneEnvironmentVisibility	viewCamera	Movement Camera [Camera]
+Assets/Scenes/DeckTransitionStage.unity	Ocean	Transform	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	MeshFilter	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	MeshFilter	m_Mesh	Assets/Ocean/DWT/OceanTilePatches16.asset
+Assets/Scenes/DeckTransitionStage.unity	Ocean	MeshRenderer	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	MeshRenderer	m_Materials.Array.data[0]	Assets/Ocean/DWT/DynamicWaveTrains.mat
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanClock	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanClock	m_Script	Assets/Ocean/DWT/Runtime/DwtOceanClock.cs
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtWaterInteractions	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtWaterInteractions	m_Script	Assets/Ocean/DWT/Runtime/DwtWaterInteractions.cs
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtWaterInteractions	contactShader	Assets/Ocean/DWT/Shaders/DwtContact.compute
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtWaterInteractions	waveField	Ocean Wave Field [DwtWaveField]
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	m_Script	Assets/Ocean/DWT/Runtime/DwtOceanRegion.cs
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	waveSource	Ocean [DwtWaterInteractions]
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	waveField	Ocean Wave Field [DwtWaveField]
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	tileMesh	Assets/Ocean/DWT/OceanTile16.asset
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	tessellationShader	Assets/Ocean/DWT/Shaders/DynamicWaveTrainsTessellated.shader
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	patchMesh	Assets/Ocean/DWT/OceanTilePatches16.asset
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	instancingTemplate	Assets/Ocean/DWT/DynamicWaveTrains.mat
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanRegion	tessellationTemplate	Assets/Ocean/DWT/DynamicWaveTrains.mat
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanPlacement	m_GameObject	Ocean
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanPlacement	m_Script	Assets/Ocean/DWT/Runtime/DwtOceanPlacement.cs
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanPlacement	waveField	Ocean Wave Field [DwtWaveField]
+Assets/Scenes/DeckTransitionStage.unity	Ocean	DwtOceanPlacement	followTarget	Movement Camera [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	Transform	m_GameObject	Ocean Wave Field
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtWaveField	m_GameObject	Ocean Wave Field
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtWaveField	m_Script	Assets/Ocean/DWT/Runtime/DwtWaveField.cs
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtWaveField	contactShader	Assets/Ocean/DWT/Shaders/DwtContact.compute
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtWaveField	waveMaterial	Assets/Ocean/DWT/DynamicWaveTrains.mat
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtWaveField	qualityProfile	Assets/Ocean/DWT/OceanQuality.asset
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtSurfaceMapCache	m_GameObject	Ocean Wave Field
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtSurfaceMapCache	m_Script	Assets/Ocean/DWT/Runtime/DwtSurfaceMapCache.cs
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtSurfaceMapCache	generator	Assets/Ocean/DWT/Shaders/DwtSurfaceMaps.compute
+Assets/Scenes/DeckTransitionStage.unity	Ocean Wave Field	DwtSurfaceMapCache	center	Ocean [Transform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	RectTransform	m_GameObject	Ship Editing UI
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	RectTransform	m_Children.Array.data[0]	Ship Editing UI/Ship Edit Toggle [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	RectTransform	m_Children.Array.data[1]	Ship Editing UI/Placement Status [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	RectTransform	m_Children.Array.data[2]	Ship Editing UI/Navigation Status [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	Canvas	m_GameObject	Ship Editing UI
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	CanvasScaler	m_GameObject	Ship Editing UI
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	CanvasScaler	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Layout/CanvasScaler.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	GraphicRaycaster	m_GameObject	Ship Editing UI
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI	GraphicRaycaster	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/GraphicRaycaster.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	RectTransform	m_GameObject	Ship Editing UI/Ship Edit Toggle
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	RectTransform	m_Children.Array.data[0]	Ship Editing UI/Ship Edit Toggle/Label [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	RectTransform	m_Father	Ship Editing UI [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	CanvasRenderer	m_GameObject	Ship Editing UI/Ship Edit Toggle
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	Image	m_GameObject	Ship Editing UI/Ship Edit Toggle
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	Image	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	Button	m_GameObject	Ship Editing UI/Ship Edit Toggle
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	Button	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle	Button	m_TargetGraphic	Ship Editing UI/Ship Edit Toggle [Image]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle/Label	RectTransform	m_GameObject	Ship Editing UI/Ship Edit Toggle/Label
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle/Label	RectTransform	m_Father	Ship Editing UI/Ship Edit Toggle [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle/Label	CanvasRenderer	m_GameObject	Ship Editing UI/Ship Edit Toggle/Label
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle/Label	Text	m_GameObject	Ship Editing UI/Ship Edit Toggle/Label
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle/Label	Text	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Text.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Ship Edit Toggle/Label	Text	m_FontData.m_Font	Library/unity default resources
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Placement Status	RectTransform	m_GameObject	Ship Editing UI/Placement Status
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Placement Status	RectTransform	m_Father	Ship Editing UI [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Placement Status	CanvasRenderer	m_GameObject	Ship Editing UI/Placement Status
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Placement Status	Text	m_GameObject	Ship Editing UI/Placement Status
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Placement Status	Text	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Text.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Placement Status	Text	m_FontData.m_Font	Library/unity default resources
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Navigation Status	RectTransform	m_GameObject	Ship Editing UI/Navigation Status
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Navigation Status	RectTransform	m_Father	Ship Editing UI [RectTransform]
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Navigation Status	CanvasRenderer	m_GameObject	Ship Editing UI/Navigation Status
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Navigation Status	Text	m_GameObject	Ship Editing UI/Navigation Status
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Navigation Status	Text	m_Script	Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Text.cs
+Assets/Scenes/DeckTransitionStage.unity	Ship Editing UI/Navigation Status	Text	m_FontData.m_Font	Library/unity default resources
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	Transform	m_GameObject	UI EventSystem
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	EventSystem	m_GameObject	UI EventSystem
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	EventSystem	m_Script	Packages/com.unity.ugui/Runtime/UGUI/EventSystem/EventSystem.cs
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_GameObject	UI EventSystem
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_Script	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/UI/InputSystemUIInputModule.cs
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_ActionsAsset	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_PointAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_MoveAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_SubmitAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_CancelAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_LeftClickAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_MiddleClickAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_RightClickAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_ScrollWheelAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_TrackedDevicePositionAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Scenes/DeckTransitionStage.unity	UI EventSystem	InputSystemUIInputModule	m_TrackedDeviceOrientationAction	Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	Transform	m_PrefabAsset	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	Transform	m_GameObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	MeshFilter	m_GameObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	MeshFilter	m_Mesh	Assets/Gameplay/Grid/CrateFurnitureMesh.asset
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Grid/PlacementPreview.mat
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureInstance	m_PrefabAsset	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureInstance	m_GameObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureInstance	m_Script	Assets/Gameplay/Grid/FurnitureInstance.cs
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureInstance	definition	Assets/Gameplay/Grid/CrateFurniture.asset
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	BoxCollider	m_GameObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureFootprint	m_PrefabAsset	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureFootprint	m_GameObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/CrateFurniture.prefab	CrateFurniture	FurnitureFootprint	m_Script	Assets/Gameplay/Grid/FurnitureFootprint.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_Children.Array.data[0]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_Children.Array.data[1]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_Children.Array.data[2]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_Children.Array.data[3]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_Children.Array.data[4]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Transform	m_Children.Array.data[5]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Rigidbody	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	Rigidbody	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	m_Script	Assets/Gameplay/Zones/SimulationZone.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	content.Array.data[0]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	content.Array.data[1]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	content.Array.data[2]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	content.Array.data[3]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	SimulationZone	content.Array.data[4]	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	PlatformGridDefinition	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	PlatformGridDefinition	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	PlatformGridDefinition	m_Script	Assets/Gameplay/Grid/PlatformGridDefinition.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	ShipSpaceDefinition	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	ShipSpaceDefinition	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform	ShipSpaceDefinition	m_Script	Assets/Gameplay/Ships/ShipSpaceDefinition.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	Transform	m_Father	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	MeshFilter	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	BoxCollider	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Floor	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Floor.mat
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	Transform	m_Father	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	MeshFilter	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	BoxCollider	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Wall	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	Transform	m_Father	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	MeshFilter	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	BoxCollider	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate A	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	Transform	m_Father	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	MeshFilter	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	BoxCollider	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Crate B	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	Transform	m_Father	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	MeshFilter	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	ZonePortal	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	ZonePortal	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/Stairs - Interact	ZonePortal	m_Script	Assets/Gameplay/Zones/ZonePortal.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	Transform	m_CorrespondingSourceObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	Transform	m_PrefabInstance	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	Transform	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	Transform	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	Transform	m_Father	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshFilter	m_CorrespondingSourceObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshFilter	m_PrefabInstance	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshFilter	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshFilter	m_Mesh	Assets/Gameplay/Grid/CrateFurnitureMesh.asset
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshRenderer	m_CorrespondingSourceObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshRenderer	m_PrefabInstance	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Grid/PlacementPreview.mat
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureInstance	m_CorrespondingSourceObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureInstance	m_PrefabInstance	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureInstance	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureInstance	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureInstance	m_Script	Assets/Gameplay/Grid/FurnitureInstance.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureInstance	definition	Assets/Gameplay/Grid/CrateFurniture.asset
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	BoxCollider	m_CorrespondingSourceObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	BoxCollider	m_PrefabInstance	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	BoxCollider	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureFootprint	m_CorrespondingSourceObject	Assets/Gameplay/Grid/CrateFurniture.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureFootprint	m_PrefabInstance	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureFootprint	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureFootprint	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurnitureFootprint	m_Script	Assets/Gameplay/Grid/FurnitureFootprint.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurniturePlacement	m_PrefabAsset	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurniturePlacement	m_GameObject	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurniturePlacement	m_Script	Assets/Gameplay/Grid/FurniturePlacement.cs
+Assets/Gameplay/Grid/DeckPlatform.prefab	DeckPlatform/CrateFurniture	FurniturePlacement	<Definition>k__BackingField	Assets/Gameplay/Grid/CrateFurniture.asset
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_Children.Array.data[0]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_Children.Array.data[1]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_Children.Array.data[2]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_Children.Array.data[3]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_Children.Array.data[4]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Transform	m_Children.Array.data[5]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Rigidbody	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	Rigidbody	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	m_Script	Assets/Gameplay/Zones/SimulationZone.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	content.Array.data[0]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	content.Array.data[1]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	content.Array.data[2]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	content.Array.data[3]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	SimulationZone	content.Array.data[4]	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	PlatformGridDefinition	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	PlatformGridDefinition	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	PlatformGridDefinition	m_Script	Assets/Gameplay/Grid/PlatformGridDefinition.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	PlatformGridDefinition	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	PlatformGridDefinition	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	PlatformGridDefinition	m_Script	Assets/Gameplay/Grid/PlatformGridDefinition.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	ShipSpaceDefinition	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	ShipSpaceDefinition	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform	ShipSpaceDefinition	m_Script	Assets/Gameplay/Ships/ShipSpaceDefinition.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	Transform	m_Father	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	MeshFilter	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	BoxCollider	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Floor	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Floor.mat
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	Transform	m_Father	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	MeshFilter	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	BoxCollider	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Wall	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	Transform	m_Father	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	MeshFilter	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	BoxCollider	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate A	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	Transform	m_Father	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	MeshFilter	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	BoxCollider	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Crate B	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	Transform	m_Father	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	MeshFilter	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	MeshFilter	m_Mesh	Library/unity default resources
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Movement/Wall.mat
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	ZonePortal	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	ZonePortal	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/Stairs - Trigger	ZonePortal	m_Script	Assets/Gameplay/Zones/ZonePortal.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	Transform	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	Transform	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	Transform	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	Transform	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	Transform	m_Father	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshFilter	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshFilter	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshFilter	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshFilter	m_Mesh	Assets/Gameplay/Grid/LFurnitureMesh.asset
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshRenderer	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshRenderer	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Grid/PlacementPreview.mat
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureInstance	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureInstance	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureInstance	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureInstance	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureInstance	m_Script	Assets/Gameplay/Grid/FurnitureInstance.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureInstance	definition	Assets/Gameplay/Grid/LFurniture.asset
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	BoxCollider	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureFootprint	m_CorrespondingSourceObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureFootprint	m_PrefabInstance	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureFootprint	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureFootprint	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurnitureFootprint	m_Script	Assets/Gameplay/Grid/FurnitureFootprint.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurniturePlacement	m_PrefabAsset	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurniturePlacement	m_GameObject	Assets/Gameplay/Grid/InteriorPlatform.prefab
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurniturePlacement	m_Script	Assets/Gameplay/Grid/FurniturePlacement.cs
+Assets/Gameplay/Grid/InteriorPlatform.prefab	InteriorPlatform/LFurniture	FurniturePlacement	<Definition>k__BackingField	Assets/Gameplay/Grid/LFurniture.asset
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	Transform	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	Transform	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	MeshFilter	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	MeshFilter	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	MeshFilter	m_Mesh	Assets/Gameplay/Grid/LFurnitureMesh.asset
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	MeshRenderer	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	MeshRenderer	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	MeshRenderer	m_Materials.Array.data[0]	Assets/Gameplay/Grid/PlacementPreview.mat
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureInstance	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureInstance	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureInstance	m_Script	Assets/Gameplay/Grid/FurnitureInstance.cs
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureInstance	definition	Assets/Gameplay/Grid/LFurniture.asset
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	BoxCollider	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	BoxCollider	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	BoxCollider	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureFootprint	m_PrefabAsset	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureFootprint	m_GameObject	Assets/Gameplay/Grid/LFurniture.prefab
+Assets/Gameplay/Grid/LFurniture.prefab	LFurniture	FurnitureFootprint	m_Script	Assets/Gameplay/Grid/FurnitureFootprint.cs
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	Transform	m_PrefabAsset	Assets/Gameplay/Ships/TestShip.prefab
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	Transform	m_GameObject	Assets/Gameplay/Ships/TestShip.prefab
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	ShipDefinition	m_PrefabAsset	Assets/Gameplay/Ships/TestShip.prefab
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	ShipDefinition	m_GameObject	Assets/Gameplay/Ships/TestShip.prefab
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	ShipDefinition	m_Script	Assets/Gameplay/Ships/ShipDefinition.cs
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	ShipDefinition	spaces.Array.data[0].prefab	Assets/Gameplay/Grid/DeckPlatform.prefab
+Assets/Gameplay/Ships/TestShip.prefab	TestShip	ShipDefinition	spaces.Array.data[1].prefab	Assets/Gameplay/Grid/InteriorPlatform.prefab
