@@ -50,15 +50,6 @@ namespace GreatVoyage.Grid
             foreach (var pair in result) bakedCells.Add(new ShipCellGrid.Cell(pair.Key, pair.Value));
         }
 
-        private void OnDrawGizmosSelected()
-        {
-            var grid = UnityEngine.Object.FindAnyObjectByType<ShipCellGrid>();
-            float size = grid ? grid.CellSize : .5f;
-            Gizmos.matrix = transform.localToWorldMatrix;
-            Gizmos.color = Color.cyan;
-            foreach (var cell in bakedCells)
-                Gizmos.DrawWireCube(((Vector3)cell.index + Vector3.one * .5f) * size, Vector3.one * size);
-        }
 #endif
     }
 }

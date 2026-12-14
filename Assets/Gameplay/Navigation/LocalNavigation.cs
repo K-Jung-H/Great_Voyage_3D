@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using GreatVoyage.Grid;
 using GreatVoyage.Movement;
 using GreatVoyage.Zones;
 using UnityEngine;
@@ -10,77 +9,62 @@ namespace GreatVoyage.Navigation
 {
     // Query-only NavMesh in Zone-local coordinates. No NavMeshAgent, world-following bake,
     // occupancy-cell geometry, or hidden duplicate scene is involved.
-    [DisallowMultipleComponent]
-    public sealed class LocalNavigation : MonoBehaviour
+    public sealed class LocalNavigation : IDisposable
     {
-        [SerializeField] private ShipCellGrid grid;
-        [SerializeField] private PlanarActor actor;
-        [SerializeField] private ShipPlacementMode editing;
-        [SerializeField] private string zoneId = "deck";
+        private readonly ActorMovementProfile movementProfile;
+        private readonly NavMeshPath queryPath = new();
+        private bool disposed;
         private NavMeshBuildSettings settings;
         private bool hasSettings;
-        private IDisposable refreshPause;
         private NavMeshData data;
         private NavMeshDataInstance instance;
         private readonly List<NavMeshBuildSource> sources = new();
         private readonly List<NavMeshBuildMarkup> markups = new();
-        public SimulationZone Zone { get; private set; }
+        public SimulationZone Zone { get; }
         public bool Dirty { get; private set; } = true;
         public int Version { get; private set; }
         public string LastError { get; private set; }
-        public bool Ready => instance.valid && Zone;
+        public bool Ready => !disposed && instance.valid && Zone;
         public event Action Rebuilt;
-        public NavMeshQueryFilter Filter => new() { agentTypeID = settings.agentTypeID, areaMask = 1 };
-        public void Configure(ShipCellGrid owner, PlanarActor body, string id)
+        private NavMeshQueryFilter Filter => new() { agentTypeID = settings.agentTypeID, areaMask = 1 };
+
+        public LocalNavigation(SimulationZone zone, ActorMovementProfile profile)
         {
-            if (grid) grid.GeometryChanged -= MarkDirty;
-            grid = owner; actor = body; zoneId = id; editing = owner.GetComponent<ShipPlacementMode>();
-            if (isActiveAndEnabled) OnEnable();
+            Zone = zone ? zone : throw new ArgumentNullException(nameof(zone));
+            movementProfile = profile ? profile : throw new ArgumentNullException(nameof(profile));
         }
-        private void OnEnable()
-        { if (grid) { grid.GeometryChanged -= MarkDirty; grid.GeometryChanged += MarkDirty; } }
-        private void MarkDirty(SimulationZone zone)
-        { if (!zone || zone.Id == zoneId) Invalidate(); }
-        public void Invalidate() { Dirty = true; LastError = null; }
-        private void Start()
+
+        public void Invalidate()
         {
-            // Loader may still be asynchronously loading the Zone scenes.
-            if (grid.FurnitureReady) TryRefresh(out _);
+            if (disposed) return;
+            Dirty = true;
+            LastError = null;
         }
-        private void Update()
-        {
-            // Initial load only. Subsequent changes are committed at explicit safe boundaries.
-            if (!Ready && Dirty && LastError == null && grid.FurnitureReady) TryRefresh(out _);
-        }
-        private void LateUpdate()
-        {
-            if (!Dirty || !grid.FurnitureReady || (editing && editing.IsEditing)) return;
-            refreshPause ??= GameTime.Pause();
-            if (LastError == null) TryRefresh(out _);
-        }
+
         public bool TryRefresh(out string error)
         {
             error = null;
             if (!Dirty && Ready) return true;
-            if (!grid || !actor || !grid.FurnitureReady || !grid.TryGetZone(zoneId, out var zone) || !zone)
+            if (disposed || !Zone || !movementProfile || !movementProfile.Validate(out _))
             { LastError = error = "Navigation Zone is not ready."; return false; }
+            var zone = Zone;
             NavMeshData candidate = null;
             NavMeshDataInstance added = default;
             try
             {
                 if (!hasSettings) { settings = NavMesh.CreateSettings(); hasSettings = true; }
-                settings.agentRadius = actor.BodyRadius;
-                settings.agentHeight = actor.BodyHeight;
-                settings.agentClimb = actor.MaxStep;
-                settings.agentSlope = actor.MaxSlope;
+                settings.agentRadius = movementProfile.BodyRadius;
+                settings.agentHeight = movementProfile.BodyHeight;
+                settings.agentClimb = movementProfile.MaxStep;
+                settings.agentSlope = movementProfile.MaxSlope;
                 settings.overrideVoxelSize = true;
-                settings.voxelSize = Mathf.Max(.01f, actor.BodyRadius / 4);
+                settings.voxelSize = Mathf.Max(.01f, movementProfile.BodyRadius / 4);
                 settings.minRegionArea = 0;
                 settings.overrideTileSize = true;
                 settings.tileSize = 64;
                 Physics.SyncTransforms();
                 sources.Clear(); markups.Clear();
-                NavMeshBuilder.CollectSources(zone.transform, actor.TerrainLayers | PlanarActor.EquipmentMask,
+                NavMeshBuilder.CollectSources(zone.transform, movementProfile.TerrainLayers | PlanarActor.EquipmentMask,
                     NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
                 Matrix4x4 local = zone.transform.worldToLocalMatrix;
                 for (int i = sources.Count - 1; i >= 0; i--)
@@ -97,7 +81,7 @@ namespace GreatVoyage.Navigation
                 }
                 if (sources.Count == 0) throw new InvalidOperationException("No physical navigation sources.");
                 var bounds = zone.LocalBounds;
-                bounds.Expand(new Vector3(0, actor.BodyHeight * 2, 0));
+                bounds.Expand(new Vector3(0, movementProfile.BodyHeight * 2, 0));
                 candidate = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
                 if (!candidate) throw new InvalidOperationException("NavMesh build failed.");
                 // A distinct query agent ID isolates this local space from other loaded NavMeshes.
@@ -105,7 +89,7 @@ namespace GreatVoyage.Navigation
                 if (!added.valid) throw new InvalidOperationException("NavMesh registration failed.");
                 if (instance.valid) instance.Remove();
                 if (data) ReleaseData(data);
-                instance = added; data = candidate; Zone = zone;
+                instance = added; data = candidate;
                 Dirty = false; LastError = null; Version++;
             }
             catch (Exception exception)
@@ -115,38 +99,57 @@ namespace GreatVoyage.Navigation
                 LastError = error = exception.Message;
                 return false;
             }
-            Rebuilt?.Invoke();
-            refreshPause?.Dispose(); refreshPause = null;
+            if (Rebuilt != null)
+                foreach (Action handler in Rebuilt.GetInvocationList())
+                    try { handler(); } catch (Exception exception) { Debug.LogException(exception, Zone); }
             return true;
         }
 
-        public bool CalculatePath(Vector3 localStart, Vector3 localGoal, NavMeshPath path, out string error)
+        // Success means a query produced a path; callers must inspect Complete versus Partial.
+        public bool TryCalculateLocalPath(Vector3 localStart, Vector3 localGoal, out LocalNavigationPath result, out string error)
         {
-            error = null; path.ClearCorners();
+            result = null;
+            error = null;
+            queryPath.ClearCorners();
             if (!Ready || Dirty) { error = "Navigation needs rebuilding."; return false; }
+            if (!IsFinite(localStart) || !IsFinite(localGoal))
+            { error = "Path positions must be finite."; return false; }
             float snap = Mathf.Max(.1f, settings.voxelSize * 2);
             if (!NavMesh.SamplePosition(localStart, out var start, snap, Filter))
             { error = "Start is outside the walkable area."; return false; }
             if (!NavMesh.SamplePosition(localGoal, out var goal, snap, Filter))
             { error = "Goal is outside the walkable area."; return false; }
-            if (!NavMesh.CalculatePath(start.position, goal.position, Filter, path))
+            if (!NavMesh.CalculatePath(start.position, goal.position, Filter, queryPath) || queryPath.status == NavMeshPathStatus.PathInvalid)
             { error = "No path."; return false; }
+            result = new LocalNavigationPath(this, queryPath.status, queryPath.corners);
             return true;
         }
-        private void OnDisable()
+
+        public bool TryCalculateWorldPath(Vector3 worldStart, Vector3 worldGoal, out LocalNavigationPath result, out string error)
         {
-            Release();
+            result = null;
+            if (!Ready || Dirty) { error = "Navigation needs rebuilding."; return false; }
+            return TryCalculateLocalPath(Zone.transform.InverseTransformPoint(worldStart),
+                Zone.transform.InverseTransformPoint(worldGoal), out result, out error);
         }
-        public void Release()
+
+        private static bool IsFinite(Vector3 point) =>
+            float.IsFinite(point.x) && float.IsFinite(point.y) && float.IsFinite(point.z);
+
+        public void Dispose()
         {
-            refreshPause?.Dispose(); refreshPause = null;
-            if (grid) grid.GeometryChanged -= MarkDirty;
+            if (disposed) return;
+            disposed = true;
             if (instance.valid) instance.Remove();
             if (data) ReleaseData(data);
             if (hasSettings) NavMesh.RemoveSettings(settings.agentTypeID);
-            hasSettings = false; data = null; Zone = null; Dirty = true; LastError = null;
+            hasSettings = false;
+            instance = default;
+            data = null;
+            Dirty = true;
+            Rebuilt = null;
         }
         private static void ReleaseData(NavMeshData value)
-        { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
+        { if (Application.isPlaying) UnityEngine.Object.Destroy(value); else UnityEngine.Object.DestroyImmediate(value); }
     }
 }

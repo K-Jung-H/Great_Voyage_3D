@@ -42,14 +42,7 @@ namespace GreatVoyage.Editor
             renderer.sharedMaterial = source.WaveField.WaveMaterial;
             var region = owner.AddComponent<DwtOceanRegion>();
             EditorUtility.CopySerialized(source, region);
-            var data = new SerializedObject(region);
-            data.FindProperty("waveSource").objectReferenceValue = null;
-            data.ApplyModifiedPropertiesWithoutUndo();
             region.ConfigureWaveField(source.WaveField);
-            // Proxy-only binding for the reversible MeshRenderer fallback.
-            // With an explicit field it owns no clock, history or GPU buffers.
-            var binding = owner.AddComponent<DwtWaterInteractions>();
-            binding.ConfigureWaveField(source.WaveField);
             renderer.enabled = false;
             if (!source.ValidateConnection(region, out var reason))
             {

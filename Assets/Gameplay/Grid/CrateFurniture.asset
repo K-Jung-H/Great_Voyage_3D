@@ -12,7 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8ec74bbc02a8c246938fbfb4f2a1555, type: 3}
   m_Name: CrateFurniture
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurnitureDefinition
-  furnitureId: crate
-  size: {x: 2, y: 1, z: 1}
-  customCells: []
+  typeId: crate
   prefab: {fileID: 8827186523100194465, guid: 1f44b8104d0fcd44e8cf756c2d569f38, type: 3}

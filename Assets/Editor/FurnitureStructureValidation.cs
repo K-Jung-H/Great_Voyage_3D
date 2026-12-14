@@ -60,7 +60,7 @@ namespace GreatVoyage.Editor
                 foreach (var item in grid.Furniture)
                 {
                     string id = item.InstanceId;
-                    Require(grid.TryPlace(item, item.Definition, item.Anchor, item.Turns, item.Zone), "Self occupancy rejected.");
+                    Require(grid.TryMove(item.InstanceId, item.Anchor, item.Turns, item.Zone, out _), "Self occupancy rejected.");
                     Require(item.InstanceId == id, "Placement changed instance_id.");
                     break;
                 }

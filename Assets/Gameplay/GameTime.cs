@@ -4,18 +4,21 @@ using UnityEngine;
 
 namespace GreatVoyage
 {
-    // Simulation uses scaled time; presentation/editing explicitly uses unscaled time.
-    // Each pause owner releases only its own lease. The last release restores the prior speed.
     public static class GameTime
     {
         private static readonly HashSet<PauseLease> pauses = new();
         private static float resumeScale;
+
         public static bool IsPaused => pauses.Count > 0 || Time.timeScale == 0;
         public static float DeltaTime => IsPaused ? 0 : Time.deltaTime;
 
         public static IDisposable Pause()
         {
-            if (pauses.Count == 0) resumeScale = Time.timeScale;
+            if (pauses.Count == 0)
+            {
+                resumeScale = Time.timeScale;
+            }
+
             var lease = new PauseLease();
             pauses.Add(lease);
             Time.timeScale = 0;
@@ -26,18 +29,28 @@ namespace GreatVoyage
         {
             public void Dispose()
             {
-                if (!pauses.Remove(this)) return;
-                if (pauses.Count == 0) Time.timeScale = resumeScale;
+                if (!pauses.Remove(this) || pauses.Count != 0)
+                    return;
+
+                Time.timeScale = resumeScale;
             }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetSession()
+        private static void InitializeSession()
         {
-            if (pauses.Count > 0) Time.timeScale = resumeScale;
+            EndSession();
+            Application.quitting += EndSession;
+        }
+
+        private static void EndSession()
+        {
+            Application.quitting -= EndSession;
+            if (pauses.Count == 0)
+                return;
+
             pauses.Clear();
-            Application.quitting -= ResetSession;
-            Application.quitting += ResetSession;
+            Time.timeScale = resumeScale;
         }
 
 #if UNITY_EDITOR
@@ -46,12 +59,16 @@ namespace GreatVoyage
         {
             UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
-            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= ResetSession;
-            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ResetSession;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= EndSession;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += EndSession;
         }
+
         private static void OnPlayModeChanged(UnityEditor.PlayModeStateChange state)
         {
-            if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode) ResetSession();
+            if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode)
+            {
+                EndSession();
+            }
         }
 #endif
     }

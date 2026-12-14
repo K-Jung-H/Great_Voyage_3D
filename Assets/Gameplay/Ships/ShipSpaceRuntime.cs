@@ -24,7 +24,12 @@ namespace GreatVoyage.Ships
             }
         }
 
-        public bool TryGetZone(string id, out SimulationZone zone) => zonesById.TryGetValue(id, out zone);
+        public bool TryGetZone(string id, out SimulationZone zone)
+        {
+            zone = null;
+            return id != null && zonesById.TryGetValue(id, out zone) && zone;
+        }
+
         public bool TryGetPortal(ShipSpaceType type, string id, out ZonePortal portal) => portals.TryGetValue((type, id), out portal);
         public void Create(ShipDefinition definition, string ownerId)
         {

@@ -1,6 +1,6 @@
 # Great Voyage — 게임 콘텐츠 및 진행 규칙 명세
 
-기준일: 2026-11-24. 기존 Great Voyage의 게임 콘텐츠와 진행 규칙을 신규 3D 프로젝트에 계승한다. 원본은 https://github.com/K-Jung-H/Great-Voyage/blob/main/Agents/GameDesign.md 이며 11월 이후 보완 사항을 포함한다. 기존 2D 구현, 아트 규격, 클래스, Scene, Prefab, 개발 단계 및 구현 완료 상태는 계승하지 않는다. 기술 요구사항은 TechnicalDesign.md, 개발 지시는 AgentHandoff.md에 따른다. 아래 미확정 사항은 확정 규칙이 아니다. 원본의 예시 이미지에만 등장하는 기능·수치·지명은 채택하지 않는다.
+기준일: 2026-11-24. 기존 Great Voyage의 게임 콘텐츠와 진행 규칙을 신규 3D 프로젝트에 계승한다. 원본은 https://github.com/K-Jung-H/Great-Voyage/blob/main/Agents/GameDesign.md 이며 11월 이후 보완 사항을 포함한다. 기존 2D 구현, 아트 규격, 클래스, Scene, Prefab, 개발 단계 및 구현 완료 상태는 계승하지 않는다. 기술 요구는 [기술 설계](TechnicalDesign.md), 작업 기준은 [루트 지침](../../AGENTS.md)과 [프로젝트 제약](AgentHandoff.md)을 따른다. 아래 미확정 사항은 확정 규칙이 아니다. 원본의 예시 이미지에만 등장하는 기능·수치·지명은 채택하지 않는다.
 
 ## 1. 게임 개요 및 반복 흐름
 

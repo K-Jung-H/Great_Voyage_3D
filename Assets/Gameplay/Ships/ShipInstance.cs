@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using GreatVoyage.Grid;
 using GreatVoyage.Movement;
+using GreatVoyage.Navigation;
 using GreatVoyage.Zones;
 using UnityEngine;
 
@@ -16,7 +17,9 @@ namespace GreatVoyage.Ships
         [SerializeField] private Transform carrier;
         [SerializeField] private ShipDefinition definition;
         [SerializeField] private ShipCellGrid grid;
+        [SerializeField] private ActorMovementProfile movementProfile;
         private readonly ShipSpaceRuntime runtime = new();
+        private readonly Dictionary<string, LocalNavigation> navigation = new(StringComparer.Ordinal);
         private OceanMovingPlatform movingPlatform;
         private Coroutine initialization;
         private bool ownsSync, quitting, acquired;
@@ -33,6 +36,38 @@ namespace GreatVoyage.Ships
 
         public bool TryGetZone(string id, out SimulationZone zone) => runtime.TryGetZone(id, out zone);
         public bool TryGetPortal(ShipSpaceType type, string id, out ZonePortal portal) => runtime.TryGetPortal(type, id, out portal);
+
+        public bool TryGetNavigation(string zoneId, out LocalNavigation value)
+        {
+            value = null;
+            return Ready && zoneId != null && navigation.TryGetValue(zoneId, out value);
+        }
+
+        public bool TryRefreshNavigation(out string error)
+        {
+            error = null;
+            if (!Ready) { error = "Ship spaces are not ready."; return false; }
+            return RefreshNavigation(out error);
+        }
+
+        private bool RefreshNavigation(out string error)
+        {
+            foreach (var entry in navigation)
+                if (!entry.Value.TryRefresh(out error))
+                {
+                    error = $"Space {entry.Key}: {error}";
+                    return false;
+                }
+            error = null;
+            return true;
+        }
+
+        private void OnGeometryChanged(FurnitureChange change)
+        {
+            foreach (var zone in change.Zones)
+                if (navigation.TryGetValue(zone.ZoneId, out var target))
+                    target.Invalidate();
+        }
 
         public bool TryMoveActor(PlanarActor actor, SimulationZone destination, Vector3 localArrival, Vector3 localForward)
         {
@@ -79,6 +114,12 @@ namespace GreatVoyage.Ships
                     grid.LoadPlatforms(Zones);
                     grid.RegisterInitialFurniture(Zones);
                 }
+                foreach (var zone in Zones)
+                    navigation.Add(zone.Id, new LocalNavigation(zone, movementProfile));
+                if (!RefreshNavigation(out string navigationError))
+                    throw new InvalidOperationException(navigationError);
+                if (grid)
+                    grid.GeometryChanged += OnGeometryChanged;
                 State = LoadState.Ready;
             }
             catch (Exception exception)
@@ -97,10 +138,15 @@ namespace GreatVoyage.Ships
         {
             if (!carrier || !definition)
                 throw new InvalidOperationException("Ship requires a carrier and definition.");
+            if (!movementProfile || !movementProfile.Validate(out _))
+                throw new InvalidOperationException("Ship navigation requires a valid movement profile.");
             if ((carrier.lossyScale - Vector3.one).sqrMagnitude > .000001f)
                 throw new InvalidOperationException("Ship carrier requires unit scale.");
             if (grid && grid.transform != carrier)
                 throw new InvalidOperationException("The current grid contract requires the carrier coordinate frame.");
+            var motion = carrier.GetComponent<OceanMovingPlatform>();
+            if (motion && !motion.ValidateConfiguration(out var motionError))
+                throw new InvalidOperationException(motionError);
             var errors = new List<string>();
             if (!definition.Validate(errors))
                 throw new InvalidOperationException(string.Join("\n", errors));
@@ -138,6 +184,11 @@ namespace GreatVoyage.Ships
             }
             finally
             {
+                if (grid)
+                    grid.GeometryChanged -= OnGeometryChanged;
+                foreach (var target in navigation.Values)
+                    target.Dispose();
+                navigation.Clear();
                 try
                 {
                     if (grid)

@@ -1,0 +1,153 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2561108110916082541
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8167919667975246401}
+  - component: {fileID: 8069099888303558713}
+  - component: {fileID: 4635898517306399124}
+  - component: {fileID: 1578216445937039956}
+  - component: {fileID: 2219929036145601926}
+  - component: {fileID: 8671637903512166142}
+  - component: {fileID: 8335172720263662595}
+  - component: {fileID: 3063322043299033259}
+  m_Layer: 0
+  m_Name: SailingShip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8167919667975246401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8069099888303558713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44905a51e690eea4da04732bf654cdd9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Ships.ShipDefinition
+  shipTypeId: test_ship
+  spaces:
+  - type: 10
+    prefab: {fileID: 6700311219998152810, guid: 3d03c039e4e1a9e4d9d87a4faca767a2, type: 3}
+  - type: 20
+    prefab: {fileID: 367733973490075107, guid: e0cbbf425e0464144bedebb8ee2910e2, type: 3}
+--- !u!114 &4635898517306399124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d02cb5583fae5344ebef0b514d947c59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Ocean.WaterInteractor
+  contactShape: {fileID: 0}
+  waveField: {fileID: 0}
+  response: 1
+  mode: 1
+  wakeAnchor: {fileID: 0}
+  wakeWidth: 12
+  wakeRearOffset: 5
+--- !u!114 &1578216445937039956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a41e5719748dbb446b89b969b186a5e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Movement.OceanMovingPlatform
+  waveField: {fileID: 0}
+  deckHeight: 0.65
+  response: 4
+  command: {fileID: 8335172720263662595}
+--- !u!114 &2219929036145601926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fc52b3482a9f72458ff67d6f6f38480, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.ShipCellGrid
+  localOrigin: {x: 0, y: 0, z: 0}
+  ownerId: 
+  catalog: {fileID: 11400000, guid: cdfa2a14b580edc45ab8dec612e29072, type: 2}
+  cellSize: 0.5
+--- !u!114 &8671637903512166142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 763e0ac1d92d8a74882ac6b8c38520d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Ships.ShipInstance
+  carrier: {fileID: 8167919667975246401}
+  definition: {fileID: 8069099888303558713}
+  grid: {fileID: 2219929036145601926}
+  movementProfile: {fileID: 11400000, guid: 9e0b5e45d7e0bd049a86ad834e5ea2ca, type: 2}
+--- !u!114 &8335172720263662595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5b932f9fa387ab4f91d1af0468f7ca8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Movement.ShipMotionCommand
+  forwardSpeed: 0.8
+  turnRate: 4
+--- !u!114 &3063322043299033259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2561108110916082541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e77ac2c77835aac44913f418acaafeb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.PlacementSession
+  grid: {fileID: 2219929036145601926}
+  ship: {fileID: 8671637903512166142}

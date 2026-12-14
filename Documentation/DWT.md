@@ -1,14 +1,42 @@
-# Dynamic Wave Trains — first Unity implementation
+# Ocean — 현재 구현과 제작 기준
 
-Updated: 2026-11-24
+기준일: 2026-12-13. 바다 표현은 사용자 테스트를 통과한 기능이다. 과거 시점의 측정 파일·이미지는 당시 증거이며 현재 성능 수치나 실행 안내가 아니다.
 
-## Run
+## Scene과 자산
 
-Open `Assets/Scenes/OceanOnly.unity` and enter Play Mode. `OceanSurface_DWT` uses `Assets/Ocean/DWT/DynamicWaveTrains.mat`. `DwtOceanClock` advances a local clock using scaled `Time.deltaTime` only in Play Mode and supplies `_OceanTime` through a renderer property block. The shader does not read Unity's global `_Time`. Edit Mode stays at time zero; exiting Play Mode resets the property block to zero. Play Mode pause and timeScale=0 stop the waves. Shared material assets are not changed by the runtime clock. The scene does not contain a ship or navigation implementation yet.
+Sailing의 World 아래 Ocean과 Ocean Wave Field가 있다. Ocean은 특정 선박·플레이어의 자식이 아니다. 표시 영역은 DwtOceanRegion/DwtOceanPlacement, 파도 시간·접촉·항적은 DwtWaveField, 수면 맵은 DwtSurfaceMapCache가 담당한다.
 
-The material exposes five vectors: X = wavelength in metres, Y = orientation in degrees, Z = profile strength in [0,1], W unused. `Height scale`, `Time scale`, `Base perceptual roughness` and water color are editable. `Logical ocean offset XZ` is the evaluation origin for future relative navigation, not a simulated moving field. `_OceanTime` is hidden and runtime-owned; the old manual-time toggle was removed. `View` can show height or normals for inspection.
+원본 재질은 `Assets/Ocean/DWT/DynamicWaveTrains.mat`이다. 파고는 `_WaveHeightScale` 배율로 조절한다. 파형마다 상대 높이가 다르며 전 파도를 동일한 최고 높이로 자르지 않는다. 평균 파고 수동 보정 메뉴는 없다. 컬링에 필요한 보수적인 변위 경계와 사용자가 조정하는 파고 배율은 별개다.
 
-## Algorithm and source
+현재 타일 자산은 `OceanTile16.asset`과 `OceanTilePatches16.asset`이다. 개별 타일 GameObject/Renderer를 만들지 않고 CPU 프러스텀 컬링 후 품질별 GPU 인스턴싱으로 제출한다. 거리별 테셀레이션과 픽셀 품질을 사용하며 테셀레이션 비활성/미지원 시 고정 격자 경로가 있다. 단일 Mesh의 여러 subMesh를 타일 인스턴스로 관리하는 구조가 아니다.
+
+MeshRenderer는 Zone 가시성 전달용이며 실제 드로우는 DwtOceanRegion이 수행한다. MeshRenderer가 비활성이라는 사실만으로 바다가 표시되지 않는다고 판단하지 않는다. OceanRegionEditor가 씬 선택과 Frame Selected 경계를 제공한다.
+
+## 파도 데이터 흐름
+
+1. DwtWaveField가 공통 시간과 상호작용 데이터를 관리한다. 편집의 게임 시간 정지를 따른다.
+2. DwtSurfaceMapCache가 BaseWave와 Interaction Compute Dispatch로 기본파와 접촉/항적 맵을 만든다. 두 Dispatch의 제출을 GPU 비동기 동시 실행이라고 해석하지 않는다.
+3. Domain/Vertex가 맵의 높이를 합산하여 메시를 변위하고 인접 샘플로 큰 파도 노멀을 계산한다. 별도 Merge Dispatch는 없다.
+4. 픽셀 셰이더는 기본 노멀 보간값, 소수 디테일 샘플, 조명·반사·Foam/Spray를 처리한다. 맵 범위 안에서 기본파 재합성과 항적 전체 순회를 반복하지 않는다. 맵 밖 fallback에는 직접 합성 비용이 남는다.
+5. WaterInteractor와 선박 수면 질의는 같은 기본파 및 상호작용 체계를 사용한다. 자기 항적 제외 등 질의 정책을 시각 효과와 구분한다.
+
+캐시는 기본 해상도 256, 범위 160m이며 texel 단위로 중심을 정렬한다. 캐시 두 맵은 같은 범위이고 멀리 떨어진 여러 Ocean을 각각 고해상도로 처리하는 clipmap은 아니다. 현재 캐시는 프레임 기준 갱신이며 정지 중 결과 재사용 최적화는 보류 중이다.
+
+## 표시와 편집
+
+Fixed/FollowTarget은 표시 영역 위치 정책이다. Fixed는 수동 배치, FollowTarget은 지정 대상 추종을 사용한다. 영역 좌표와 공통 Wave Field/OceanOffset이 파도 위상을 결정하므로 임의의 독립 재질·시간을 사용한 바다가 자동으로 이어진다고 가정하지 않는다. 회전·스케일·SeaLevel 제한은 Inspector의 설정 검사에 따른다.
+
+잔물결 디테일은 조명용 패턴이며 DWT 파동 자체의 대체가 아니다. 자연스러운 혼합과 시간 변화로 반복을 완화하고 Foam은 마루 가까이 진해지도록 구성한다. Domain에서 큰 파도 노멀, PS에서 작은 디테일을 결합한다.
+
+실내 진입 시 Ocean 표시를 제외하고 카메라 배경을 검게 전환한다. 갑판에서는 Ocean과 Skybox를 표시한다. 숨김은 Wave Field의 게임 시뮬레이션 해제를 의미하지 않는다.
+
+## 남은 범위
+
+다중 카메라·멀리 떨어진 다중 영역·장치별 fallback과 장시간 자원/성능 검증은 모든 조합이 완료된 것이 아니다. [편집 모드 최적화](DeferredEditModeOptimization.md)는 전체 게임 구현 완료 후 재검토한다. 과거 타일 크기 비교와 FPS는 현재 실행의 보장값으로 사용하지 않는다.
+
+## 참고 알고리즘과 출처
+
+아래는 기존 프로젝트 기록에서 보존한 출처다. 이번 문서 정리에서 외부 저장소나 라이선스를 다시 확인하지 않았다.
 
 Reference: Fournier, Laurain, Kraemer, Gilet and Sauvage, *Dynamic Wave Trains: A Procedural Approach to Spatially Varying Ocean Synthesis*, Computer Graphics Forum, 2026. https://doi.org/10.1111/cgf.70495
 
@@ -18,23 +46,6 @@ Pinned commit: `98d0644887451fc7b636b017e7d2066867fd3beb`.
 
 Local original: `References/DynamicWaveTrains` (Godot demo, outside Unity asset import). `References/DWTSource` contains the inspected shader snapshot. No code from the former 2D project's water implementation was used.
 
-Implemented in `DwtSynthesis.hlsl`:
-
-- Signed Gaussian complex exemplar, 512x512 EXR, ten wave cycles in the source texture.
-- Triangular stochastic tiling with hashed offsets and L2-normalized blending weights.
-- Per-train wavelength/orientation/profile control, deep-water phase speed sqrt(g*lambda/(2*pi)).
-- Radial tanh compression and source trochoidal profile lookup, followed by summation of five trains.
-- Mesh-footprint MIP filtering and pixel-footprint filtering, with screen derivatives transformed back into ocean-coordinate height slopes.
-- Deep-water homogeneous controls only. Identical tile transforms make the reference's vertex-slot permutation unnecessary in this first implementation.
-
-Unity adaptation:
-
-- Y-up, XZ ocean plane. The mesh samples the filtered profile height field directly. This first version does **not** port the optional Appendix C tangential-displacement representation.
-- Explicit isotropic exemplar MIP selection shared by vertex/pixel/depth passes. Pixel profile lookups retain implicit MIP filtering; vertex/compute profile lookups use mip 0.
-- Slope variance drives an isotropic roughness approximation, as in the public demo. This is not the paper's full anisotropic covariance BRDF.
-- Custom URP Fresnel/GGX directional-light and HDR environment reflection shading; opaque deep-water surface with a matching displaced DepthOnly pass.
-- Grid: 128m square, 0.5m cells, 66,049 vertices / 131,072 triangles, conservative vertical bounds. Adaptive mesh LOD is not implemented.
-- ACES and bloom remain enabled. DOF is configured but temporarily inactive to inspect the wave detail without blur.
 
 ## Data provenance
 
@@ -47,46 +58,3 @@ Both are imported linear, uncompressed RGBAHalf with Box-filtered MIPs; repeat f
 `DaySky.exr` is the reference demo's HDRI.exr. Its credits identify ambientCG Day Sky HDRI 063 B under CC0: https://ambientcg.com/view?id=DaySkyHDRI063B. Imported as a specular-prefiltered cubemap, used by the sky and environment reflection.
 
 No LICENSE/COPYING file was found in the pinned repository. The sky's CC0 credit does not establish a license for the shader code or the two generated wave-data textures. Redistribution/commercial licensing for those sources remains unverified; no release or publication has been performed.
-
-## Validation
-
-`DwtValidation.Run()` evaluates 1,024 points on the GPU. Results are recorded in `Documentation/DWT_Validation.txt`:
-
-- signed texture ranges survive import;
-- all sampled heights finite;
-- identical position/time repeats exactly;
-- advancing time changes the wave field;
-- large footprints suppress unresolved wave energy;
-- zero profile gives a flat surface (the source LUT has a small constant discretization bias).
-
-Play Mode was observed advancing from frame 2,286 to 2,300 in a server-side wait, and later frame 13,479 at 116.12 seconds. Camera captures at different live times: `DWT_Play_A.png`, `DWT_Play_B.png`. `DWT_Final.png` records the filtered final look. These are desktop rendering/behavior checks, not mobile performance measurements or visual acceptance by the user.
-
-Final saved-scene rerun: frames 3,228 -> 3,242; ShaderUtil reports no errors/messages; zero missing scripts; Console errors/warnings = 0/0. Device: NVIDIA GeForce MX150, Direct3D 11. Test Play Mode was stopped and the temporary background-run/auto-tick overrides were restored.
-
-## Whitecaps
-
-The first DWT train supplies the phase and radial compression loss for whitecaps. Section 9's separation is reflected in two masks: foam fades behind the crest, and spray has a narrow band in front of it whose width grows with the energy loss. The Foam and Spray material views expose the masks.
-
-Foam samples the static ambientCG Foam 001 texture (CC0) with three overlapping stochastic tiles. Spray samples a precomputed 256×256×32 periodic Worley volume with variable seed counts and radii driven by a periodic density field. Its spatial axes wrap and its time axis loops. Three overlapping tiles use separate spatial and time offsets. Wave orientation and phase speed transport the spray without scaling bubble size by wavelength. Both effects use the ocean clock.
-
-Unity's imported reference exemplar presented identical R and G values, collapsing the phase needed by the spray mask. The material now uses the seeded `ComplexPhaseExemplar.asset`, which generates signed sine and cosine components using the public demo's Gaussian-windowed kernel method. `DwtValidation` checks that the channels are distinct and signed. The changed exemplar also changes individual wave shapes.
-
-The review scene uses an ellipsoid with a capsule contact proxy and a falling box with a box contact proxy. A `WaterInteractor` explicitly registers each proxy. Sphere, box and capsule proxies yield one, eight and seven samples respectively. On this scene's single water surface, the sampler batches up to 128 points every 0.08 game seconds and reads the mesh-filtered DWT height asynchronously on the GPU. Successive results detect entry and estimate contact-point motion. The common shader combines up to 48 short-lived directional or radial wave packets into displacement, normals and foam. Each source retains its birth position in logical ocean coordinates. The water height query samples the DWT base surface. Coupled buoyancy, wave reflection and interaction-driven object motion are outside the current model.
-
-In an isolated Play Mode check, moving the registered box through the surface added eight impact sources. Repeating with its interactor disabled added zero. The existing sources persisted.
-
-In OceanOnly, W accelerates, S brakes and reverses, and A/D steer. Releasing the throttle slows the hull to a stop. The main camera follows behind the hull. The review controller smooths hull height and attitude from five DWT height samples and moves the water mesh window as the hull travels. The box remains available as a Contact setup for manual tests.
-
-Select the WaterInteractor mode explicitly. Contact uses the assigned primitive collider for entry and depth changes. Wake uses the optional Wake Anchor (otherwise the interactor transform), authored Wake Width, Wake Rear Offset and Response. Horizontal motion sets the direction and triggers emission. The wake anchor still queries the base height for the review hull bobbing. Collider intersections do not determine wake width or activation.
-
-`DwtWakeKernel` bakes a radial inverse transform of a Gaussian pressure impulse with the linear deep-water dispersion relation `omega² = g*k`. The signed response depends on distance and elapsed time. The lookup and runtime sum use a finite spatial window, wavelength band and five-second history. The demo uses horizontal ocean-space velocity as relative velocity because it has no current field. The pressure proxy approximates the collider waterline through width and offset and uses one isotropic Gaussian. It does not solve the full pressure distribution on a hull. Entry and heave packets retain the separate contact model.
-
-At 3.8 m/s in a five-second straight pass, the paused shader rendered 50 pressure samples. With the contact packets and foam excluded, a 640×360 comparison against wake strength zero found 6,776 crest pixels and 9,778 trough pixels above the absolute 6/255 threshold. See `DWT_DispersiveWakeHeight.png` for the isolated height visualization. No quantitative Kelvin angle or long-range wake validation has been performed.
-
-## Desktop performance review
-
-In the Unity Editor on an MX150 with Direct3D 11, a fixed 1280×720 camera request with 24 wake samples was measured after five warm-up renders. Each batch used 24 renders with a blocking one-pixel readback. The measurement includes CPU work and GPU synchronization. The baseline median was 10.86 ms, with optimized medians of 9.40 ms and 8.34 ms in two runs. These timings do not establish player or device frame rates.
-
-The shader skips foam and cellular spray sampling where their masks have no coverage. Vessel and ocean foam share one texture evaluation. The shared exemplar mean and isotropic footprint length are reused across wave trains.
-
-The timing above predates the periodic spray volume and regenerated phase texture. After both changes, the 1,024-point GPU wave probe passed. At 480×270 with the hull hidden, the raw spray mask and composited spray exceeded 10/255 in every sample from 0 to 8.25 seconds at 0.75-second intervals. The composited spray debug view had 4,699–14,891 pixels above that threshold across the 12 samples.

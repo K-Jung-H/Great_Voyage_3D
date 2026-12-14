@@ -6,6 +6,8 @@ namespace GreatVoyage.Ocean
     public sealed class WaterInteractor : MonoBehaviour
     {
         internal static readonly List<WaterInteractor> Active = new();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession() => Active.Clear();
         [SerializeField] private Collider contactShape;
         [SerializeField] private DwtWaveField waveField;
         public DwtWaveField WaveField => waveField;

@@ -62,8 +62,12 @@ namespace GreatVoyage.Movement
         {
             move?.Disable();
             interact?.Disable();
-            if (ownedInput) Destroy(ownedInput);
+            if (ownedInput)
+                Destroy(ownedInput);
+
+            ownedInput = null;
             move = null;
+            interact = null;
         }
         private void Update()
         {
@@ -132,10 +136,8 @@ namespace GreatVoyage.Movement
         }
         private void UpdateMapping()
         {
-            // Use the same eight world directions as the camera's 45-degree alignment.
-            Vector3 toTarget = transform.position - view.transform.position;
-            float angle = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
-            cameraSector = Mathf.FloorToInt((Mathf.Repeat(angle, 360) + 22.5f) / 45) % 8;
+            // LateUpdate applies this orbit after input and any space transition.
+            cameraSector = Mathf.FloorToInt((Mathf.Repeat(yaw, 360) + 22.5f) / 45) % 8;
         }
         public static Vector3 ResolveDirection(Vector2 input, int sector)
         {

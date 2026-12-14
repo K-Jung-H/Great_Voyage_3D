@@ -12,10 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8ec74bbc02a8c246938fbfb4f2a1555, type: 3}
   m_Name: LFurniture
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.FurnitureDefinition
-  furnitureId: L furniture
-  size: {x: 2, y: 1, z: 1}
-  customCells:
-  - {x: 0, y: 0, z: 0}
-  - {x: 1, y: 0, z: 0}
-  - {x: 0, y: 0, z: 1}
+  typeId: L furniture
   prefab: {fileID: 4384011102168711496, guid: 76791f5be1db31c45b3bf54fc90bcdc3, type: 3}

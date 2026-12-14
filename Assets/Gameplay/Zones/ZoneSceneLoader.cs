@@ -113,7 +113,12 @@ namespace GreatVoyage.Zones
         private void Update()
         {
             if (!ship)
+            {
+                if (State != LoadState.Failed)
+                    Fail("Player space connection lost its ship.");
                 return;
+            }
+
             if (State == LoadState.Loading && ship.State == ShipInstance.LoadState.Failed)
                 Fail(ship.LastError);
             if (attached && (!player || !playerInput))

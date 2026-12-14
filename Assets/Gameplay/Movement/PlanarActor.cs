@@ -8,28 +8,36 @@ namespace GreatVoyage.Movement
     public sealed class PlanarActor : MonoBehaviour
     {
         [SerializeField]
-        private LayerMask terrainMask;
+        private ActorMovementProfile movementProfile;
         [SerializeField]
         private float speed = 3;
-        [SerializeField]
-        private float radius = .25f;
-        [SerializeField]
-        private float height = 1.6f;
-        [SerializeField]
-        private float maxStep = .25f;
-        [SerializeField]
-        private float maxSlope = 45;
         public const int EquipmentLayer = 29;
         public const int EquipmentMask = 1 << EquipmentLayer;
-        public float BodyRadius => radius;
-        public float BodyHeight => height;
-        public float MaxStep => maxStep;
-        public float MaxSlope => maxSlope;
-        public int TerrainLayers => terrainMask.value;
+        public float BodyRadius => movementProfile.BodyRadius;
+        public float BodyHeight => movementProfile.BodyHeight;
+        public float MaxStep => movementProfile.MaxStep;
+        public float MaxSlope => movementProfile.MaxSlope;
+        public int TerrainLayers => movementProfile.TerrainLayers;
         public Vector3 Facing { get; private set; } = Vector3.forward;
         public bool IsMoving { get; private set; }
+        public bool MovementReady => isActiveAndEnabled && movementProfile && movementProfile.Validate(out _);
 
-        public LayerMask TerrainMask { set => terrainMask = value; }
+        public void ConfigureMovement(ActorMovementProfile profile)
+        {
+            if (!profile) throw new System.ArgumentNullException(nameof(profile));
+            if (!profile.Validate(out var error)) throw new System.ArgumentException(error);
+            movementProfile = profile;
+        }
+        private float radius => BodyRadius;
+        private float height => BodyHeight;
+        private float maxStep => MaxStep;
+        private float maxSlope => MaxSlope;
+        private int terrainMask => TerrainLayers;
+        private void Start()
+        {
+            if (!movementProfile || !movementProfile.Validate(out _))
+                Debug.LogError("Actor requires a valid movement profile.", this);
+        }
 
         private readonly ActorSurfaceQueries queries = new();
         private SimulationZone space;
@@ -79,17 +87,19 @@ namespace GreatVoyage.Movement
 
         public bool TryGetArrival(Vector3 requested, SimulationZone destination, out Vector3 grounded)
         {
+            grounded = requested;
+            if (!MovementReady) return false;
             Vector3 up = destination ? destination.transform.up : Vector3.up;
             if (!Ground(requested, destination, up, out grounded))
                 return false;
-            return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask.value | EquipmentMask, destination);
+            return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask | EquipmentMask, destination);
         }
 
         public void Move(Vector3 direction, float deltaTime)
         {
             direction.y = 0;
             IsMoving = false;
-            if ((hasSpaceBinding && !space) || GameTime.IsPaused || direction.sqrMagnitude < .001f || deltaTime <= 0)
+            if (!MovementReady || (hasSpaceBinding && !space) || GameTime.IsPaused || direction.sqrMagnitude < .001f || deltaTime <= 0)
                 return;
             direction.Normalize();
             direction = Vector3.ProjectOnPlane(direction, Up).normalized;

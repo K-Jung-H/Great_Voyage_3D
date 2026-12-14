@@ -12,8 +12,30 @@ namespace GreatVoyage.Grid
         private RaycastHit[] hits = new RaycastHit[32];
         public FurniturePlacement Selected { get; private set; }
         public event Action<FurniturePlacement> Changed;
+        private ShipCellGrid owner;
+        public void Bind(ShipCellGrid grid)
+        {
+            if (owner == grid) return;
+            if (owner)
+            {
+                owner.FurnitureRemoved -= OnRemoved;
+                owner.FurnitureReset -= ResetSelection;
+            }
+            Select(null);
+            owner = grid;
+            if (owner)
+            {
+                owner.FurnitureRemoved += OnRemoved;
+                owner.FurnitureReset += ResetSelection;
+            }
+        }
+        private void OnRemoved(FurniturePlacement item) { if (Selected == item) Select(null); }
+        private void ResetSelection() => Select(null);
+        private void OnDestroy() => Bind(null);
         public void Select(FurniturePlacement item)
         {
+            if (item && (item.Owner != owner || !owner ||
+                !owner.TryGetFurniture(item.InstanceId, out var registered) || registered != item)) return;
             if (ReferenceEquals(Selected, item)) return;
             Selected = item;
             Changed?.Invoke(item);

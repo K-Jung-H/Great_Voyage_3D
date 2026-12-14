@@ -1,28 +1,27 @@
-# 船内 편집 첫 분할 — 인게임 Grid 선택
+# 공간 Grid 제작과 인게임 편집
 
-2026-12-01 정정: 편집 모드는 Unity Scene 뷰가 아니라 게임 실행 중 선내 커스터마이징 상태다. 이전 Scene 뷰 작성 도구 ShipCellGridEditor를 제거했다. 기존 64개 시험 Cell도 교체했다.
+기준일: 2026-12-13.
 
-## 현재 동작
+## 제작 시 정의
 
-- DeckTransitionStage 실행 후 화면 왼쪽 위 Ship edit / Return 버튼 또는 Tab으로 진입/종료. Esc도 종료한다. Zone 로딩·전환 잠금 중에는 진입하지 않는다.
-- 진입 시 OceanMovingPlatform의 이동·회전·수면 추종을 고정하고 플레이어 보행과 Portal 전환을 차단한다. 카메라 오른쪽 드래그는 유지한다.
-- 세계 시간, 바다, 비가시 Zone 시뮬레이션은 정지하지 않는다. 종료/컴포넌트 해제/환경 해제 시 이 기능이 설정한 잠금을 복원한다.
-- 공통 선박 로컬 Grid에서 플레이어 높이에 해당하고 현재 Zone 내부에 있는 Cell만 실제 MeshTopology.Lines 메시로 표시한다. Gizmo나 Scene 뷰에 의존하지 않는다. 매 프레임 전체 Cell 메시를 재생성하지 않는다.
-- 마우스 아래 유효 Cell에 노란 선택 미리보기를 표시하고 좌클릭하면 좌표를 UI에 표시한다. UI 위 포인터, 기존 월드 장애물 뒤 후보는 선택하지 않는다.
-- UI Canvas/Button/Text, Grid Renderer와 Preview는 Scene에 저장했다. 런타임 전체 UI 생성은 하지 않는다. 임시 개발 UI는 영어 기본 폰트를 사용한다.
+- 각 공간 Prefab의 PlatformGridDefinition에 Region ID, 정수 minimum, size를 작성한다. 컴포넌트 하나에 여러 영역을 넣을 수 있고 같은 공간에 여러 컴포넌트를 둘 수도 있다.
+- OnValidate가 유효 Cell 목록을 작성한다. 인게임에서 Grid 위치나 형태를 편집하지 않는다.
+- 지정 영역만 배치 Grid다. 떨어진 여러 영역 사이를 Cell로 채우지 않으며 일반 바닥 이동과 Grid 범위는 별개다.
+- ShipCellGrid는 선박 공통 원점·XYZ축·CellSize를 사용한다. 각 공간의 LocalOrigin 오프셋을 정수 Cell로 변환하여 합친다. 공간 원점은 CellSize에 정렬되어야 한다.
+- 현재 예제는 CellSize=0.5, 갑판 공간 원점 Y=0, 하부 공간 원점 Y=-5다. 수치는 현재 자산 설정이며 모든 선박의 고정 규칙이 아니다.
 
-## 데이터와 범위
+## 가구 제작
 
-ShipCellGrid의 공통 로컬 원점, 0.5m 시험 Cell 크기, 희소 좌표/Region 조회는 유지한다. 현재 시험 바닥 안쪽 로컬 XZ [-5,5)에 갑판 Y=0, 실내 Y=-5의 20×1×20 Cell씩 총 800개를 작성했다. 전체 선박 배치 규칙을 확정한 것은 아니다. 기존 벽/상자의 장비 점유 데이터화는 다음 분할이다.
+가구는 독립 Prefab이며 FurnitureFootprint에 상대 점유 Cell과 CenterCell을 작성한다. CenterCell은 점유 Cell에 포함되어야 한다. 실제 Collider는 이동 충돌·마우스 선택에 사용하며 Cell 부피와 달라도 된다. FurnitureDefinition은 type_id와 Prefab을 연결하고 FurnitureCatalog에 등록한다.
 
-이번 미리보기는 Cell 선택 위치를 나타낸다. 실제 장비 Mesh/복수 Cell 점유, 배치 가능/불가 평가, 확정·회전·제거, 병합 Collider는 아직 구현하지 않았다. 유효 Cell은 장비 배치 데이터이며 캐릭터의 전체 이동 영역을 정의하지 않는다.
+회전은 선박 로컬 Y축의 90도 단위이며 CenterCell을 기준으로 한다. 배치는 유효 Cell·소속 공간·다른 가구 점유로 판단한다. 가구 Collider끼리 겹침과 현재 단계의 플레이어 겹침 배치는 허용한다. 가구를 실제 Collider 기준으로 통행 장애물로 사용하는 것과 배치 허용 여부를 혼동하지 않는다.
 
-## 확인
+## 인게임 조작
 
-Unity 컴파일 성공, Console 오류 0. 기존 Editor 도구의 obsolete API 경고 6개 유지. Scene 구성 저장 완료. Play 및 사용자 조작 테스트는 실행하지 않았다.
+Sailing에서 Tab 또는 Ship edit 버튼으로 진입/종료하고 Esc로 종료한다. Q/E는 Catalog 가구 선택, R은 회전, 클릭은 배치/기존 가구 집기, Delete는 선택 대상 제거다. 일반 플레이와 편집은 FurnitureSelection의 같은 선택 판별을 사용한다.
 
-사용자 테스트: 갑판에서 편집 진입 → 선박/보행 고정 및 Grid 표시 → 카메라 조작·포인터 미리보기·좌클릭 선택 → Tab/Esc 종료 및 움직임 복원 → 실내로 이동 후 동일 과정. 종료 시 Grid와 미리보기가 사라지고 바다 시간/시뮬레이션은 계속되어야 한다.
+편집 진입은 **게임 시간 전체 정지**다. 카메라·UI·배치 Preview는 계속 동작한다. 현재 공간과 플레이어 높이의 유효 Cell만 격자로 표시한다. PlacementPreviewView가 표시 객체·메시를 생성/해제하며 매 프레임 전체 Grid 메시를 재생성하지 않는다.
 
-이동 불가 보고 후 수정: DeckTransitionStage의 PlanarActor.terrainMask가 0으로 저장된 것을 확인했다. 기존 레이어 30(1073741824)으로 복원하고 메모리 및 저장된 Scene 값을 확인했다. 바닥 지지를 감지하지 못해 추락 방지가 이동을 거절하던 원인이다. 변경 경로 자체는 확정하지 않았으며, 수정 후 사용자 이동 재검증은 대기 중이다.
+종료 시 PlacementSession이 해당 선박의 Dirty인 공간 Nav를 갱신하고 자신이 소유한 정지 요청을 해제한다. 변경 없음은 갱신 생략, 실패는 안전한 정지 유지, 다른 정지 요청이 남아 있으면 게임은 재개하지 않는다. 현재 갑판·하부를 포함해 ShipInstance가 생성한 모든 공간을 대상으로 한다.
 
-사용자 확인: 일반 이동 및 인게임 편집 모드 테스트 통과。 후속 변경: PlanarActor에 벽면 슬라이드 적용. 입력 8방향과 Facing은 유지하고 실제 변위의 벽 안쪽 성분만 제거한다. 선박 Up 기준 평면에서 처리하며 접선 벡터를 정규화하지 않는다. 기존 바닥 지지·추락 방지 및 실제 3D 경로 CapsuleCast를 유지하고, 서브스텝당 접촉 처리를 3회로 제한한다. 사물 밀기나 Grid/Zone 좌표 변경은 없다. 슬라이드 실행 검증은 사용자 대기: 비스듬한 벽 접근, 정면 정지, 안쪽 모서리, 갑판 끝, 기울어진 선박, 편집 종료 후 이동.
+식별자·선택·복원 계약은 [가구 기반](FurnitureFoundation.md), 공간 연결은 [선박 제작](ShipDefinitionAuthoring.md)을 따른다.
