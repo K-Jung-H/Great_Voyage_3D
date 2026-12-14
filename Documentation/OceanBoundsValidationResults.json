@@ -1,0 +1,11 @@
+{
+    "checks": 396294,
+    "violations": 0,
+    "contacts": 0,
+    "trails": 56,
+    "maximumSampledAbsoluteHeight": 5.028034210205078,
+    "minimumFullHeight16": 17.887022018432617,
+    "maximumFullHeight16": 48.520782470703125,
+    "minimumFullHeight8": 17.887022018432617,
+    "maximumFullHeight8": 48.520782470703125
+}

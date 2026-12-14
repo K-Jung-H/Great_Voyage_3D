@@ -1,71 +1,209 @@
+using GreatVoyage.Zones;
 using UnityEngine;
 
 namespace GreatVoyage.Movement
 {
     // Position is the feet position. Terrain supplies height; there is no falling state.
+    [DefaultExecutionOrder(-55)]
     public sealed class PlanarActor : MonoBehaviour
     {
-        [SerializeField] private LayerMask terrainMask;
-        [SerializeField] private float speed = 3;
-        [SerializeField] private float radius = .25f;
-        [SerializeField] private float height = 1.6f;
-        [SerializeField] private float maxStep = .25f;
-        [SerializeField] private float maxSlope = 45;
+        [SerializeField]
+        private ActorMovementProfile movementProfile;
+        [SerializeField]
+        private float speed = 3;
+        public const int EquipmentLayer = 29;
+        public const int EquipmentMask = 1 << EquipmentLayer;
+        public float BodyRadius => movementProfile.BodyRadius;
+        public float BodyHeight => movementProfile.BodyHeight;
+        public float MaxStep => movementProfile.MaxStep;
+        public float MaxSlope => movementProfile.MaxSlope;
+        public int TerrainLayers => movementProfile.TerrainLayers;
         public Vector3 Facing { get; private set; } = Vector3.forward;
         public bool IsMoving { get; private set; }
-        public LayerMask TerrainMask { set => terrainMask = value; }
-        private Vector3 Up => transform.parent ? transform.parent.up : Vector3.up;
+        public bool MovementReady => isActiveAndEnabled && movementProfile && movementProfile.Validate(out _);
+
+        public void ConfigureMovement(ActorMovementProfile profile)
+        {
+            if (!profile) throw new System.ArgumentNullException(nameof(profile));
+            if (!profile.Validate(out var error)) throw new System.ArgumentException(error);
+            movementProfile = profile;
+        }
+        private float radius => BodyRadius;
+        private float height => BodyHeight;
+        private float maxStep => MaxStep;
+        private float maxSlope => MaxSlope;
+        private int terrainMask => TerrainLayers;
+        private void Start()
+        {
+            if (!movementProfile || !movementProfile.Validate(out _))
+                Debug.LogError("Actor requires a valid movement profile.", this);
+        }
+
+        private readonly ActorSurfaceQueries queries = new();
+        private SimulationZone space;
+        private Vector3 localPosition;
+        private Vector3 localFacing;
+        private bool hasSpaceBinding;
+        public SimulationZone CurrentSpace => space;
+        public Vector3 SpacePosition => localPosition;
+        private Vector3 Up => space ? space.transform.up : Vector3.up;
+        public void BindSpace(SimulationZone destination)
+        {
+            if (!destination)
+                throw new System.ArgumentNullException(nameof(destination));
+            space = destination;
+            hasSpaceBinding = true;
+            CapturePose();
+        }
+
+        private void CapturePose()
+        {
+            if (!space)
+                return;
+            localPosition = space.transform.InverseTransformPoint(transform.position);
+            localFacing = space.transform.InverseTransformDirection(Facing);
+        }
+
+        private void Update()
+        {
+            if (!space)
+                return;
+            transform.position = space.transform.TransformPoint(localPosition);
+            Facing = space.transform.TransformDirection(localFacing);
+        }
+
+        public void Teleport(Vector3 position, Vector3 forward)
+        {
+            transform.position = position;
+            Facing = Vector3.ProjectOnPlane(forward, Up).normalized;
+            IsMoving = false;
+            CapturePose();
+        }
+
+        public bool TryGetArrival(Vector3 requested, out Vector3 grounded)
+        {
+            return TryGetArrival(requested, space, out grounded);
+        }
+
+        public bool TryGetArrival(Vector3 requested, SimulationZone destination, out Vector3 grounded)
+        {
+            grounded = requested;
+            if (!MovementReady) return false;
+            Vector3 up = destination ? destination.transform.up : Vector3.up;
+            if (!Ground(requested, destination, up, out grounded))
+                return false;
+            return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask | EquipmentMask, destination);
+        }
 
         public void Move(Vector3 direction, float deltaTime)
         {
             direction.y = 0;
             IsMoving = false;
-            if (direction.sqrMagnitude < .001f || deltaTime <= 0) return;
+            if (!MovementReady || (hasSpaceBinding && !space) || GameTime.IsPaused || direction.sqrMagnitude < .001f || deltaTime <= 0)
+                return;
             direction.Normalize();
             direction = Vector3.ProjectOnPlane(direction, Up).normalized;
             Facing = direction;
+            CapturePose();
             float remaining = speed * deltaTime;
             // Substeps prevent low frame rates from stepping over gaps.
             while (remaining > 0)
             {
                 float distance = Mathf.Min(remaining, radius * .5f);
-                Vector3 start = transform.position;
-                Vector3 next = start + direction * distance;
-                if (!Ground(next, out Vector3 grounded)) break;
-                next = grounded;
-                Vector3 displacement = next - start;
-                Vector3 bottom = start + Up * (radius + maxStep + .02f);
-                Vector3 top = start + Up * (height - radius);
-                if (Physics.CapsuleCast(bottom, top, radius, displacement.normalized,
-                    displacement.magnitude, terrainMask, QueryTriggerInteraction.Ignore)) break;
-                transform.position = next;
-                IsMoving = true;
+                if (!MoveWithSlide(direction * distance))
+                    break;
                 remaining -= distance;
             }
         }
 
-        private bool Ground(Vector3 point, out Vector3 grounded)
+        private bool MoveWithSlide(Vector3 remaining)
+        {
+            const float skin = .005f;
+            Vector3 origin = transform.position;
+            Vector3 previousNormal = Vector3.zero;
+            // Bounded sweeps handle a wall and a corner without unbounded contact iteration.
+            for (int contact = 0; contact < 3 && remaining.sqrMagnitude > .00000001f; contact++)
+            {
+                Vector3 start = transform.position;
+                float length = remaining.magnitude;
+                bool blocked = Sweep(start, remaining, length + skin, out RaycastHit hit);
+                float travel = blocked ? Mathf.Clamp(hit.distance - skin, 0, length) : length;
+                Vector3 attempted = remaining * (travel / length);
+                if (travel > .00001f)
+                {
+                    if (!Ground(start + attempted, space, Up, out Vector3 grounded))
+                        break;
+                    Vector3 groundedMove = grounded - start;
+                    // Ground following can add height: validate the actual 3D path too.
+                    if (groundedMove.sqrMagnitude > .00000001f && Sweep(start, groundedMove, groundedMove.magnitude, out _))
+                        break;
+                    transform.position = grounded;
+                    CapturePose();
+                }
+
+                if (!blocked)
+                    break;
+                remaining -= attempted;
+                // Use the carrier's up axis; a tilted wall must not push the actor upward.
+                Vector3 normal = Vector3.ProjectOnPlane(hit.normal, Up);
+                if (normal.sqrMagnitude < .0001f)
+                    break;
+                normal.Normalize();
+                float inward = Vector3.Dot(remaining, normal);
+                if (inward >= -.000001f)
+                    break;
+                remaining -= normal * inward; // Preserve tangential speed; do not normalize.
+                if (previousNormal.sqrMagnitude > 0 && Vector3.Dot(remaining, previousNormal) < -.000001f)
+                    break; // A second wall must not redirect movement back through the first.
+                previousNormal = normal;
+            }
+
+            bool moved = (transform.position - origin).sqrMagnitude > .00000001f;
+            IsMoving |= moved;
+            return moved;
+        }
+
+        private bool Sweep(Vector3 feet, Vector3 displacement, float distance, out RaycastHit hit)
+        {
+            Vector3 bottom = feet + Up * (radius + maxStep + .02f);
+            Vector3 top = feet + Up * (height - radius);
+            bool terrainHit = queries.CapsuleCast(bottom, top, radius, displacement.normalized, distance, terrainMask, space, out hit);
+            // Terrain permits steps. Occupied volumes block from the feet upwards.
+            Vector3 equipmentBottom = feet + Up * radius;
+            bool equipmentHit = queries.CapsuleCast(equipmentBottom, top, radius, displacement.normalized, distance, EquipmentMask, space, out var obstacle);
+            if (equipmentHit && (!terrainHit || obstacle.distance < hit.distance))
+            {
+                hit = obstacle;
+                return true;
+            }
+
+            return terrainHit;
+        }
+
+        private bool Ground(Vector3 point, SimulationZone destination, Vector3 up, out Vector3 grounded)
         {
             grounded = point;
-            if (!Support(point, out RaycastHit center)) return false;
+            if (destination && !destination.Contains(point))
+                return false;
+            if (!Support(point, destination, up, out RaycastHit center))
+                return false;
             // The actor's footprint must remain on connected walkable support.
             for (int i = 0; i < 4; i++)
             {
-                Vector3 offset = i == 0 ? Vector3.right : i == 1 ? Vector3.left :
-                    i == 2 ? Vector3.forward : Vector3.back;
-                offset = Vector3.ProjectOnPlane(offset, Up).normalized;
-                if (!Support(point + offset * radius, out _)) return false;
+                Vector3 offset = i == 0 ? Vector3.right : i == 1 ? Vector3.left : i == 2 ? Vector3.forward : Vector3.back;
+                offset = Vector3.ProjectOnPlane(offset, up).normalized;
+                if (!Support(point + offset * radius, destination, up, out _))
+                    return false;
             }
+
             grounded = center.point;
             return true;
         }
 
-        private bool Support(Vector3 point, out RaycastHit hit)
+        private bool Support(Vector3 point, SimulationZone destination, Vector3 up, out RaycastHit hit)
         {
-            point += Up * (maxStep + .02f);
-            return Physics.Raycast(point, -Up, out hit, maxStep * 2 + .04f,
-                terrainMask, QueryTriggerInteraction.Ignore) &&
-                Vector3.Angle(hit.normal, Up) <= maxSlope;
+            point += up * (maxStep + .02f);
+            return queries.Raycast(point, -up, maxStep * 2 + .04f, terrainMask, destination, out hit) && Vector3.Angle(hit.normal, up) <= maxSlope;
         }
     }
 }

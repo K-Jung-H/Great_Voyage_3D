@@ -1,0 +1,40 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GreatVoyage.Grid
+{
+    [CreateAssetMenu(menuName = "Great Voyage/Furniture/Catalog")]
+    public sealed class FurnitureCatalog : ScriptableObject
+    {
+        [SerializeField] private FurnitureDefinition[] definitions = Array.Empty<FurnitureDefinition>();
+        private Dictionary<string, FurnitureDefinition> byId;
+        public int Count => definitions.Length;
+        public FurnitureDefinition this[int index] => definitions[index];
+        public bool TryGet(string typeId, out FurnitureDefinition definition)
+        {
+            definition = null;
+            if (byId == null && !Validate(out _)) return false;
+            return typeId != null && byId.TryGetValue(typeId, out definition);
+        }
+        public bool Validate(out string error)
+        {
+            error = null;
+            var validated = new Dictionary<string, FurnitureDefinition>(StringComparer.Ordinal);
+            if (definitions == null || definitions.Length == 0) error = "Furniture catalog is empty.";
+            else foreach (var definition in definitions)
+            {
+                if (!definition || string.IsNullOrWhiteSpace(definition.TypeId))
+                { error = "Missing furniture definition or type_id."; break; }
+                if (!validated.TryAdd(definition.TypeId, definition))
+                { error = "Duplicate type_id: " + definition.TypeId; break; }
+                if (!definition.Prefab || !definition.Prefab.TryGetComponent<FurnitureFootprint>(out var footprint))
+                { error = "Missing prefab/footprint: " + definition.TypeId; break; }
+                if (!footprint.Validate(out error)) { error = definition.TypeId + ": " + error; break; }
+            }
+            byId = error == null ? validated : null;
+            return error == null;
+        }
+        private void OnValidate() { byId = null; }
+    }
+}

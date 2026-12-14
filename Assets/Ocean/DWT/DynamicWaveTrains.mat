@@ -1,5 +1,74 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!21 &-8254652323450434800
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 9
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Internal Ocean tessellation
+  m_Shader: {fileID: 4800000, guid: 83305933138d12440bc17afea70ed7cc, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Exemplar:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Profile:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SprayExemplar:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WakeImpulse:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BreakingGain: 15
+    - _DebugView: 0
+    - _FoamStrength: 0.85
+    - _FootprintScale: 1.2
+    - _HeightScale: 1
+    - _MaxHeight: 6
+    - _MeshSpacing: 0.5
+    - _OceanTime: 0
+    - _ReflectionStrength: 1
+    - _Roughness: 0.23
+    - _Speed: 1
+    - _SprayStrength: 0.75
+    - _WakeSeaStateResponse: 1
+    - _WakeWaveStrength: 5.4
+    m_Colors:
+    - _OceanOrigin: {r: 0, g: 0, b: 0, a: 0}
+    - _WaterColor: {r: 0.09999997, g: 0.31999996, b: 0.37999994, a: 1}
+    - _Wave0: {r: 18, g: 20, b: 0.38, a: 0}
+    - _Wave1: {r: 9, g: 38, b: 0.3, a: 0}
+    - _Wave2: {r: 4.2, g: 5, b: 0.24, a: 0}
+    - _Wave3: {r: 1.8, g: 55, b: 0.18, a: 0}
+    - _Wave4: {r: 0.65, g: -15, b: 0.12, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!21 &2100000
 Material:
   serializedVersion: 8
@@ -43,24 +112,106 @@ Material:
         m_Texture: {fileID: 2800000, guid: 8b1bf31e862796b499bbca8e36bd1bf4, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _WaveDetailNormal:
+        m_Texture: {fileID: 2800000, guid: 398fdb73f3e0d1e4e92fde78352d8d13, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BreakingGain: 15
     - _DebugView: 0
+    - _FoamCrestWidth: 0.45
+    - _FoamSlopeAmount: 0.3
     - _FoamStrength: 1
     - _FootprintScale: 2
-    - _HeightScale: 0.4
+    - _HeightScale: 2
     - _MeshSpacing: 0.5
     - _OceanTime: 0
+    - _ProfilePeak: 1
     - _ReflectionStrength: 0
     - _Roughness: 0.6
     - _Speed: 0.911
     - _SprayStrength: 1
+    - _WakePeak: 1.0039062
     - _WakeSeaStateResponse: 0.502
+    - _WakeWaveStrength: 5.4
+    - _WaveDetailFade: 15.93
+    - _WaveDetailSize: 8
+    - _WaveDetailSpeed: 1
+    - _WaveDetailStrength: 1
+    - _WaveHeightScale: 0.56
+    m_Colors:
+    - _OceanOrigin: {r: 0, g: 0, b: 0, a: 0}
+    - _WaterColor: {r: 0.3216001, g: 0.59262896, b: 0.6886792, a: 1}
+    - _Wave0: {r: 18, g: 20, b: 0.38, a: 0}
+    - _Wave1: {r: 9, g: 38, b: 0.3, a: 0}
+    - _Wave2: {r: 4.2, g: 5, b: 0.24, a: 0}
+    - _Wave3: {r: 1.8, g: 55, b: 0.18, a: 0}
+    - _Wave4: {r: 0.65, g: -15, b: 0.12, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3758809241924497546
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 9
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Internal Ocean instancing
+  m_Shader: {fileID: 4800000, guid: d87a434381c08084aa1e43aecf0ce4dd, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Exemplar:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Profile:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SprayExemplar:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WakeImpulse:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BreakingGain: 15
+    - _DebugView: 0
+    - _FoamStrength: 0.85
+    - _FootprintScale: 1.2
+    - _HeightScale: 1
+    - _MaxHeight: 6
+    - _MeshSpacing: 0.5
+    - _OceanTime: 0
+    - _ReflectionStrength: 1
+    - _Roughness: 0.23
+    - _Speed: 1
+    - _SprayStrength: 0.75
+    - _WakeSeaStateResponse: 1
     - _WakeWaveStrength: 5.4
     m_Colors:
     - _OceanOrigin: {r: 0, g: 0, b: 0, a: 0}
-    - _WaterColor: {r: 0.3216002, g: 0.59262896, b: 0.6886792, a: 1}
+    - _WaterColor: {r: 0.09999997, g: 0.31999996, b: 0.37999994, a: 1}
     - _Wave0: {r: 18, g: 20, b: 0.38, a: 0}
     - _Wave1: {r: 9, g: 38, b: 0.3, a: 0}
     - _Wave2: {r: 4.2, g: 5, b: 0.24, a: 0}
