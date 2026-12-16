@@ -33,21 +33,28 @@ namespace GreatVoyage.Grid
                     return;
                 }
                 for (int x = 0; x < region.size.x; x++)
-                for (int y = 0; y < region.size.y; y++)
-                for (int z = 0; z < region.size.z; z++)
                 {
-                    var cell = region.minimum + new Vector3Int(x, y, z);
-                    if (result.TryGetValue(cell, out var owner) && owner != region.id)
+                    for (int y = 0; y < region.size.y; y++)
                     {
-                        Debug.LogError("Grid regions overlap: " + cell, this);
-                        bakedCells.Clear();
-                        return;
+                        for (int z = 0; z < region.size.z; z++)
+                        {
+                            var cell = region.minimum + new Vector3Int(x, y, z);
+                            if (result.TryGetValue(cell, out var owner) && owner != region.id)
+                            {
+                                Debug.LogError("Grid regions overlap: " + cell, this);
+                                bakedCells.Clear();
+                                return;
+                            }
+                            result[cell] = region.id;
+                        }
                     }
-                    result[cell] = region.id;
                 }
             }
             bakedCells.Clear();
-            foreach (var pair in result) bakedCells.Add(new ShipCellGrid.Cell(pair.Key, pair.Value));
+            foreach (var pair in result)
+            {
+                bakedCells.Add(new ShipCellGrid.Cell(pair.Key, pair.Value));
+            }
         }
 
 #endif

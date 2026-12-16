@@ -19,10 +19,16 @@ FurnitureSelection.Pick은 현재 공간의 Collider와 등록 가구를 판별�
 
 유효 Cell·소속 공간·다른 가구의 점유가 배치 조건이다. 자기 점유는 이동 시 제외하며 실제 Collider 겹침을 배치 거부 조건으로 사용하지 않는다. 공간 변경·해제·복원·가구 제거 시 관련 선택과 편집 상태를 정리한다.
 
+## 제작 데이터 검사
+
+`Great Voyage/Furniture/Validate Placement Data`는 [SailingShip](../Assets/Gameplay/Ships/SailingShip.prefab)의 실제 선박 정의와 카탈로그를 사용한다. 임시 편집 씬에서 공간과 초기 가구를 등록하고 JSON 왕복, 잘못된 배치 거부, 자기 점유, ID와 로컬 좌표 보존을 확인한 뒤 사본을 해제한다. 두 공간의 초기 가구는 이 메뉴의 검사 데이터 조건이다.
+
+빌드 시 [FurnitureBuildValidation](../Assets/Editor/FurnitureBuildValidation.cs)이 카탈로그, 씬 소유자 ID, 선박별 이동 규격과 격자·경로 참조, 공간 정렬과 초기 가구 점유를 검사한다. 씬에서 지정하는 파도 연결과 소유자 ID는 씬 인스턴스에서 검사한다.
+
 ## 저장 및 복원 API
 
 `CaptureLayout()`은 FurnitureLayout을 반환한다. version=1, owner_id, furniture 목록과 각 instance_id/type_id/zone_id/anchor/turns를 저장한다. anchor는 선박 공통 로컬 정수 Cell, turns는 0~3이다. 파일 저장·슬롯 UI·가구별 내부 상태 저장은 미구현이다.
 
 `ValidateLayout`은 객체 생성 없이 전체 목록을 검사한다. `TryRestoreLayout`은 Play Mode에서 공간·초기 가구 준비 후 사용한다. 전체 검증 및 비활성 후보 객체 준비를 마친 뒤 상태와 객체를 교체하고 기존 객체를 해제한다. 실패 시 기존 배치를 유지하며 모르는 종류나 잘못된 Cell을 임의 삭제/보정하지 않는다. 빈 목록은 전체 제거를 뜻한다.
 
-[기술 설계 3.7절](Design/TechnicalDesign.md)에 따라 확정 변경은 영향 공간과 변경 종류만 전달한다. 재배치 시 이전·이후 공간을 모두 포함한다. 현재 코드가 계산하는 변경 전후 Collider 범위는 정리 대상이며 실제 Collider와 FurnitureLayout은 유지한다. Preview·거부·변경 없는 요청은 실제 지형 변경으로 취급하지 않는다. 편집 시간 및 Nav 갱신은 PlacementSession이 조정한다. 이후 가구 사용 UI와 기능 상태는 instance_id에 연결하여 확장할 수 있으나 현재 구현됐다는 뜻은 아니다.
+[기술 설계 3.7절](Design/TechnicalDesign.md)에 따라 확정 변경은 영향 공간과 변경 종류만 전달한다. 재배치 시 이전·이후 공간을 모두 포함한다. 변경 전후 Collider 범위는 기록하지 않는다. 실제 Collider와 FurnitureLayout은 유지한다. Preview·거부·변경 없는 요청은 실제 지형 변경으로 취급하지 않는다. 편집 시간 및 Nav 갱신은 PlacementSession이 조정한다. 이후 가구 사용 UI와 기능 상태는 instance_id에 연결하여 확장할 수 있으나 현재 구현됐다는 뜻은 아니다.

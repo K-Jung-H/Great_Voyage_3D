@@ -11,10 +11,14 @@ namespace GreatVoyage.Ocean
         [SerializeField] private Collider contactShape;
         [SerializeField] private DwtWaveField waveField;
         public DwtWaveField WaveField => waveField;
-        public void SetWaveField(DwtWaveField field) => waveField=field;
+
+        public void SetWaveField(DwtWaveField field) => waveField = field;
         [SerializeField, Min(0)] private float response = 1;
         internal float Response => response;
-        public enum InteractionMode { Contact, Wake }
+        public enum InteractionMode
+        {
+            Contact, Wake
+        }
 
         [SerializeField] private InteractionMode mode;
         [SerializeField] private Transform wakeAnchor;
@@ -24,9 +28,13 @@ namespace GreatVoyage.Ocean
         internal Vector3 WakeCenter => wakeAnchor ? wakeAnchor.position : transform.position;
         internal float WakeWidth => Mathf.Max(.1f, wakeWidth);
         internal float WakeRearOffset => Mathf.Max(0, wakeRearOffset);
-        internal bool SampleWakeAttitude { get; set; }
+        internal bool SampleWakeAttitude
+        {
+            get; set;
+        }
 
         private void OnEnable() => Active.Add(this);
+
         private void OnDisable() => Active.Remove(this);
 
         internal int Sample(Vector3[] points, Vector3[] normals)
@@ -35,15 +43,16 @@ namespace GreatVoyage.Ocean
             {
                 points[0] = WakeCenter;
                 normals[0] = Vector3.zero;
-                if (!SampleWakeAttitude) return 1;
-                Vector3 forward = Vector3.ProjectOnPlane(transform.forward,Vector3.up).normalized;
-                Vector3 side = Vector3.Cross(Vector3.up,forward);
-                float halfLength = Mathf.Max(.5f,WakeRearOffset*.8f);
-                float halfWidth = WakeWidth*.45f;
-                points[1] = points[0]+forward*halfLength;
-                points[2] = points[0]-forward*halfLength;
-                points[3] = points[0]+side*halfWidth;
-                points[4] = points[0]-side*halfWidth;
+                if (!SampleWakeAttitude)
+                    return 1;
+                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, forward);
+                float halfLength = Mathf.Max(.5f, WakeRearOffset * .8f);
+                float halfWidth = WakeWidth * .45f;
+                points[1] = points[0] + forward * halfLength;
+                points[2] = points[0] - forward * halfLength;
+                points[3] = points[0] + side * halfWidth;
+                points[4] = points[0] - side * halfWidth;
                 return 5;
             }
             if (!contactShape || !contactShape.enabled || !contactShape.gameObject.activeInHierarchy)

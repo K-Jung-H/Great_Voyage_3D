@@ -1,74 +1,128 @@
 using System;
 using System.Collections.Generic;
 using GreatVoyage.Grid;
+using GreatVoyage.Ships;
 using GreatVoyage.Zones;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace GreatVoyage.Editor
 {
     public static class FurnitureStructureValidation
     {
+        private const string ShipPath = "Assets/Gameplay/Ships/SailingShip.prefab";
+
         [MenuItem("Great Voyage/Furniture/Validate Placement Data")]
-        public static void RunMenu() { Debug.Log(Run()); }
+        public static void RunMenu() => Debug.Log(Run());
+
         public static string Run()
         {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("Run outside Play Mode.");
-            var root = new GameObject("Furniture validation") { hideFlags = HideFlags.HideAndDontSave };
-            root.SetActive(false);
+            Require(!EditorApplication.isPlayingOrWillChangePlaymode, "Run outside Play Mode.");
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(ShipPath);
+            Require(source && source.GetComponent<ShipInstance>(), "Missing ship at " + ShipPath);
+            FurnitureBuildValidation.ValidateShip(source.GetComponent<ShipInstance>());
+
+            // Load a disposable preview scene so registration never binds original furniture.
+            var root = PrefabUtility.LoadPrefabContents(ShipPath);
             try
             {
-                var owner = new GameObject("Owner"); owner.transform.SetParent(root.transform);
-                var grid = owner.AddComponent<ShipCellGrid>();
-                var data = new SerializedObject(grid);
-                data.FindProperty("ownerId").stringValue = "validation-owner";
-                data.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>("Assets/Gameplay/Grid/FurnitureCatalog.asset");
-                data.ApplyModifiedPropertiesWithoutUndo();
+                root.SetActive(false);
+                var ship = root.GetComponent<ShipInstance>();
+                var grid = ship.Carrier.GetComponent<ShipCellGrid>();
+                using (var data = new SerializedObject(grid))
+                {
+                    // The scene assigns the owner ID on each vessel instance.
+                    data.FindProperty("ownerId").stringValue = "validation-owner";
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                }
+
                 var zones = new List<SimulationZone>();
-                foreach (string name in new[] { "DeckPlatform", "InteriorPlatform" })
+                foreach (var space in ship.Definition.Spaces)
                 {
-                    string[] matches = AssetDatabase.FindAssets(name + " t:Prefab");
-                    if (matches.Length != 1) throw new InvalidOperationException("Expected one platform prefab: " + name);
-                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(matches[0]));
-                    zones.Add(UnityEngine.Object.Instantiate(prefab, root.transform).GetComponent<SimulationZone>());
+                    zones.Add(Object.Instantiate(space.prefab, root.transform).Zone);
                 }
+
                 grid.LoadPlatforms(zones);
-                grid.RegisterInitialFurniture(zones);
-                var layout = grid.CaptureLayout();
-                void Require(bool condition, string label) { if (!condition) throw new InvalidOperationException(label); }
-                Require(layout.furniture.Count >= 2, "Expected initial furniture in both Zones.");
-                Require(grid.ValidateLayout(layout, out var error), "Valid layout: " + error);
-                string json = JsonUtility.ToJson(layout);
-                FurnitureLayout Copy() => JsonUtility.FromJson<FurnitureLayout>(json);
-                Require(grid.ValidateLayout(Copy(), out error), "JSON round trip: " + error);
-                var invalid = Copy(); invalid.furniture[0].type_id = "unknown-type";
-                Require(!grid.ValidateLayout(invalid, out _), "Unknown type accepted.");
-                invalid = Copy(); invalid.furniture[1].instance_id = invalid.furniture[0].instance_id;
-                Require(!grid.ValidateLayout(invalid, out _), "Duplicate ID accepted.");
-                invalid = Copy(); invalid.furniture[0].anchor = new Vector3Int(99999, 99999, 99999);
-                Require(!grid.ValidateLayout(invalid, out _), "Invalid Cell accepted.");
-                invalid = Copy(); invalid.furniture[0].zone_id = "unknown-zone";
-                Require(!grid.ValidateLayout(invalid, out _), "Unknown Zone accepted.");
-                invalid = Copy(); invalid.owner_id = "wrong-owner";
-                Require(!grid.ValidateLayout(invalid, out _), "Wrong owner accepted.");
-                invalid = Copy(); invalid.version++;
-                Require(!grid.ValidateLayout(invalid, out _), "Unknown version accepted.");
-                invalid = Copy(); var duplicate = JsonUtility.FromJson<FurnitureRecord>(JsonUtility.ToJson(invalid.furniture[0]));
-                duplicate.instance_id = "another-instance"; invalid.furniture.Add(duplicate);
-                Require(!grid.ValidateLayout(invalid, out _), "Cell overlap accepted.");
-                Require(JsonUtility.ToJson(grid.CaptureLayout()) == json, "Validation mutated existing furniture.");
-                foreach (var item in grid.Furniture)
+                try
                 {
-                    string id = item.InstanceId;
-                    Require(grid.TryMove(item.InstanceId, item.Anchor, item.Turns, item.Zone, out _), "Self occupancy rejected.");
-                    Require(item.InstanceId == id, "Placement changed instance_id.");
-                    break;
+                    grid.RegisterInitialFurniture(zones);
+                    ValidateLayout(grid);
                 }
-                grid.transform.SetPositionAndRotation(new Vector3(40, 15, -60), Quaternion.Euler(15, 30, -12));
-                Require(JsonUtility.ToJson(grid.CaptureLayout()) == json, "World Transform changed saved local cells.");
-                return "PASS: catalog, initial registration, JSON round trip, invalid type/ID/Cell/Zone/owner/version/overlap rejection, unchanged state, stable instance_id and local coordinates.";
+                finally
+                {
+                    grid.ReleaseSpaces();
+                }
+
+                return $"PASS: {zones.Count} spaces, initial furniture, JSON, rejection cases, occupancy, IDs and local coordinates.";
             }
-            finally { UnityEngine.Object.DestroyImmediate(root); }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void ValidateLayout(ShipCellGrid grid)
+        {
+            var layout = grid.CaptureLayout();
+            var occupiedZones = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var record in layout.furniture)
+            {
+                occupiedZones.Add(record.zone_id);
+            }
+
+            Require(occupiedZones.Count >= 2, "Expected initial furniture in two ship spaces.");
+            Require(grid.ValidateLayout(layout, out var error), "Initial layout: " + error);
+            string json = JsonUtility.ToJson(layout);
+            var roundTrip = JsonUtility.FromJson<FurnitureLayout>(json);
+            Require(grid.ValidateLayout(roundTrip, out error), "JSON round trip: " + error);
+            Require(JsonUtility.ToJson(roundTrip) == json, "JSON changed placement data.");
+            ValidateRejections(grid, json);
+            Require(JsonUtility.ToJson(grid.CaptureLayout()) == json, "Validation mutated existing furniture.");
+
+            foreach (var item in grid.Furniture)
+            {
+                string id = item.InstanceId;
+                Require(grid.TryMove(id, item.Anchor, item.Turns, item.Zone, out var failure), failure.Message);
+                Require(item.InstanceId == id, "Placement changed instance_id: " + id);
+            }
+
+            grid.transform.SetPositionAndRotation(new Vector3(40, 15, -60), Quaternion.Euler(15, 30, -12));
+            Require(JsonUtility.ToJson(grid.CaptureLayout()) == json, "World pose changed saved local cells.");
+        }
+
+        private static void ValidateRejections(ShipCellGrid grid, string json)
+        {
+            void Reject(string reason, Action<FurnitureLayout> mutate)
+            {
+                var invalid = JsonUtility.FromJson<FurnitureLayout>(json);
+                mutate(invalid);
+                Require(!grid.ValidateLayout(invalid, out var error) && !string.IsNullOrEmpty(error),
+                    "Expected rejection: " + reason);
+            }
+
+            Reject("unknown type", data => data.furniture[0].type_id = "unknown-type");
+            Reject("empty ID", data => data.furniture[0].instance_id = "");
+            Reject("duplicate ID", data => data.furniture[1].instance_id = data.furniture[0].instance_id);
+            Reject("invalid cell", data => data.furniture[0].anchor = Vector3Int.one * 99999);
+            Reject("invalid rotation", data => data.furniture[0].turns = 4);
+            Reject("unknown zone", data => data.furniture[0].zone_id = "unknown-zone");
+            Reject("wrong owner", data => data.owner_id += "-other");
+            Reject("unknown version", data => data.version++);
+            Reject("overlapping cells", data =>
+            {
+                var copy = JsonUtility.FromJson<FurnitureRecord>(JsonUtility.ToJson(data.furniture[0]));
+                copy.instance_id += "-copy";
+                data.furniture.Add(copy);
+            });
+        }
+
+        private static void Require(bool condition, string message)
+        {
+            if (!condition)
+            {
+                throw new InvalidOperationException(message);
+            }
         }
     }
 }

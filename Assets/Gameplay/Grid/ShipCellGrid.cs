@@ -13,8 +13,13 @@ namespace GreatVoyage.Grid
         {
             public Vector3Int index;
             public string region;
-            public Cell(Vector3Int index, string region) { this.index = index; this.region = region; }
+            public Cell(Vector3Int index, string region)
+            {
+                this.index = index;
+                this.region = region;
+            }
         }
+
         [SerializeField] private Vector3 localOrigin;
         [SerializeField] private string ownerId;
         [SerializeField] private FurnitureCatalog catalog;
@@ -31,51 +36,77 @@ namespace GreatVoyage.Grid
         public string OwnerId => ownerId;
         public FurnitureCatalog Catalog => catalog;
         public bool FurnitureReady { get; private set; }
+
         public IEnumerable<FurniturePlacement> Furniture => objects.Items;
         public event Action FurnitureReset;
         public event Action<FurniturePlacement> FurnitureRemoved;
-        public event Action<FurnitureChange> GeometryChanged;
-        public long Revision { get; private set; }
+        public event Action<FurnitureChangeKind, string> GeometryChanged;
 
         private void Publish(Action handlers)
         {
-            if (handlers == null) return;
+            if (handlers == null)
+                return;
             foreach (Action handler in handlers.GetInvocationList())
-                try { handler(); } catch (Exception exception) { Debug.LogException(exception, this); }
-        }
-        private void NotifyGeometryChanged(FurnitureChangeKind kind, FurnitureState.Entry before = null,
-            FurnitureState.Entry after = null, Bounds? beforeBounds = null, Bounds? afterBounds = null,
-            IEnumerable<string> allZones = null)
-        {
-            var zones = new List<FurnitureZoneChange>();
-            if (allZones != null)
-                foreach (var id in allZones) zones.Add(new FurnitureZoneChange(id, null, null, true));
-            else
             {
-                if (before != null)
-                    zones.Add(new FurnitureZoneChange(before.ZoneId, beforeBounds,
-                        after != null && after.ZoneId == before.ZoneId ? afterBounds : null,
-                        !beforeBounds.HasValue || (after != null && after.ZoneId == before.ZoneId && !afterBounds.HasValue)));
-                if (after != null && (before == null || before.ZoneId != after.ZoneId))
-                    zones.Add(new FurnitureZoneChange(after.ZoneId, null, afterBounds, !afterBounds.HasValue));
+                try
+                {
+                    handler();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                }
             }
-            var change = new FurnitureChange(kind, ++Revision, before, after, zones);
-            if (GeometryChanged == null) return;
-            foreach (Action<FurnitureChange> handler in GeometryChanged.GetInvocationList())
-                try { handler(change); } catch (Exception exception) { Debug.LogException(exception, this); }
         }
+
+        private void NotifyGeometryChanged(FurnitureChangeKind kind, string zoneId)
+        {
+            if (TryGetZone(zoneId, out var zone) && zone)
+            {
+                zone.NotifyChanged(SpaceChange.NavigationGeometry | SpaceChange.Visual);
+            }
+
+            if (GeometryChanged == null)
+                return;
+
+            foreach (Action<FurnitureChangeKind, string> handler in GeometryChanged.GetInvocationList())
+            {
+                try
+                {
+                    handler(kind, zoneId);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                }
+            }
+        }
+
         private void NotifyRemoved(FurniturePlacement item)
         {
-            if (FurnitureRemoved == null) return;
+            if (FurnitureRemoved == null)
+                return;
             foreach (Action<FurniturePlacement> handler in FurnitureRemoved.GetInvocationList())
-                try { handler(item); } catch (Exception exception) { Debug.LogException(exception, this); }
+            {
+                try
+                {
+                    handler(item);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                }
+            }
         }
+
         public bool TryGetZone(string id, out SimulationZone zone)
         {
             zone = null;
             return id != null && loadedZones.TryGetValue(id, out zone);
         }
+
         public bool TryGetFurniture(string id, out FurniturePlacement item) => objects.TryGet(id, out item);
+
         private bool IsLoadedZone(SimulationZone zone) =>
             zone && loadedZones.TryGetValue(zone.Id, out var loaded) && loaded == zone;
         public bool CanOccupy(Vector3Int cell, FurniturePlacement self = null) =>
@@ -90,33 +121,44 @@ namespace GreatVoyage.Grid
             failure = new PlacementFailure(code, message);
             return false;
         }
+
         private bool ReadyForChange(out PlacementFailure failure)
         {
             failure = default;
-            if (changing) return Fail(PlacementFailureCode.Busy, "Furniture change in progress.", out failure);
-            if (!FurnitureReady) return Fail(PlacementFailureCode.NotReady, "Furniture is not initialized.", out failure);
+            if (changing)
+                return Fail(PlacementFailureCode.Busy, "Furniture change in progress.", out failure);
+            if (!FurnitureReady)
+                return Fail(PlacementFailureCode.NotReady, "Furniture is not initialized.", out failure);
             return true;
         }
+
         public bool CheckPlacement(FurnitureDefinition definition, Vector3Int anchor, int turns,
             SimulationZone zone, string movingId, out PlacementFailure failure)
         {
-            if (!ReadyForChange(out failure)) return false;
+            if (!ReadyForChange(out failure))
+                return false;
             if (movingId != null && !state.TryGet(movingId, out _))
                 return Fail(PlacementFailureCode.UnknownInstance, "Unknown furniture instance.", out failure);
-            if (!ValidatePlacementCells(definition, anchor, turns, zone, placementBuffer, out failure)) return false;
+            if (!ValidatePlacementCells(definition, anchor, turns, zone, placementBuffer, out failure))
+                return false;
             foreach (var cell in placementBuffer)
+            {
                 if (!state.CanOccupy(cell, movingId))
                 {
                     failure = new PlacementFailure(PlacementFailureCode.Occupied, "Cell occupied: " + cell, cell);
                     return false;
                 }
+            }
+
             return true;
         }
+
         public bool TryCreate(FurnitureDefinition definition, Vector3Int anchor, int turns,
             SimulationZone zone, out FurniturePlacement item, out PlacementFailure failure)
         {
             item = null;
-            if (!CheckPlacement(definition, anchor, turns, zone, null, out failure)) return false;
+            if (!CheckPlacement(definition, anchor, turns, zone, null, out failure))
+                return false;
             GameObject staging = null;
             try
             {
@@ -126,11 +168,18 @@ namespace GreatVoyage.Grid
             }
             catch (Exception exception)
             {
-                if (staging) FurnitureObjects.DestroyOwned(staging);
+                if (staging)
+                {
+                    FurnitureObjects.DestroyOwned(staging);
+                }
+
                 item = null;
                 return Fail(PlacementFailureCode.ObjectPreparationFailed, exception.Message, out failure);
             }
-            finally { changing = false; }
+            finally
+            {
+                changing = false;
+            }
             string id = Guid.NewGuid().ToString("N");
             if (!CommitPlacement(item, id, definition, anchor, turns, zone, true, out failure))
             {
@@ -142,18 +191,22 @@ namespace GreatVoyage.Grid
             FurnitureObjects.DestroyOwned(staging);
             return true;
         }
+
         public bool TryMove(string instanceId, Vector3Int anchor, int turns,
             SimulationZone zone, out PlacementFailure failure)
         {
-            if (!ReadyForChange(out failure)) return false;
+            if (!ReadyForChange(out failure))
+                return false;
             if (!objects.TryGet(instanceId, out var item) || !item)
                 return Fail(PlacementFailureCode.UnknownInstance, "Unknown furniture instance.", out failure);
             return CommitPlacement(item, instanceId, item.Definition, anchor, turns, zone, false, out failure);
         }
+
         private bool CommitPlacement(FurniturePlacement item, string id, FurnitureDefinition definition,
             Vector3Int anchor, int turns, SimulationZone zone, bool activate, out PlacementFailure failure)
         {
-            if (!ReadyForChange(out failure)) return false;
+            if (!ReadyForChange(out failure))
+                return false;
             if (!definition)
                 return Fail(PlacementFailureCode.InvalidDefinition, "Furniture definition is missing.", out failure);
             if (item.Owner && item.Owner != this)
@@ -163,14 +216,14 @@ namespace GreatVoyage.Grid
             state.TryGet(id, out var previous);
             if (previous != null && previous.TypeId != definition.TypeId)
                 return Fail(PlacementFailureCode.InvalidDefinition, "Moving furniture cannot change type.", out failure);
-            if (!CheckPlacement(definition, anchor, turns, zone, previous?.InstanceId, out failure)) return false;
+            if (!CheckPlacement(definition, anchor, turns, zone, previous?.InstanceId, out failure))
+                return false;
             if (previous != null && previous.Anchor == anchor && previous.Turns == turns && previous.ZoneId == zone.Id)
                 return true;
             var next = new FurnitureState.Entry(id, definition.TypeId, zone.Id, anchor, turns, placementBuffer);
             var pose = new FurnitureObjects.Pose(item);
             var oldDefinition = item.Definition;
             var oldZone = item.Zone;
-            var beforeBounds = previous != null ? objects.CaptureBounds(id, transform) : null;
             changing = true;
             try
             {
@@ -180,7 +233,6 @@ namespace GreatVoyage.Grid
                     state.Commit(next);
                     if (activate)
                     {
-
                         item.gameObject.SetActive(true);
                     }
                     Physics.SyncTransforms();
@@ -198,16 +250,26 @@ namespace GreatVoyage.Grid
                     Physics.SyncTransforms();
                     return Fail(PlacementFailureCode.ObjectPreparationFailed, exception.Message, out failure);
                 }
-                NotifyGeometryChanged(previous == null ? FurnitureChangeKind.Create : FurnitureChangeKind.Move,
-                    previous, next, beforeBounds, objects.CaptureBounds(id, transform));
+                var kind = previous == null ? FurnitureChangeKind.Create : FurnitureChangeKind.Move;
+                if (previous != null && previous.ZoneId != next.ZoneId)
+                {
+                    NotifyGeometryChanged(kind, previous.ZoneId);
+                }
+
+                NotifyGeometryChanged(kind, next.ZoneId);
                 failure = default;
                 return true;
             }
-            finally { changing = false; }
+            finally
+            {
+                changing = false;
+            }
         }
+
         public bool TryRemove(string instanceId, out PlacementFailure failure)
         {
-            if (!ReadyForChange(out failure)) return false;
+            if (!ReadyForChange(out failure))
+                return false;
             if (!objects.TryGet(instanceId, out var item) || !item)
                 return Fail(PlacementFailureCode.UnknownInstance, "Unknown furniture instance.", out failure);
             var go = item.gameObject;
@@ -215,15 +277,17 @@ namespace GreatVoyage.Grid
             FurnitureObjects.DestroyOwned(go);
             return true;
         }
+
         internal void NotifyFurnitureDestroyed(string id, FurniturePlacement item)
         {
-            if (changing || !objects.TryGet(id, out var registered) || !ReferenceEquals(registered, item)) return;
+            if (changing || !objects.TryGet(id, out var registered) || !ReferenceEquals(registered, item))
+                return;
             RemoveRegistered(id, item);
         }
+
         private void RemoveRegistered(string id, FurniturePlacement item)
         {
             state.TryGet(id, out var previous);
-            var beforeBounds = objects.CaptureBounds(id, transform, item && item.gameObject.activeInHierarchy);
             changing = true;
             try
             {
@@ -234,19 +298,27 @@ namespace GreatVoyage.Grid
                     item.gameObject.SetActive(false);
                     Physics.SyncTransforms();
                 }
+                NotifyGeometryChanged(FurnitureChangeKind.Remove, previous.ZoneId);
                 NotifyRemoved(item);
-                NotifyGeometryChanged(FurnitureChangeKind.Remove, previous, beforeBounds: beforeBounds);
             }
-            finally { changing = false; }
+            finally
+            {
+                changing = false;
+            }
         }
+
         public void ReleaseSpaces()
         {
-            if (changing) throw new InvalidOperationException("Cannot release spaces during a furniture change.");
-            if (!FurnitureReady && loadedZones.Count == 0) return;
+            if (changing)
+            {
+                throw new InvalidOperationException("Cannot release spaces during a furniture change.");
+            }
+
+            if (!FurnitureReady && loadedZones.Count == 0)
+                return;
             changing = true;
             try
             {
-                var releasedZones = new List<string>(loadedZones.Keys);
                 FurnitureReady = false;
                 objects.Release();
                 state = new FurnitureState();
@@ -254,10 +326,13 @@ namespace GreatVoyage.Grid
                 cells.Clear();
                 topology = null;
                 Publish(FurnitureReset);
-                NotifyGeometryChanged(FurnitureChangeKind.Release, allZones: releasedZones);
             }
-            finally { changing = false; }
+            finally
+            {
+                changing = false;
+            }
         }
+
         private bool ValidatePlacement(FurnitureDefinition definition, Vector3Int anchor, int turns,
             SimulationZone zone, List<Vector3Int> target, out string error)
         {
@@ -272,17 +347,35 @@ namespace GreatVoyage.Grid
             target.Clear();
             failure = default;
             if (!definition || !catalog || !catalog.TryGet(definition.TypeId, out var known) || known != definition)
-            { failure = new PlacementFailure(PlacementFailureCode.InvalidDefinition, "Definition is not in the furniture catalog."); return false; }
+            {
+                failure = new PlacementFailure(PlacementFailureCode.InvalidDefinition, "Definition is not in the furniture catalog.");
+                return false;
+            }
             if (turns < 0 || turns > 3)
-            { failure = new PlacementFailure(PlacementFailureCode.InvalidRotation, "Rotation must be between 0 and 3."); return false; }
+            {
+                failure = new PlacementFailure(PlacementFailureCode.InvalidRotation, "Rotation must be between 0 and 3.");
+                return false;
+            }
             if (!IsLoadedZone(zone))
-            { failure = new PlacementFailure(PlacementFailureCode.UnknownZone, "Zone does not belong to this Grid."); return false; }
+            {
+                failure = new PlacementFailure(PlacementFailureCode.UnknownZone, "Zone does not belong to this Grid.");
+                return false;
+            }
             definition.GetOccupiedCells(anchor, turns, target);
             if (target.Count == 0)
-            { failure = new PlacementFailure(PlacementFailureCode.InvalidDefinition, "Empty furniture footprint."); return false; }
+            {
+                failure = new PlacementFailure(PlacementFailureCode.InvalidDefinition, "Empty furniture footprint.");
+                return false;
+            }
             foreach (var cell in target)
+            {
                 if (!Topology.ContainsInZone(cell, zone.Id))
-                { failure = new PlacementFailure(PlacementFailureCode.OutsideGrid, "Cell outside the specified Zone's placement area: " + cell, cell); return false; }
+                {
+                    failure = new PlacementFailure(PlacementFailureCode.OutsideGrid, "Cell outside the specified Zone's placement area: " + cell, cell);
+                    return false;
+                }
+            }
+
             return true;
         }
 
@@ -296,14 +389,24 @@ namespace GreatVoyage.Grid
 
         public FurnitureLayout CaptureLayout()
         {
-            if (!FurnitureReady) throw new InvalidOperationException("Furniture is not initialized.");
+            if (!FurnitureReady)
+            {
+                throw new InvalidOperationException("Furniture is not initialized.");
+            }
+
             var layout = new FurnitureLayout { owner_id = ownerId };
             foreach (var entry in state.Entries)
+            {
                 layout.furniture.Add(new FurnitureRecord
                 {
-                    instance_id = entry.InstanceId, type_id = entry.TypeId, zone_id = entry.ZoneId,
-                    anchor = entry.Anchor, turns = entry.Turns
+                    instance_id = entry.InstanceId,
+                    type_id = entry.TypeId,
+                    zone_id = entry.ZoneId,
+                    anchor = entry.Anchor,
+                    turns = entry.Turns
                 });
+            }
+
             layout.furniture.Sort((a, b) => string.CompareOrdinal(a.instance_id, b.instance_id));
             return layout;
         }
@@ -316,23 +419,47 @@ namespace GreatVoyage.Grid
             error = null;
             if (layout == null || layout.version != 1 || layout.furniture == null ||
                 string.IsNullOrWhiteSpace(ownerId) || layout.owner_id != ownerId || loadedZones.Count == 0)
-            { error = "Unsupported layout, owner mismatch, or Zones not loaded."; return false; }
-            if (!catalog) { error = "Furniture catalog missing."; return false; }
-            if (!catalog.Validate(out error)) return false;
+            {
+                error = "Unsupported layout, owner mismatch, or Zones not loaded.";
+                return false;
+            }
+            if (!catalog)
+            {
+                error = "Furniture catalog missing.";
+                return false;
+            }
+            if (!catalog.Validate(out error))
+                return false;
             var target = new List<Vector3Int>();
             foreach (var record in layout.furniture)
             {
                 if (record == null || string.IsNullOrWhiteSpace(record.instance_id) ||
                     candidate.TryGet(record.instance_id, out _))
-                { error = "Missing or duplicate instance_id."; return false; }
+                {
+                    error = "Missing or duplicate instance_id.";
+                    return false;
+                }
                 if (!catalog.TryGet(record.type_id, out var definition))
-                { error = "Unknown type_id: " + record.type_id; return false; }
+                {
+                    error = "Unknown type_id: " + record.type_id;
+                    return false;
+                }
                 if (!TryGetZone(record.zone_id, out var zone))
-                { error = "Unknown zone_id: " + record.zone_id; return false; }
-                if (!ValidatePlacement(definition, record.anchor, record.turns, zone, target, out error)) return false;
+                {
+                    error = "Unknown zone_id: " + record.zone_id;
+                    return false;
+                }
+                if (!ValidatePlacement(definition, record.anchor, record.turns, zone, target, out error))
+                    return false;
                 foreach (var cell in target)
+                {
                     if (!candidate.CanOccupy(cell, null))
-                    { error = "Overlapping restored cells: " + cell; return false; }
+                    {
+                        error = "Overlapping restored cells: " + cell;
+                        return false;
+                    }
+                }
+
                 var entry = new FurnitureState.Entry(record.instance_id, record.type_id,
                     record.zone_id, record.anchor, record.turns, target);
                 candidate.Commit(entry);
@@ -340,48 +467,80 @@ namespace GreatVoyage.Grid
             }
             return true;
         }
+
         public bool ValidateLayout(FurnitureLayout layout, out string error) =>
             BuildRestorePlan(layout, out _, out _, out error);
 
         public void RegisterInitialFurniture(IEnumerable<SimulationZone> zones)
         {
             if (changing || FurnitureReady)
+            {
                 throw new InvalidOperationException("Furniture is already initialized or changing.");
+            }
+
             var layout = new FurnitureLayout { owner_id = ownerId };
             var initial = new List<FurniturePlacement>();
             foreach (var zone in zones)
             {
-                if (!IsLoadedZone(zone)) throw new InvalidOperationException("Initial furniture Zone is not loaded.");
+                if (!IsLoadedZone(zone))
+                {
+                    throw new InvalidOperationException("Initial furniture Zone is not loaded.");
+                }
+
                 foreach (var item in zone.GetComponentsInChildren<FurniturePlacement>(true))
                 {
                     if (item.Owner && item.Owner != this)
+                    {
                         throw new InvalidOperationException("Initial furniture belongs to another Grid.");
+                    }
+
                     string id = string.IsNullOrWhiteSpace(item.InstanceId) ? Guid.NewGuid().ToString("N") : item.InstanceId;
                     initial.Add(item);
                     layout.furniture.Add(new FurnitureRecord
                     {
-                        instance_id = id, type_id = item.TypeId, zone_id = zone.Id,
-                        anchor = item.Anchor, turns = item.Turns
+                        instance_id = id,
+                        type_id = item.TypeId,
+                        zone_id = zone.Id,
+                        anchor = item.Anchor,
+                        turns = item.Turns
                     });
                 }
             }
             if (!BuildRestorePlan(layout, out var plan, out var candidate, out var error))
+            {
                 throw new InvalidOperationException(error);
+            }
+
             for (int i = 0; i < plan.Count; i++)
             {
                 if (initial[i].Definition != plan[i].Definition)
+                {
                     throw new InvalidOperationException("Initial furniture definition is not the catalog entry.");
+                }
+
                 plan[i].Item = initial[i];
             }
-            if (!CommitReplacement(plan, candidate, false, out error)) throw new InvalidOperationException(error);
+            if (!CommitReplacement(plan, candidate, false, out error))
+            {
+                throw new InvalidOperationException(error);
+            }
         }
 
         public bool TryRestoreLayout(FurnitureLayout layout, out string error)
         {
             error = null;
-            if (!Application.isPlaying) { error = "Restore is a runtime operation."; return false; }
-            if (!ReadyForChange(out var failure)) { error = failure.Message; return false; }
-            if (!BuildRestorePlan(layout, out var plan, out var candidate, out error)) return false;
+            if (!Application.isPlaying)
+            {
+                error = "Restore is a runtime operation.";
+                return false;
+            }
+            if (!ReadyForChange(out var failure))
+            {
+                error = failure.Message;
+                return false;
+            }
+            if (!BuildRestorePlan(layout, out var plan, out var candidate, out error))
+                return false;
             GameObject staging = null;
             changing = true;
             try
@@ -390,20 +549,34 @@ namespace GreatVoyage.Grid
                 foreach (var prepared in plan)
                 {
                     prepared.Item = FurnitureObjects.PrepareCreate(prepared.Definition, staging.transform);
-
                 }
             }
             catch (Exception exception)
             {
-                if (staging) FurnitureObjects.DestroyOwned(staging);
+                if (staging)
+                {
+                    FurnitureObjects.DestroyOwned(staging);
+                }
+
                 error = "Furniture preparation failed; existing layout retained: " + exception.Message;
                 return false;
             }
-            finally { changing = false; }
+            finally
+            {
+                changing = false;
+            }
             bool success = CommitReplacement(plan, candidate, true, out error);
             if (!success)
+            {
                 foreach (var prepared in plan)
-                    if (prepared.Item) FurnitureObjects.DestroyOwned(prepared.Item.gameObject);
+                {
+                    if (prepared.Item)
+                    {
+                        FurnitureObjects.DestroyOwned(prepared.Item.gameObject);
+                    }
+                }
+            }
+
             FurnitureObjects.DestroyOwned(staging);
             return success;
         }
@@ -417,24 +590,49 @@ namespace GreatVoyage.Grid
             bool wasReady = FurnitureReady;
             var replacement = new FurnitureObjects();
             var poses = new List<(FurniturePlacement item, FurnitureObjects.Pose pose)>();
-            foreach (var prepared in plan) poses.Add((prepared.Item, new FurnitureObjects.Pose(prepared.Item)));
+            foreach (var prepared in plan)
+            {
+                poses.Add((prepared.Item, new FurnitureObjects.Pose(prepared.Item)));
+            }
+
             var previous = new List<(FurniturePlacement item, FurnitureObjects.Pose pose)>();
             foreach (var item in previousObjects.Items)
-                if (item) previous.Add((item, new FurnitureObjects.Pose(item)));
+            {
+                if (item)
+                {
+                    previous.Add((item, new FurnitureObjects.Pose(item)));
+                }
+            }
+
             changing = true;
             try
             {
                 try
                 {
                     foreach (var prepared in plan)
+                    {
                         replacement.Bind(this, prepared.Item, prepared.Entry, prepared.Definition, prepared.Zone);
+                    }
+
                     if (replaceExisting)
-                        foreach (var old in previous) old.item.gameObject.SetActive(false);
+                    {
+                        foreach (var old in previous)
+                        {
+                            old.item.gameObject.SetActive(false);
+                        }
+                    }
+
                     state = candidate;
                     objects = replacement;
                     FurnitureReady = true;
                     if (replaceExisting)
-                        foreach (var prepared in plan) prepared.Item.gameObject.SetActive(true);
+                    {
+                        foreach (var prepared in plan)
+                        {
+                            prepared.Item.gameObject.SetActive(true);
+                        }
+                    }
+
                     Physics.SyncTransforms();
                 }
                 catch (Exception exception)
@@ -443,68 +641,122 @@ namespace GreatVoyage.Grid
                     objects = previousObjects;
                     FurnitureReady = wasReady;
                     replacement.Release();
-                    foreach (var saved in poses) if (saved.item) saved.pose.Restore(saved.item);
-                    foreach (var old in previous) if (old.item) old.pose.Restore(old.item);
+                    foreach (var saved in poses)
+                    {
+                        if (saved.item)
+                        {
+                            saved.pose.Restore(saved.item);
+                        }
+                    }
+
+                    foreach (var old in previous)
+                    {
+                        if (old.item)
+                        {
+                            old.pose.Restore(old.item);
+                        }
+                    }
+
                     Physics.SyncTransforms();
                     error = "Furniture replacement failed; existing layout retained: " + exception.Message;
                     return false;
                 }
                 previousObjects.Release();
-                Publish(FurnitureReset);
-                foreach (var entry in state.Entries) objects.CaptureBounds(entry.InstanceId, transform);
-                NotifyGeometryChanged(replaceExisting ? FurnitureChangeKind.ReplaceAll : FurnitureChangeKind.Initialize,
-                    allZones: loadedZones.Keys);
                 if (replaceExisting)
-                    foreach (var old in previous) if (old.item) FurnitureObjects.DestroyOwned(old.item.gameObject);
+                {
+                    foreach (var zoneId in previousState.FindChangedZones(candidate))
+                    {
+                        NotifyGeometryChanged(FurnitureChangeKind.ReplaceAll, zoneId);
+                    }
+
+                    foreach (var old in previous)
+                    {
+                        if (old.item)
+                        {
+                            FurnitureObjects.DestroyOwned(old.item.gameObject);
+                        }
+                    }
+                }
+
+                Publish(FurnitureReset);
                 return true;
             }
-            finally { changing = false; }
+            finally
+            {
+                changing = false;
+            }
         }
+
         public Vector3 LocalOrigin => localOrigin;
         public float CellSize => cellSize;
         public IReadOnlyList<Cell> Cells => Topology.Cells;
+
         private void OnValidate()
         {
             cellSize = Mathf.Max(.01f, cellSize);
-            if (!Application.isPlaying) topology = null;
+            if (!Application.isPlaying)
+            {
+                topology = null;
+            }
         }
-        public bool TryGetRegion(Vector3Int index, out string region) => Topology.TryGetRegion(index, out region);
-        public Vector3 CellLocalCenter(Vector3Int index) => localOrigin+((Vector3)index+Vector3.one*.5f)*cellSize;
-        public Vector3 CellWorldCenter(Vector3Int index) => transform.TransformPoint(CellLocalCenter(index));
-        public Vector3Int WorldToCell(Vector3 world) => Vector3Int.FloorToInt((transform.InverseTransformPoint(world)-localOrigin)/cellSize);
 
-        public void LoadPlatforms(System.Collections.Generic.IEnumerable<GreatVoyage.Zones.SimulationZone> platforms)
+        public bool TryGetRegion(Vector3Int index, out string region) => Topology.TryGetRegion(index, out region);
+
+        public Vector3 CellLocalCenter(Vector3Int index) => localOrigin + ((Vector3)index + Vector3.one * .5f) * cellSize;
+
+        public Vector3 CellWorldCenter(Vector3Int index) => transform.TransformPoint(CellLocalCenter(index));
+
+        public Vector3Int WorldToCell(Vector3 world) => Vector3Int.FloorToInt((transform.InverseTransformPoint(world) - localOrigin) / cellSize);
+
+        public void LoadPlatforms(IEnumerable<SimulationZone> platforms)
         {
             if (FurnitureReady || changing)
+            {
                 throw new InvalidOperationException("Release spaces before reloading Grid topology.");
-            var candidateZones = new Dictionary<string, GreatVoyage.Zones.SimulationZone>(StringComparer.Ordinal);
+            }
+
+            var candidateZones = new Dictionary<string, SimulationZone>(StringComparer.Ordinal);
             var combined = new Dictionary<Vector3Int, string>();
             var owners = new Dictionary<Vector3Int, string>();
             foreach (var platform in platforms)
             {
                 if (!platform || string.IsNullOrWhiteSpace(platform.Id) || !candidateZones.TryAdd(platform.Id, platform))
+                {
                     throw new InvalidOperationException("Missing or duplicate zone_id.");
+                }
+
                 var definitions = platform.GetComponentsInChildren<PlatformGridDefinition>(true);
                 Vector3 offset = (platform.LocalOrigin - localOrigin) / cellSize;
                 var integerOffset = Vector3Int.RoundToInt(offset);
                 if ((offset - (Vector3)integerOffset).sqrMagnitude > .000001f)
-                    throw new InvalidOperationException("Platform origin must align with ship cells.");
-                foreach (var definition in definitions)
-                foreach (var cell in definition.BakedCells)
                 {
-                    var index = integerOffset + cell.index;
-                    if (!combined.TryAdd(index, cell.region))
-                        throw new InvalidOperationException("Overlapping platform cells: " + index);
-                    owners.Add(index, platform.Id);
+                    throw new InvalidOperationException("Platform origin must align with ship cells.");
+                }
+
+                foreach (var definition in definitions)
+                {
+                    foreach (var cell in definition.BakedCells)
+                    {
+                        var index = integerOffset + cell.index;
+                        if (!combined.TryAdd(index, cell.region))
+                        {
+                            throw new InvalidOperationException("Overlapping platform cells: " + index);
+                        }
+
+                        owners.Add(index, platform.Id);
+                    }
                 }
             }
             var candidateCells = new List<Cell>(combined.Count);
-            foreach (var pair in combined) candidateCells.Add(new Cell(pair.Key, pair.Value));
+            foreach (var pair in combined)
+            {
+                candidateCells.Add(new Cell(pair.Key, pair.Value));
+            }
+
             var candidateTopology = new ShipGridTopology(candidateCells, owners);
             cells = candidateCells;
             loadedZones = candidateZones;
             topology = candidateTopology;
         }
-
     }
 }

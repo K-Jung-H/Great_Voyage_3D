@@ -31,6 +31,7 @@ namespace GreatVoyage.Grid
             Owner = owner;
             Zone = zone;
         }
+
         internal void Unbind()
         {
             entry = null;
@@ -38,9 +39,13 @@ namespace GreatVoyage.Grid
             Owner = null;
             Zone = null;
         }
+
         private void OnDestroy()
         {
-            if (Owner) Owner.NotifyFurnitureDestroyed(InstanceId, this);
+            if (Owner)
+            {
+                Owner.NotifyFurnitureDestroyed(InstanceId, this);
+            }
         }
     }
 }

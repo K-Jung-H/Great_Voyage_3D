@@ -21,11 +21,12 @@ namespace GreatVoyage.Navigation
         private readonly List<NavMeshBuildSource> sources = new();
         private readonly List<NavMeshBuildMarkup> markups = new();
         public SimulationZone Zone { get; }
+
         public bool Dirty { get; private set; } = true;
         public int Version { get; private set; }
         public string LastError { get; private set; }
+
         public bool Ready => !disposed && instance.valid && Zone;
-        public event Action Rebuilt;
         private NavMeshQueryFilter Filter => new() { agentTypeID = settings.agentTypeID, areaMask = 1 };
 
         public LocalNavigation(SimulationZone zone, ActorMovementProfile profile)
@@ -34,74 +35,132 @@ namespace GreatVoyage.Navigation
             movementProfile = profile ? profile : throw new ArgumentNullException(nameof(profile));
         }
 
-        public void Invalidate()
+        internal void OnSpaceChanged(SpaceChange changes)
         {
-            if (disposed) return;
+            if (disposed || (changes & SpaceChange.NavigationGeometry) == 0)
+                return;
+
             Dirty = true;
             LastError = null;
+        }
+
+        private void ConfigureBuildSettings()
+        {
+            if (!hasSettings)
+            {
+                settings = NavMesh.CreateSettings();
+                hasSettings = true;
+            }
+            settings.agentRadius = movementProfile.BodyRadius;
+            settings.agentHeight = movementProfile.BodyHeight;
+            settings.agentClimb = movementProfile.MaxStep;
+            settings.agentSlope = movementProfile.MaxSlope;
+            settings.overrideVoxelSize = true;
+            settings.voxelSize = Mathf.Max(.01f, movementProfile.BodyRadius / 4);
+            settings.minRegionArea = 0;
+            settings.overrideTileSize = true;
+            settings.tileSize = 64;
+        }
+
+        private void CollectLocalSources()
+        {
+            var zone = Zone;
+            Physics.SyncTransforms();
+            sources.Clear();
+            markups.Clear();
+            NavMeshBuilder.CollectSources(zone.transform, movementProfile.TerrainLayers | ActorMovementProfile.EquipmentMask,
+                NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+            Matrix4x4 local = zone.transform.worldToLocalMatrix;
+            int kept = 0;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                var source = sources[i];
+                var collider = source.component as Collider;
+                if (!collider || !collider.enabled || collider.isTrigger || !collider.gameObject.activeInHierarchy ||
+                    collider.GetComponentInParent<SimulationZone>() != zone || collider.GetComponentInParent<PlanarActor>())
+                {
+                    continue;
+                }
+                source.transform = local * source.transform;
+                // Equipment must never become climbable support, even if its top is low.
+                if (collider.gameObject.layer == ActorMovementProfile.EquipmentLayer)
+                {
+                    source.area = 1;
+                }
+
+                sources[kept++] = source;
+            }
+
+            sources.RemoveRange(kept, sources.Count - kept);
+            if (kept == 0)
+            {
+                throw new InvalidOperationException("No physical navigation sources.");
+            }
         }
 
         public bool TryRefresh(out string error)
         {
             error = null;
-            if (!Dirty && Ready) return true;
+            if (!Dirty && Ready)
+                return true;
             if (disposed || !Zone || !movementProfile || !movementProfile.Validate(out _))
-            { LastError = error = "Navigation Zone is not ready."; return false; }
-            var zone = Zone;
+            {
+                LastError = error = "Navigation Zone is not ready.";
+                return false;
+            }
+            Dirty = true;
             NavMeshData candidate = null;
             NavMeshDataInstance added = default;
             try
             {
-                if (!hasSettings) { settings = NavMesh.CreateSettings(); hasSettings = true; }
-                settings.agentRadius = movementProfile.BodyRadius;
-                settings.agentHeight = movementProfile.BodyHeight;
-                settings.agentClimb = movementProfile.MaxStep;
-                settings.agentSlope = movementProfile.MaxSlope;
-                settings.overrideVoxelSize = true;
-                settings.voxelSize = Mathf.Max(.01f, movementProfile.BodyRadius / 4);
-                settings.minRegionArea = 0;
-                settings.overrideTileSize = true;
-                settings.tileSize = 64;
-                Physics.SyncTransforms();
-                sources.Clear(); markups.Clear();
-                NavMeshBuilder.CollectSources(zone.transform, movementProfile.TerrainLayers | PlanarActor.EquipmentMask,
-                    NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
-                Matrix4x4 local = zone.transform.worldToLocalMatrix;
-                for (int i = sources.Count - 1; i >= 0; i--)
-                {
-                    var source = sources[i];
-                    var collider = source.component as Collider;
-                    if (!collider || !collider.enabled || collider.isTrigger || !collider.gameObject.activeInHierarchy ||
-                        collider.GetComponentInParent<SimulationZone>() != zone || collider.GetComponentInParent<PlanarActor>())
-                    { sources.RemoveAt(i); continue; }
-                    source.transform = local * source.transform;
-                    // Equipment must never become climbable support, even if its top is low.
-                    if (collider.gameObject.layer == PlanarActor.EquipmentLayer) source.area = 1;
-                    sources[i] = source;
-                }
-                if (sources.Count == 0) throw new InvalidOperationException("No physical navigation sources.");
-                var bounds = zone.LocalBounds;
+                ConfigureBuildSettings();
+                CollectLocalSources();
+
+                var bounds = Zone.LocalBounds;
                 bounds.Expand(new Vector3(0, movementProfile.BodyHeight * 2, 0));
                 candidate = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
-                if (!candidate) throw new InvalidOperationException("NavMesh build failed.");
+                if (!candidate)
+                {
+                    throw new InvalidOperationException("NavMesh build failed.");
+                }
                 // A distinct query agent ID isolates this local space from other loaded NavMeshes.
                 added = NavMesh.AddNavMeshData(candidate);
-                if (!added.valid) throw new InvalidOperationException("NavMesh registration failed.");
-                if (instance.valid) instance.Remove();
-                if (data) ReleaseData(data);
-                instance = added; data = candidate;
-                Dirty = false; LastError = null; Version++;
+                if (!added.valid)
+                {
+                    throw new InvalidOperationException("NavMesh registration failed.");
+                }
+
+                if (instance.valid)
+                {
+                    instance.Remove();
+                }
+
+                if (data)
+                {
+                    ReleaseData(data);
+                }
+
+                instance = added;
+                data = candidate;
+                Dirty = false;
+                LastError = null;
+                Version++;
             }
             catch (Exception exception)
             {
-                if (added.valid) added.Remove();
-                if (candidate) ReleaseData(candidate);
+                if (added.valid)
+                {
+                    added.Remove();
+                }
+
+                if (candidate)
+                {
+                    ReleaseData(candidate);
+                }
+
                 LastError = error = exception.Message;
                 return false;
             }
-            if (Rebuilt != null)
-                foreach (Action handler in Rebuilt.GetInvocationList())
-                    try { handler(); } catch (Exception exception) { Debug.LogException(exception, Zone); }
             return true;
         }
 
@@ -111,16 +170,32 @@ namespace GreatVoyage.Navigation
             result = null;
             error = null;
             queryPath.ClearCorners();
-            if (!Ready || Dirty) { error = "Navigation needs rebuilding."; return false; }
+            if (!Ready || Dirty)
+            {
+                error = "Navigation needs rebuilding.";
+                return false;
+            }
             if (!IsFinite(localStart) || !IsFinite(localGoal))
-            { error = "Path positions must be finite."; return false; }
+            {
+                error = "Path positions must be finite.";
+                return false;
+            }
             float snap = Mathf.Max(.1f, settings.voxelSize * 2);
             if (!NavMesh.SamplePosition(localStart, out var start, snap, Filter))
-            { error = "Start is outside the walkable area."; return false; }
+            {
+                error = "Start is outside the walkable area.";
+                return false;
+            }
             if (!NavMesh.SamplePosition(localGoal, out var goal, snap, Filter))
-            { error = "Goal is outside the walkable area."; return false; }
+            {
+                error = "Goal is outside the walkable area.";
+                return false;
+            }
             if (!NavMesh.CalculatePath(start.position, goal.position, Filter, queryPath) || queryPath.status == NavMeshPathStatus.PathInvalid)
-            { error = "No path."; return false; }
+            {
+                error = "No path.";
+                return false;
+            }
             result = new LocalNavigationPath(this, queryPath.status, queryPath.corners);
             return true;
         }
@@ -128,7 +203,11 @@ namespace GreatVoyage.Navigation
         public bool TryCalculateWorldPath(Vector3 worldStart, Vector3 worldGoal, out LocalNavigationPath result, out string error)
         {
             result = null;
-            if (!Ready || Dirty) { error = "Navigation needs rebuilding."; return false; }
+            if (!Ready || Dirty)
+            {
+                error = "Navigation needs rebuilding.";
+                return false;
+            }
             return TryCalculateLocalPath(Zone.transform.InverseTransformPoint(worldStart),
                 Zone.transform.InverseTransformPoint(worldGoal), out result, out error);
         }
@@ -138,18 +217,40 @@ namespace GreatVoyage.Navigation
 
         public void Dispose()
         {
-            if (disposed) return;
+            if (disposed)
+                return;
             disposed = true;
-            if (instance.valid) instance.Remove();
-            if (data) ReleaseData(data);
-            if (hasSettings) NavMesh.RemoveSettings(settings.agentTypeID);
+            if (instance.valid)
+            {
+                instance.Remove();
+            }
+
+            if (data)
+            {
+                ReleaseData(data);
+            }
+
+            if (hasSettings)
+            {
+                NavMesh.RemoveSettings(settings.agentTypeID);
+            }
+
             hasSettings = false;
             instance = default;
             data = null;
             Dirty = true;
-            Rebuilt = null;
         }
+
         private static void ReleaseData(NavMeshData value)
-        { if (Application.isPlaying) UnityEngine.Object.Destroy(value); else UnityEngine.Object.DestroyImmediate(value); }
+        {
+            if (Application.isPlaying)
+            {
+                UnityEngine.Object.Destroy(value);
+            }
+            else
+            {
+                UnityEngine.Object.DestroyImmediate(value);
+            }
+        }
     }
 }

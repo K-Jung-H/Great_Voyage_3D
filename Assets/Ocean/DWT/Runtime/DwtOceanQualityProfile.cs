@@ -11,7 +11,7 @@ namespace GreatVoyage.Ocean
         [Min(1)] public float FarDistance = 48;
         [Min(.1f)] public float FineSpacing = .5f;
         [Min(.1f)] public float CoarseSpacing = 2;
-        [Range(2,64)] public float MaxTessellation = 16;
+        [Range(2, 64)] public float MaxTessellation = 16;
         [Header("픽셀 품질 (전환 거리 단위: m)")]
         public bool UsePixelLod = true;
         [Min(0)] public float DetailFadeStart = 14;

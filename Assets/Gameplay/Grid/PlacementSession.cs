@@ -1,5 +1,5 @@
 using System;
-using GreatVoyage.Ships;
+using GreatVoyage.Navigation;
 using UnityEngine;
 
 namespace GreatVoyage.Grid
@@ -9,7 +9,7 @@ namespace GreatVoyage.Grid
     public sealed class PlacementSession : MonoBehaviour
     {
         [SerializeField] private ShipCellGrid grid;
-        [SerializeField] private ShipInstance ship;
+        [SerializeField] private SpaceNavigation navigation;
         private IDisposable pause;
         private bool changesPending;
         public bool IsEditing { get; private set; }
@@ -25,15 +25,14 @@ namespace GreatVoyage.Grid
                 grid.GeometryChanged += OnChanged;
             }
         }
-        private void OnChanged(FurnitureChange change)
+
+        private void OnChanged(FurnitureChangeKind kind, string zoneId)
         {
-            LastError = null;
-            changesPending = change.Kind != FurnitureChangeKind.Release;
-            // Acquire during the commit notification, before another simulation Update can run.
-            // Do not depend on the order of Navigation's dirty-state subscription.
-            if (change.Kind != FurnitureChangeKind.Release && grid && grid.FurnitureReady)
-                pause ??= GameTime.Pause();
+            // Hold the pause from commit until all affected spaces have been refreshed.
+            changesPending = true;
+            pause ??= GameTime.Pause();
         }
+
         private void OnReset()
         {
             if (!grid.FurnitureReady)
@@ -44,53 +43,82 @@ namespace GreatVoyage.Grid
                 ReleasePause();
             }
         }
+
         public bool TryBegin(out string error)
         {
             error = null;
             if (!isActiveAndEnabled || IsEditing || !grid || !grid.FurnitureReady)
-            { error = "Furniture editing is not ready."; return false; }
+            {
+                error = "Furniture editing is not ready.";
+                return false;
+            }
             pause ??= GameTime.Pause();
             IsEditing = true;
             LastError = null;
             return true;
         }
+
         public bool TryEnd(out string error)
         {
-            if (!TryApplyChanges(out error)) return false;
+            if (!TryApplyChanges(out error))
+                return false;
             IsEditing = false;
             ReleasePause();
             return true;
         }
+
         private bool TryApplyChanges(out string error)
         {
             error = null;
-            if (!grid || !grid.FurnitureReady) return true;
-            if (!ship || !ship.Ready)
-            { LastError = error = "Ship navigation is not ready."; return false; }
-            if (!ship.TryRefreshNavigation(out error))
-            { LastError = error; return false; }
+            if (!grid || !grid.FurnitureReady)
+                return true;
+
+            if (!navigation || !navigation.Ready)
+            {
+                LastError = error = "Space navigation is not ready.";
+                return false;
+            }
+            if (!navigation.RefreshPending(out error))
+            {
+                LastError = error;
+                return false;
+            }
             changesPending = false;
             LastError = null;
             return true;
         }
+
         public void DetachEditor()
         {
             IsEditing = false;
-            if (TryApplyChanges(out _)) ReleasePause();
+            RetryPendingChanges(out _);
         }
-        // Explicit retry is also usable by future non-edit geometry producers.
+
         public bool RetryPendingChanges(out string error)
         {
             bool success = TryApplyChanges(out error);
-            if (success && !IsEditing) ReleasePause();
+            if (success && !IsEditing)
+            {
+                ReleasePause();
+            }
+
             return success;
         }
+
         private void LateUpdate()
         {
-            if (!changesPending || IsEditing || LastError != null || !grid || !grid.FurnitureReady || !ship || !ship.Ready) return;
-            if (TryApplyChanges(out _)) ReleasePause();
+            if (!changesPending || IsEditing || LastError != null || !grid || !grid.FurnitureReady)
+                return;
+
+            RetryPendingChanges(out _);
         }
-        private void ReleasePause() { pause?.Dispose(); pause = null; }
+
+        private void ReleasePause()
+        {
+            pause?.Dispose();
+            pause = null;
+        }
+
         private void OnDisable()
         {
             if (grid)

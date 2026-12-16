@@ -3,6 +3,9 @@ namespace GreatVoyage.Movement
 {
     public sealed class ActorMovementProfile : ScriptableObject
     {
+        public const int EquipmentLayer = 29;
+        public const int EquipmentMask = 1 << EquipmentLayer;
+
         [SerializeField] private LayerMask terrainMask = 1 << 30;
         [SerializeField] private float radius = .25f, height = 1.6f, maxStep = .25f, maxSlope = 45;
         public int TerrainLayers => terrainMask.value;

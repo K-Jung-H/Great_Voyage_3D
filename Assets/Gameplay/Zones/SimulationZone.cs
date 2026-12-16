@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace GreatVoyage.Zones
 {
+    [System.Flags]
+    public enum SpaceChange
+    {
+        None = 0,
+        NavigationGeometry = 1,
+        Visual = 2
+    }
+
     [RequireComponent(typeof(Rigidbody))]
     public sealed class SimulationZone : MonoBehaviour
     {
@@ -21,6 +29,26 @@ namespace GreatVoyage.Zones
         public Bounds LocalBounds => membershipBounds;
         public bool IsVisible { get; private set; }
         public event System.Action<bool> VisibilityChanged;
+        public event System.Action<SpaceChange> Changed;
+
+        public void NotifyChanged(SpaceChange changes)
+        {
+            if (changes == SpaceChange.None || Changed == null)
+                return;
+
+            foreach (System.Action<SpaceChange> handler in Changed.GetInvocationList())
+            {
+                try
+                {
+                    handler(changes);
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                }
+            }
+        }
+
 
         internal bool TryTakeContentVisibility(Renderer renderer, out bool forceOff)
         {

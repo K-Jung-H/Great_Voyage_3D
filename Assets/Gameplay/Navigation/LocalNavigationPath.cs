@@ -15,6 +15,7 @@ namespace GreatVoyage.Navigation
         public int Version { get; }
         public NavMeshPathStatus Status { get; }
         public IReadOnlyList<Vector3> Corners { get; }
+
         public bool IsCurrent => source.Ready && !source.Dirty && source.Version == Version;
 
         internal LocalNavigationPath(LocalNavigation source, NavMeshPathStatus status, Vector3[] corners)
@@ -28,7 +29,8 @@ namespace GreatVoyage.Navigation
         public bool TryGetWorldCorner(int index, out Vector3 position)
         {
             position = default;
-            if (!IsCurrent || index < 0 || index >= Corners.Count) return false;
+            if (!IsCurrent || index < 0 || index >= Corners.Count)
+                return false;
             position = Zone.transform.TransformPoint(Corners[index]);
             return true;
         }

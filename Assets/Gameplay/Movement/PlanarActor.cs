@@ -11,8 +11,6 @@ namespace GreatVoyage.Movement
         private ActorMovementProfile movementProfile;
         [SerializeField]
         private float speed = 3;
-        public const int EquipmentLayer = 29;
-        public const int EquipmentMask = 1 << EquipmentLayer;
         public float BodyRadius => movementProfile.BodyRadius;
         public float BodyHeight => movementProfile.BodyHeight;
         public float MaxStep => movementProfile.MaxStep;
@@ -92,7 +90,7 @@ namespace GreatVoyage.Movement
             Vector3 up = destination ? destination.transform.up : Vector3.up;
             if (!Ground(requested, destination, up, out grounded))
                 return false;
-            return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask | EquipmentMask, destination);
+            return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask | ActorMovementProfile.EquipmentMask, destination);
         }
 
         public void Move(Vector3 direction, float deltaTime)
@@ -170,7 +168,7 @@ namespace GreatVoyage.Movement
             bool terrainHit = queries.CapsuleCast(bottom, top, radius, displacement.normalized, distance, terrainMask, space, out hit);
             // Terrain permits steps. Occupied volumes block from the feet upwards.
             Vector3 equipmentBottom = feet + Up * radius;
-            bool equipmentHit = queries.CapsuleCast(equipmentBottom, top, radius, displacement.normalized, distance, EquipmentMask, space, out var obstacle);
+            bool equipmentHit = queries.CapsuleCast(equipmentBottom, top, radius, displacement.normalized, distance, ActorMovementProfile.EquipmentMask, space, out var obstacle);
             if (equipmentHit && (!terrainHit || obstacle.distance < hit.distance))
             {
                 hit = obstacle;

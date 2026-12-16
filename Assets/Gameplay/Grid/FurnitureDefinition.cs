@@ -17,7 +17,9 @@ namespace GreatVoyage.Grid
         {
             result.Clear();
             if (prefab && prefab.TryGetComponent<FurnitureFootprint>(out var footprint))
+            {
                 footprint.GetCells(anchor, turns, result);
+            }
         }
     }
 }

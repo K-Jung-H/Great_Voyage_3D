@@ -34,13 +34,15 @@ namespace GreatVoyage.Ocean
         private readonly Bounds[] batchBounds = new Bounds[3];
         private sealed class CameraQualityState
         {
-            public int Columns, Rows;
-            public byte[] Tiers;
+            public int columns, rows;
+            public byte[] tiers;
         }
+
         private readonly Dictionary<Camera, CameraQualityState> cameraStates = new();
         private readonly List<Camera> staleCameras = new();
         private readonly Plane[] planes = new Plane[6];
         private MeshRenderer adapter;
+        private MeshFilter filter;
         private Material sourceMaterial;
         private Shader drawShader;
         private readonly Material[] instanceMaterials = new Material[3];
@@ -60,10 +62,10 @@ namespace GreatVoyage.Ocean
         private static readonly int PixelRangesId = Shader.PropertyToID("_DwtPixelLodRanges");
         private static readonly int PixelEnabledId = Shader.PropertyToID("_DwtPixelLodEnabled");
         private static readonly int DebugViewId = Shader.PropertyToID("_DebugView");
-
         public Camera LastCamera { get; private set; }
         public int LastVisibleTiles { get; private set; }
         public int LastSubmittedBatches { get; private set; }
+
         public Mesh TileMesh => tileMesh;
         public DwtWaveField WaveField => Field;
         public float Width => tilesX * tileSize;
@@ -78,6 +80,7 @@ namespace GreatVoyage.Ocean
         public int LastFarQualityTiles => visibleCounts[2];
         public DwtOceanQualityProfile QualityProfile => Quality;
         public float LastCullHalfHeight { get; private set; }
+
         public bool HasValidHeightLimit => Field && Field.TryGetDisplacementBound(out _);
 
         private void OnValidate() => measuredMesh = null;
@@ -86,34 +89,62 @@ namespace GreatVoyage.Ocean
 
         private void MeasureGeometryBounds()
         {
-            if (measuredMesh == drawMesh) return;
+            if (measuredMesh == drawMesh)
+                return;
             measuredMesh = drawMesh;
             geometryBounds = drawMesh.bounds;
-            if (!drawMesh.isReadable) return;
+            if (!drawMesh.isReadable)
+                return;
             boundsVertices.Clear();
             drawMesh.GetVertices(boundsVertices);
-            if (boundsVertices.Count == 0) return;
+            if (boundsVertices.Count == 0)
+                return;
             geometryBounds = new Bounds(boundsVertices[0], Vector3.zero);
-            foreach (var vertex in boundsVertices) geometryBounds.Encapsulate(vertex);
+            foreach (var vertex in boundsVertices)
+            {
+                geometryBounds.Encapsulate(vertex);
+            }
+
             boundsVertices.Clear();
         }
 
         public bool ValidateConfiguration(out string reason)
         {
             var field = Field;
-            if (!field || !field.WaveMaterial || !Quality) { reason = "공통 Wave Field, 품질 프로필과 수면 Material을 지정하세요."; return false; }
-            if (!field.isActiveAndEnabled) { reason = "공통 Wave Field가 비활성 상태입니다."; return false; }
+            if (!field || !field.WaveMaterial || !Quality)
+            {
+                reason = "공통 Wave Field, 품질 프로필과 수면 Material을 지정하세요.";
+                return false;
+            }
+            if (!field.isActiveAndEnabled)
+            {
+                reason = "공통 Wave Field가 비활성 상태입니다.";
+                return false;
+            }
             if (transform.lossyScale != Vector3.one || Quaternion.Angle(transform.rotation, Quaternion.identity) > .01f)
-            { reason = "수면 영역은 회전 없이 월드 스케일 1로 배치하세요."; return false; }
+            {
+                reason = "수면 영역은 회전 없이 월드 스케일 1로 배치하세요.";
+                return false;
+            }
             if (Mathf.Abs(transform.position.y - field.SeaLevel) > .001f)
-            { reason = "영역의 Y를 Wave Field의 기준 수면 높이에 맞추세요."; return false; }
-            if (tilesX < 1 || tilesZ < 1 || tilesX > 256 || tilesZ > 256 || tileSize <= 0)
-            { reason = "타일 수는 축마다 1~256, 타일 크기는 양수여야 합니다."; return false; }
+            {
+                reason = "영역의 Y를 Wave Field의 기준 수면 높이에 맞추세요.";
+                return false;
+            }
+            if (!float.IsFinite(tileSize) || tilesX < 1 || tilesZ < 1 || tilesX > 256 || tilesZ > 256 || tileSize <= 0)
+            {
+                reason = "타일 수는 축마다 1~256, 타일 크기는 양수여야 합니다.";
+                return false;
+            }
             if (!tileMesh || tileMesh.subMeshCount != 1 || tileMesh.GetTopology(0) != MeshTopology.Triangles ||
                 tileMesh.bounds.center.sqrMagnitude > .000001f ||
                 Mathf.Abs(tileMesh.bounds.size.x - tileSize) > .001f || Mathf.Abs(tileMesh.bounds.size.z - tileSize) > .001f)
-            { reason = "원점 중심이며 지정 크기와 일치하는 삼각형 TileMesh가 필요합니다."; return false; }
-            reason = null; return true;
+            {
+                reason = "원점 중심이며 지정 크기와 일치하는 삼각형 TileMesh가 필요합니다.";
+                return false;
+            }
+            reason = null;
+            return true;
         }
 
         public void ConfigureWaveField(DwtWaveField field)
@@ -125,52 +156,87 @@ namespace GreatVoyage.Ocean
 
         private void BindField()
         {
-            var field = Field;
-            if (registeredField == field) return;
-            if (registeredField) registeredField.UnregisterRegion(this);
+            var field = isActiveAndEnabled ? Field : null;
+            if (registeredField == field)
+                return;
+            if (registeredField)
+            {
+                registeredField.UnregisterRegion(this);
+            }
+
             registeredField = field;
-            if (registeredField) registeredField.RegisterRegion(this);
+            if (registeredField)
+            {
+                registeredField.RegisterRegion(this);
+            }
         }
 
         public bool ValidateConnection(DwtOceanRegion other, out string reason)
         {
             const float epsilon = .001f;
             if (!other || other == this || !Field || Field != other.Field || !Quality)
-            { reason = "서로 다른 두 Ocean이 같은 Wave Field와 공통 품질 프로필을 사용해야 합니다."; return false; }
+            {
+                reason = "서로 다른 두 Ocean이 같은 Wave Field와 공통 품질 프로필을 사용해야 합니다.";
+                return false;
+            }
             if (transform.lossyScale != Vector3.one || other.transform.lossyScale != Vector3.one ||
                 Quaternion.Angle(transform.rotation, Quaternion.identity) > .01f ||
                 Quaternion.Angle(other.transform.rotation, Quaternion.identity) > .01f ||
                 Mathf.Abs(transform.position.y - Field.SeaLevel) > epsilon ||
                 Mathf.Abs(other.transform.position.y - Field.SeaLevel) > epsilon)
-            { reason = "두 영역을 회전 없이 스케일 1로, 공통 수면 높이에 배치하세요."; return false; }
+            {
+                reason = "두 영역을 회전 없이 스케일 1로, 공통 수면 높이에 배치하세요.";
+                return false;
+            }
             if (Mathf.Abs(tileSize - other.tileSize) > epsilon)
-            { reason = "현재 연결 방식은 두 영역의 타일 크기가 같아야 합니다."; return false; }
+            {
+                reason = "현재 연결 방식은 두 영역의 타일 크기가 같아야 합니다.";
+                return false;
+            }
             var placement = GetComponentInParent<DwtOceanPlacement>();
             var otherPlacement = other.GetComponentInParent<DwtOceanPlacement>();
             if (placement != otherPlacement &&
                 ((placement && placement.IsFollowing) || (otherPlacement && otherPlacement.IsFollowing)))
-            { reason = "추종 중에도 연결을 유지하려면 같은 배치 그룹에 속해야 합니다."; return false; }
+            {
+                reason = "추종 중에도 연결을 유지하려면 같은 배치 그룹에 속해야 합니다.";
+                return false;
+            }
             Vector3 delta = other.transform.position - transform.position;
             int axis;
             float sign;
             if (Mathf.Abs(delta.z) < epsilon && Mathf.Abs(Depth - other.Depth) < epsilon &&
                 Mathf.Abs(Mathf.Abs(delta.x) - (Width + other.Width) * .5f) < epsilon)
-            { axis = 0; sign = Mathf.Sign(delta.x); }
+            {
+                axis = 0;
+                sign = Mathf.Sign(delta.x);
+            }
             else if (Mathf.Abs(delta.x) < epsilon && Mathf.Abs(Width - other.Width) < epsilon &&
                 Mathf.Abs(Mathf.Abs(delta.z) - (Depth + other.Depth) * .5f) < epsilon)
-            { axis = 2; sign = Mathf.Sign(delta.z); }
+            {
+                axis = 2;
+                sign = Mathf.Sign(delta.z);
+            }
             else
-            { reason = "영역이 겹치거나 떨어지지 않도록 완전한 한 변을 맞대어 배치하세요."; return false; }
+            {
+                reason = "영역이 겹치거나 떨어지지 않도록 완전한 한 변을 맞대어 배치하세요.";
+                return false;
+            }
             // Different mesh resources may connect when their edge segmentation
             // matches. Automatic stitching of arbitrary topology is not assumed.
             bool tess = Quality.UseTessellation && SystemInfo.supportsTessellationShaders;
             if (tess && (!patchMesh || !other.patchMesh || tessellationShader != other.tessellationShader))
-            { reason = "두 영역에 호환되는 테셀레이션 메시와 셰이더가 필요합니다."; return false; }
+            {
+                reason = "두 영역에 호환되는 테셀레이션 메시와 셰이더가 필요합니다.";
+                return false;
+            }
             Mesh first = tess ? patchMesh : tileMesh;
             Mesh second = tess ? other.patchMesh : other.tileMesh;
             if (!MatchingBorder(tileMesh, other.tileMesh, axis, sign, tileSize) ||
                 !MatchingBorder(first, second, axis, sign, tileSize))
-            { reason = "공유할 타일 경계의 정점 위치 또는 격자 구성이 다릅니다."; return false; }
+            {
+                reason = "공유할 타일 경계의 정점 위치 또는 격자 구성이 다릅니다.";
+                return false;
+            }
             reason = "공통 수면 데이터·품질·높이와 전체 경계 격자 조건이 일치합니다. 실제 외관 확인은 별도로 필요합니다.";
             return true;
         }
@@ -178,12 +244,20 @@ namespace GreatVoyage.Ocean
         private static bool MatchingBorder(Mesh first, Mesh second, int axis, float sign, float size)
         {
             if (!first || !second || !first.isReadable || !second.isReadable ||
-                first.GetTopology(0) != MeshTopology.Triangles || second.GetTopology(0) != MeshTopology.Triangles) return false;
+                first.GetTopology(0) != MeshTopology.Triangles || second.GetTopology(0) != MeshTopology.Triangles)
+                return false;
             var a = Border(first, axis, sign * size * .5f);
             var b = Border(second, axis, -sign * size * .5f);
-            if (a == null || b == null || a.Count != b.Count || a.Count < 2) return false;
-            a.Sort(); b.Sort();
-            for (int i = 0; i < a.Count; i++) if (Mathf.Abs(a[i] - b[i]) > .001f) return false;
+            if (a == null || b == null || a.Count != b.Count || a.Count < 2)
+                return false;
+            a.Sort();
+            b.Sort();
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (Mathf.Abs(a[i] - b[i]) > .001f)
+                    return false;
+            }
+
             return true;
         }
 
@@ -195,10 +269,18 @@ namespace GreatVoyage.Ocean
             foreach (int index in mesh.GetIndices(0))
             {
                 Vector3 v = vertices[index];
-                if (Mathf.Abs(v[axis] - coordinate) > .001f) continue;
-                if (Mathf.Abs(v.y) > .001f) return null;
+                if (Mathf.Abs(v[axis] - coordinate) > .001f)
+                {
+                    continue;
+                }
+
+                if (Mathf.Abs(v.y) > .001f)
+                    return null;
                 float along = v[axis == 0 ? 2 : 0];
-                if (!result.Exists(value => Mathf.Abs(value - along) < .001f)) result.Add(along);
+                if (!result.Exists(value => Mathf.Abs(value - along) < .001f))
+                {
+                    result.Add(along);
+                }
             }
             return result;
         }
@@ -220,12 +302,15 @@ namespace GreatVoyage.Ocean
                 var indices = mesh.GetIndices(0);
                 float maximumSquared = 0;
                 for (int i = 0; i < indices.Length; i += 3)
+                {
                     for (int edge = 0; edge < 3; edge++)
                     {
                         Vector3 a = vertices[indices[i + edge]];
                         Vector3 b = vertices[indices[i + (edge + 1) % 3]];
                         maximumSquared = Mathf.Max(maximumSquared, (a - b).sqrMagnitude);
                     }
+                }
+
                 maximumPatchEdge = Mathf.Sqrt(maximumSquared);
             }
             tessellationShader = shader;
@@ -235,6 +320,7 @@ namespace GreatVoyage.Ocean
         private void OnEnable()
         {
             adapter = GetComponent<MeshRenderer>();
+            filter = GetComponent<MeshFilter>();
             properties ??= new MaterialPropertyBlock();
             BindField();
             RenderPipelineManager.beginCameraRendering += RenderCamera;
@@ -242,13 +328,16 @@ namespace GreatVoyage.Ocean
 
         private bool Prepare()
         {
-            if (!adapter) adapter = GetComponent<MeshRenderer>();
+            if (!adapter)
+            {
+                adapter = GetComponent<MeshRenderer>();
+            }
+
             BindField();
             var field = Field;
             // This increment deliberately supports horizontal, unscaled regions.
             // Reject unsupported placement rather than render/query mismatches.
-            bool valid = ValidateConfiguration(out _);
-            if (!valid)
+            if (!ValidateConfiguration(out _))
             {
                 adapter.enabled = false;
                 return false;
@@ -259,8 +348,16 @@ namespace GreatVoyage.Ocean
                 Mathf.Abs(patchMesh.bounds.size.x - tileSize) < .001f &&
                 Mathf.Abs(patchMesh.bounds.size.z - tileSize) < .001f;
             drawMesh = tessellating ? patchMesh : tileMesh;
-            var filter = GetComponent<MeshFilter>();
-            if (filter.sharedMesh != drawMesh) filter.sharedMesh = drawMesh;
+            if (!filter)
+            {
+                filter = GetComponent<MeshFilter>();
+            }
+
+            if (filter.sharedMesh != drawMesh)
+            {
+                filter.sharedMesh = drawMesh;
+            }
+
             MeasureGeometryBounds();
             Shader selectedShader = tessellating ? tessellationShader : field.WaveMaterial.shader;
             if (sourceMaterial != field.WaveMaterial || drawShader != selectedShader)
@@ -275,19 +372,25 @@ namespace GreatVoyage.Ocean
 
         private void RenderCamera(ScriptableRenderContext context, Camera camera)
         {
-            using (RenderMarker.Auto()) RenderCameraCore(context, camera);
+            using (RenderMarker.Auto())
+            {
+                RenderCameraCore(camera);
+            }
         }
 
         private static readonly Unity.Profiling.ProfilerMarker RenderMarker = new("DWT.CullAndSubmit");
-        private void RenderCameraCore(ScriptableRenderContext context, Camera camera)
+
+        private void RenderCameraCore(Camera camera)
         {
             LastCamera = camera;
             LastVisibleTiles = LastSubmittedBatches = 0;
             System.Array.Clear(batchCounts, 0, 3);
             System.Array.Clear(visibleCounts, 0, 3);
             System.Array.Clear(materialPrepared, 0, 3);
-            if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return;
-            if (!Prepare()) return;
+            if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView)
+                return;
+            if (!Prepare())
+                return;
             if (adapter.forceRenderingOff || (camera.cullingMask & (1 << gameObject.layer)) == 0)
                 return;
 #if UNITY_EDITOR
@@ -297,25 +400,47 @@ namespace GreatVoyage.Ocean
             properties.Clear();
             Field.WriteRenderProperties(properties);
             var cache = Field.GetComponent<DwtSurfaceMapCache>();
-            if (cache && cache.isActiveAndEnabled && cache.Prepare()) cache.Bind(properties);
-            if (!Field.TryGetDisplacementBound(out float maximum)) return;
+            if (cache && cache.Prepare())
+            {
+                cache.Bind(properties);
+            }
+
+            var factors = Field.GetDisplacementFactors();
+            if (!Field.TryGetDisplacementBound(null, factors, out float maximum))
+                return;
             LastCullHalfHeight = geometryBounds.extents.y + maximum;
-            Vector3 origin = transform.position;
-            Vector3 view = camera.transform.position;
+
+            var view = camera.transform.position;
+            ConfigureCameraQuality(view, out var ranges, out bool pixelLod);
+            SubmitVisibleTiles(camera, view, factors, ranges, pixelLod);
+        }
+
+        private void ConfigureCameraQuality(Vector3 view, out Vector4 ranges, out bool pixelLod)
+        {
             properties.SetVector(LodCameraId, new Vector4(view.x, view.y, view.z, 1));
             var quality = Quality;
             float cap = Mathf.Clamp(quality.MaxTessellation, 2, 64);
             float fine = Mathf.Max(.1f, quality.FineSpacing);
-            if (tessellating) fine = Mathf.Max(fine, Field.MaximumPatchEdge / cap);
+            if (tessellating)
+            {
+                fine = Mathf.Max(fine, Field.MaximumPatchEdge / cap);
+            }
+
             float near = quality.NearDistance;
             float far = quality.FarDistance;
             properties.SetVector(GeometryLodId, new Vector4(Mathf.Max(0, near),
                 Mathf.Max(near + 1, far), fine, Mathf.Max(fine, quality.CoarseSpacing)));
             properties.SetFloat(MaxTessellationId, cap);
-            Vector4 ranges = PixelRanges();
-            bool pixelLod = (quality.UsePixelLod) && sourceMaterial.GetFloat(DebugViewId) < .5f;
+            ranges = PixelRanges();
+            pixelLod = quality.UsePixelLod && sourceMaterial.GetFloat(DebugViewId) < .5f;
             properties.SetVector(PixelRangesId, ranges);
             properties.SetFloat(PixelEnabledId, pixelLod ? 1 : 0);
+        }
+
+        private void SubmitVisibleTiles(Camera camera, Vector3 view, DwtWaveField.DisplacementFactors factors,
+            Vector4 ranges, bool pixelLod)
+        {
+            Vector3 origin = transform.position;
             CameraQualityState state = QualityState(camera);
             GeometryUtility.CalculateFrustumPlanes(camera.cullingMatrix, planes);
             var render = new RenderParams(QualityMaterial(0))
@@ -328,6 +453,7 @@ namespace GreatVoyage.Ocean
                 lightProbeUsage = LightProbeUsage.Off
             };
             for (int z = 0; z < tilesZ; z++)
+            {
                 for (int x = 0; x < tilesX; x++)
                 {
                     Vector3 center = origin + new Vector3(
@@ -336,29 +462,53 @@ namespace GreatVoyage.Ocean
                     int tile = z * tilesX + x;
                     Bounds bounds = new Bounds(center + Vector3.up * geometryBounds.center.y,
                         new Vector3(tileSize, LastCullHalfHeight * 2, tileSize));
-                    if (!Field.TryGetDisplacementBound(bounds, out float tileHeight)) continue;
+                    if (!Field.TryGetDisplacementBound(bounds, factors, out float tileHeight))
+                    {
+                        continue;
+                    }
+
                     bounds.extents = new Vector3(bounds.extents.x, geometryBounds.extents.y + tileHeight, bounds.extents.z);
-                    bool included = GeometryUtility.TestPlanesAABB(planes, bounds);
-                    if (!included) continue;
+                    if (!GeometryUtility.TestPlanesAABB(planes, bounds))
+                    {
+                        continue;
+                    }
                     // Quality is measured against the base surface, not against the
                     // potentially tall wave envelope used only for visibility.
                     Bounds qualityBounds = new Bounds(center + Vector3.up * geometryBounds.center.y,
                         new Vector3(tileSize, geometryBounds.size.y, tileSize));
-                    int tier = pixelLod ? SelectTier(qualityBounds.SqrDistance(view), state.Tiers[tile], ranges) : 0;
-                    state.Tiers[tile] = (byte)tier;
+                    int tier = pixelLod ? SelectTier(qualityBounds.SqrDistance(view), state.tiers[tile], ranges) : 0;
+                    state.tiers[tile] = (byte)tier;
                     int count = batchCounts[tier];
-                    if (count == 0) batchBounds[tier] = bounds;
-                    else batchBounds[tier].Encapsulate(bounds);
+                    if (count == 0)
+                    {
+                        batchBounds[tier] = bounds;
+                    }
+                    else
+                    {
+                        batchBounds[tier].Encapsulate(bounds);
+                    }
+
                     batches[tier][count++] = Matrix4x4.Translate(center);
                     batchCounts[tier] = count;
                     visibleCounts[tier]++;
                     LastVisibleTiles++;
-                    if (count != BatchCapacity) continue;
+                    if (count != BatchCapacity)
+                    {
+                        continue;
+                    }
+
                     Submit(ref render, tier, count, batchBounds[tier]);
                     batchCounts[tier] = 0;
                 }
+            }
+
             for (int tier = 0; tier < 3; tier++)
-                if (batchCounts[tier] > 0) Submit(ref render, tier, batchCounts[tier], batchBounds[tier]);
+            {
+                if (batchCounts[tier] > 0)
+                {
+                    Submit(ref render, tier, batchCounts[tier], batchBounds[tier]);
+                }
+            }
         }
 
         private Vector4 PixelRanges()
@@ -374,11 +524,21 @@ namespace GreatVoyage.Ocean
         {
             staleCameras.Clear();
             foreach (var pair in cameraStates)
-                if (!pair.Key) staleCameras.Add(pair.Key);
-            foreach (var stale in staleCameras) cameraStates.Remove(stale);
-            if (!cameraStates.TryGetValue(camera, out var state) || state.Columns != tilesX || state.Rows != tilesZ)
             {
-                state = new CameraQualityState { Columns = tilesX, Rows = tilesZ, Tiers = new byte[tilesX * tilesZ] };
+                if (!pair.Key)
+                {
+                    staleCameras.Add(pair.Key);
+                }
+            }
+
+            foreach (var stale in staleCameras)
+            {
+                cameraStates.Remove(stale);
+            }
+
+            if (!cameraStates.TryGetValue(camera, out var state) || state.columns != tilesX || state.rows != tilesZ)
+            {
+                state = new CameraQualityState { columns = tilesX, rows = tilesZ, tiers = new byte[tilesX * tilesZ] };
                 cameraStates[camera] = state;
             }
             return state;
@@ -392,15 +552,24 @@ namespace GreatVoyage.Ocean
             float guard = Mathf.Max(1, q.GuardDistance);
             // Upgrade immediately for correctness. Delay only downgrades;
             // keeping an expensive superset longer cannot change the image.
-            while (tier > 0 && distance <= (tier == 1 ? ranges.y : ranges.w) + guard) tier--;
-            while (tier < 2 && distance > (tier == 0 ? ranges.y : ranges.w) + guard + Mathf.Max(0, q.Hysteresis)) tier++;
+            while (tier > 0 && distance <= (tier == 1 ? ranges.y : ranges.w) + guard)
+            {
+                tier--;
+            }
+
+            while (tier < 2 && distance > (tier == 0 ? ranges.y : ranges.w) + guard + Mathf.Max(0, q.Hysteresis))
+            {
+                tier++;
+            }
+
             return tier;
         }
 
         private Material QualityMaterial(int tier)
         {
             var material = instanceMaterials[tier];
-            if (material && materialPrepared[tier]) return material;
+            if (material && materialPrepared[tier])
+                return material;
             if (!material)
             {
                 Material template = tessellating ? tessellationTemplate : instancingTemplate;
@@ -413,8 +582,16 @@ namespace GreatVoyage.Ocean
             material.enableInstancing = true;
             material.DisableKeyword("_DWT_PIXEL_MEDIUM");
             material.DisableKeyword("_DWT_PIXEL_FAR");
-            if (tier == 1) material.EnableKeyword("_DWT_PIXEL_MEDIUM");
-            if (tier == 2) material.EnableKeyword("_DWT_PIXEL_FAR");
+            if (tier == 1)
+            {
+                material.EnableKeyword("_DWT_PIXEL_MEDIUM");
+            }
+
+            if (tier == 2)
+            {
+                material.EnableKeyword("_DWT_PIXEL_FAR");
+            }
+
             materialPrepared[tier] = true;
             return material;
         }
@@ -431,7 +608,11 @@ namespace GreatVoyage.Ocean
             else
             {
                 // Same visible tiles and shader data on hardware without instancing.
-                for (int i = 0; i < count; i++) Graphics.RenderMesh(render, drawMesh, 0, batches[tier][i]);
+                for (int i = 0; i < count; i++)
+                {
+                    Graphics.RenderMesh(render, drawMesh, 0, batches[tier][i]);
+                }
+
                 LastSubmittedBatches += count;
             }
         }
@@ -439,11 +620,23 @@ namespace GreatVoyage.Ocean
         private void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= RenderCamera;
-            if (registeredField) registeredField.UnregisterRegion(this);
+            if (registeredField)
+            {
+                registeredField.UnregisterRegion(this);
+            }
+
             registeredField = null;
-            if (adapter) adapter.enabled = false;
+            if (adapter)
+            {
+                adapter.enabled = false;
+            }
+
             cameraStates.Clear();
             staleCameras.Clear();
+            LastCamera = null;
+            LastVisibleTiles = LastSubmittedBatches = 0;
+            System.Array.Clear(visibleCounts, 0, visibleCounts.Length);
+            tessellating = false;
             ReleaseMaterial();
         }
 
@@ -451,9 +644,20 @@ namespace GreatVoyage.Ocean
         {
             for (int tier = 0; tier < instanceMaterials.Length; tier++)
             {
-                if (!instanceMaterials[tier]) continue;
-                if (Application.isPlaying) Destroy(instanceMaterials[tier]);
-                else DestroyImmediate(instanceMaterials[tier]);
+                if (!instanceMaterials[tier])
+                {
+                    continue;
+                }
+
+                if (Application.isPlaying)
+                {
+                    Destroy(instanceMaterials[tier]);
+                }
+                else
+                {
+                    DestroyImmediate(instanceMaterials[tier]);
+                }
+
                 instanceMaterials[tier] = null;
             }
             sourceMaterial = null;
