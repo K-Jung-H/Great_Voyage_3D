@@ -144,10 +144,7 @@ namespace GreatVoyage.Movement
             if (input.sqrMagnitude < .001f) return Vector3.zero;
             int inputSector = Mathf.RoundToInt(Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg / 45);
             int worldSector = ((inputSector + sector) % 8 + 8) % 8;
-            // Integer axes keep the eight world directions fixed rather than rotating freely.
-            int x = worldSector == 0 || worldSector == 4 ? 0 : worldSector < 4 ? 1 : -1;
-            int z = worldSector == 2 || worldSector == 6 ? 0 : worldSector < 2 || worldSector > 6 ? 1 : -1;
-            return new Vector3(x, 0, z).normalized;
+            return PlanarActor.InputDirection(worldSector);
         }
         private void LateUpdate()
         {

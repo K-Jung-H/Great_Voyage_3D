@@ -168,7 +168,7 @@ namespace GreatVoyage.Editor
 
                 foreach (var definition in zone.GetComponentsInChildren<PlatformGridDefinition>(true))
                 {
-                    foreach (var cell in definition.BakedCells)
+                    foreach (var cell in definition.GetPlaceableCells(zone, grid.CellSize))
                     {
                         if (!valid.TryAdd(integer + cell.index, zone.Id))
                         {

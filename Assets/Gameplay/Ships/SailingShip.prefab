@@ -57,6 +57,8 @@ MonoBehaviour:
     prefab: {fileID: 6700311219998152810, guid: 3d03c039e4e1a9e4d9d87a4faca767a2, type: 3}
   - type: 20
     prefab: {fileID: 367733973490075107, guid: e0cbbf425e0464144bedebb8ee2910e2, type: 3}
+  - type: 30
+    prefab: {fileID: 367733973490075107, guid: da809fc26bfe4818a9a4329a32797b17, type: 3}
 --- !u!114 &4635898517306399124
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -68,9 +68,9 @@ namespace GreatVoyage.Ships
                         errors.Add(label + ": unassigned/unknown destination space.");
                     if (string.IsNullOrWhiteSpace(portal.DestinationPortalId))
                         errors.Add(label + ": empty destination Portal ID.");
-                    if (!Finite(portal.ArrivalLocalPosition) || !Finite(portal.ArrivalLocalForward) || Vector3.ProjectOnPlane(portal.ArrivalLocalForward, Vector3.up).sqrMagnitude < .0001f)
+                    if (!Finite(portal.TriggerCenter) || !Finite(portal.ArrivalLocalForward) || Vector3.ProjectOnPlane(portal.ArrivalLocalForward, Vector3.up).sqrMagnitude < .0001f)
                         errors.Add(label + ": invalid arrival position/direction.");
-                    if (space.Zone && !space.Zone.LocalBounds.Contains(space.transform.InverseTransformPoint(portal.ArrivalWorldPosition)))
+                    if (space.Zone && !space.Zone.LocalBounds.Contains(space.transform.InverseTransformPoint(portal.TriggerCenter)))
                         errors.Add(label + ": arrival position lies outside its space bounds.");
                 }
             }

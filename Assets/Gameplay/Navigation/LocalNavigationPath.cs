@@ -12,6 +12,7 @@ namespace GreatVoyage.Navigation
         private readonly LocalNavigation source;
 
         public SimulationZone Zone => source.Zone;
+        public double Length { get; }
         public int Version { get; }
         public NavMeshPathStatus Status { get; }
         public IReadOnlyList<Vector3> Corners { get; }
@@ -24,6 +25,16 @@ namespace GreatVoyage.Navigation
             Version = source.Version;
             Status = status;
             Corners = Array.AsReadOnly(corners);
+            for (int i = 1; i < corners.Length; i++)
+            {
+                Length += Vector3.Distance(corners[i - 1], corners[i]);
+            }
+        }
+
+        internal bool CanPassCorner(Vector3 position, int index)
+        {
+            return index > 0 && index + 1 < Corners.Count && IsCurrent &&
+                source.CanWalkStraight(position, Corners[index + 1]);
         }
 
         public bool TryGetWorldCorner(int index, out Vector3 position)

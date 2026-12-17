@@ -20,7 +20,8 @@ namespace GreatVoyage.Grid
         OutsideGrid,
         Occupied,
         DuplicateId,
-        ObjectPreparationFailed
+        ObjectPreparationFailed,
+        ActorOverlap
     }
 
     public readonly struct PlacementFailure

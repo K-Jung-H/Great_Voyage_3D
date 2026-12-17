@@ -10,6 +10,14 @@ namespace GreatVoyage.Movement
         [SerializeField] private Sprite[] directions;
         public void Configure(PlanarActor owner, Camera camera, SpriteRenderer renderer, Sprite[] frames)
         { actor = owner; view = camera; sprite = renderer; directions = frames; }
+        internal SpriteRenderer CreateVisual(PlanarActor owner, Color baseColor)
+        {
+            var visual = Instantiate(this, owner.transform, false);
+            visual.actor = owner;
+            visual.sprite.color = baseColor;
+            return visual.sprite;
+        }
+
         private void LateUpdate()
         {
             if (!actor || !view || !sprite || directions == null || directions.Length != 8) return;

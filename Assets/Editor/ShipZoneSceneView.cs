@@ -202,7 +202,7 @@ namespace GreatVoyage.Editor
                     var origin = space.prefab.Zone.LocalOrigin;
                     foreach (var definition in space.prefab.GetComponentsInChildren<PlatformGridDefinition>(true))
                     {
-                        foreach (var cell in definition.BakedCells)
+                        foreach (var cell in definition.GetPlaceableCells(space.prefab.Zone, grid.CellSize))
                         {
                             var center = origin + ((Vector3)cell.index + Vector3.one * .5f) * grid.CellSize;
                             Gizmos.DrawWireCube(center, Vector3.one * grid.CellSize);

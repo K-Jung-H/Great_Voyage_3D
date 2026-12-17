@@ -19,3 +19,6 @@ MonoBehaviour:
   height: 1.6
   maxStep: 0.25
   maxSlope: 45
+  movingWeight: 4
+  idleWeight: 1
+  contactLimit: 3

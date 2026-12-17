@@ -17,11 +17,11 @@ ShipCellGrid가 확정 변경의 진입점이다. FurnitureState는 불변 배�
 
 FurnitureSelection.Pick은 현재 공간의 Collider와 등록 가구를 판별하고 지형 차폐를 처리한다. Select/Selected/Changed가 일반 플레이와 편집의 공통 선택 상태다. 배치 후보는 별도로 배치면 교점에서 Cell로 계산한다.
 
-유효 Cell·소속 공간·다른 가구의 점유가 배치 조건이다. 자기 점유는 이동 시 제외하며 실제 Collider 겹침을 배치 거부 조건으로 사용하지 않는다. 공간 변경·해제·복원·가구 제거 시 관련 선택과 편집 상태를 정리한다.
+유효 Cell·소속 공간·다른 가구의 점유가 배치 조건이다. 이동 시 자기 점유는 제외한다. 가구끼리의 형상 겹침만으로 거절하지 않는다. 설치·이동·회전 시 현재 카탈로그의 수직 BoxCollider 각각을 Cell 크기와 회전에 맞추고 같은 공간의 플레이어·선원 CapsuleCollider와 중첩되면 ActorOverlap으로 거절한다. 캐릭터는 Cell을 점유하지 않는다. 공간 변경·해제·복원·가구 제거 시 관련 선택과 편집 상태를 정리한다.
 
 ## 제작 데이터 검사
 
-`Great Voyage/Furniture/Validate Placement Data`는 [SailingShip](../Assets/Gameplay/Ships/SailingShip.prefab)의 실제 선박 정의와 카탈로그를 사용한다. 임시 편집 씬에서 공간과 초기 가구를 등록하고 JSON 왕복, 잘못된 배치 거부, 자기 점유, ID와 로컬 좌표 보존을 확인한 뒤 사본을 해제한다. 두 공간의 초기 가구는 이 메뉴의 검사 데이터 조건이다.
+`Great Voyage/Furniture/Validate Placement Data`는 [SailingShip](../Assets/Gameplay/Ships/SailingShip.prefab)의 실제 선박 정의와 카탈로그를 사용한다. 임시 편집 씬에서 공간과 초기 가구를 등록하고 JSON 왕복, 잘못된 배치 거부, 자기 점유, ID와 로컬 좌표 보존을 확인한 뒤 사본을 해제한다. 최소 두 공간의 초기 가구는 이 메뉴의 검사 데이터 조건이다.
 
 빌드 시 [FurnitureBuildValidation](../Assets/Editor/FurnitureBuildValidation.cs)이 카탈로그, 씬 소유자 ID, 선박별 이동 규격과 격자·경로 참조, 공간 정렬과 초기 가구 점유를 검사한다. 씬에서 지정하는 파도 연결과 소유자 ID는 씬 인스턴스에서 검사한다.
 

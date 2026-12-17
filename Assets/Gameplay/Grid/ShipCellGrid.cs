@@ -32,6 +32,7 @@ namespace GreatVoyage.Grid
         private FurnitureState state = new();
         private FurnitureObjects objects = new();
         private bool changing;
+        private readonly List<BoxCollider> placementBoxes = new();
 
         public string OwnerId => ownerId;
         public FurnitureCatalog Catalog => catalog;
@@ -150,7 +151,40 @@ namespace GreatVoyage.Grid
                 }
             }
 
+            if (zone.Actors.Count > 0 && OverlapsActor(definition, anchor, turns, zone))
+                return Fail(PlacementFailureCode.ActorOverlap, "Character in placement area.", out failure);
+
             return true;
+        }
+
+        private bool OverlapsActor(FurnitureDefinition definition, Vector3Int anchor, int turns, SimulationZone zone)
+        {
+            var rotation = Quaternion.Euler(0, turns * 90, 0);
+            var position = CellLocalCenter(anchor) - rotation * definition.Pivot * CellSize - zone.LocalOrigin;
+            var root = definition.Prefab.transform;
+            root.GetComponentsInChildren(false, placementBoxes);
+            foreach (var box in placementBoxes)
+            {
+                if (!box.enabled || box.isTrigger)
+                    continue;
+
+                var center = root.InverseTransformPoint(box.transform.TransformPoint(box.center)) * CellSize;
+                var scale = box.transform.lossyScale;
+                var size = Vector3.Scale(box.size, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+                var inverse = Quaternion.Inverse(rotation * Quaternion.Inverse(root.rotation) * box.transform.rotation);
+                foreach (var actor in zone.Actors)
+                {
+                    var body = actor.Body;
+                    var point = inverse * (actor.SpacePosition + body.center - position - rotation * center);
+                    // Extend the upright furniture box by the capsule's straight section.
+                    var bounds = new Bounds(Vector3.zero, size * CellSize);
+                    bounds.Expand(Vector3.up * Mathf.Max(0, body.height - 2 * body.radius));
+                    if (bounds.SqrDistance(point) < body.radius * body.radius - .00001f)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         public bool TryCreate(FurnitureDefinition definition, Vector3Int anchor, int turns,
@@ -309,6 +343,7 @@ namespace GreatVoyage.Grid
 
         public void ReleaseSpaces()
         {
+            placementBoxes.Clear();
             if (changing)
             {
                 throw new InvalidOperationException("Cannot release spaces during a furniture change.");
@@ -735,7 +770,7 @@ namespace GreatVoyage.Grid
 
                 foreach (var definition in definitions)
                 {
-                    foreach (var cell in definition.BakedCells)
+                    foreach (var cell in definition.GetPlaceableCells(platform, cellSize))
                     {
                         var index = integerOffset + cell.index;
                         if (!combined.TryAdd(index, cell.region))

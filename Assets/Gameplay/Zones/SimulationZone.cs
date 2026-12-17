@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using GreatVoyage.Movement;
 using UnityEngine;
 
 namespace GreatVoyage.Zones
@@ -24,12 +26,20 @@ namespace GreatVoyage.Zones
         private bool[] originalForceOff;
         private bool[] delegatedVisibility;
         private Rigidbody body;
+        internal readonly List<PlanarActor> Actors = new();
+
         public string Id => zoneId;
         public Vector3 LocalOrigin => localOrigin;
         public Bounds LocalBounds => membershipBounds;
         public bool IsVisible { get; private set; }
         public event System.Action<bool> VisibilityChanged;
         public event System.Action<SpaceChange> Changed;
+
+        private void LateUpdate()
+        {
+            if (Actors.Count > 1 && !GameTime.IsPaused)
+                ActorContacts.Separate(this);
+        }
 
         public void NotifyChanged(SpaceChange changes)
         {

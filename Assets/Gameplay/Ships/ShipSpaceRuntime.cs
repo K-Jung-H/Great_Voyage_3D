@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GreatVoyage.Navigation;
 using GreatVoyage.Zones;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -9,11 +10,14 @@ namespace GreatVoyage.Ships
     // Owns one ship's instantiated spaces; it has no player, input, or grid dependency.
     public sealed class ShipSpaceRuntime
     {
+        private readonly List<Connection> connections = new();
         private readonly List<Scene> scenes = new();
         private readonly List<AsyncOperation> unloads = new();
         private readonly List<SimulationZone> zones = new();
         private readonly Dictionary<string, SimulationZone> zonesById = new(StringComparer.Ordinal);
         private readonly Dictionary<(ShipSpaceType, string), ZonePortal> portals = new();
+
+        public IReadOnlyList<Connection> Connections => connections;
         public IReadOnlyList<SimulationZone> Zones => zones;
         public bool HasPendingUnloads
         {
@@ -31,10 +35,13 @@ namespace GreatVoyage.Ships
         }
 
         public bool TryGetPortal(ShipSpaceType type, string id, out ZonePortal portal) => portals.TryGetValue((type, id), out portal);
+
         public void Create(ShipDefinition definition, string ownerId)
         {
             if (scenes.Count > 0 || HasPendingUnloads)
                 throw new InvalidOperationException("Release existing ship spaces before creating new ones.");
+
+            var ordered = new List<ZonePortal>();
             foreach (var entry in definition.Spaces)
             {
                 // Record ownership first so partial creation can always be released.
@@ -49,19 +56,26 @@ namespace GreatVoyage.Ships
                     throw new InvalidOperationException("Space requires a unique, non-empty Zone ID.");
                 zones.Add(zone);
                 foreach (var portal in space.Portals)
+                {
                     portals.Add((entry.type, portal.PortalId), portal);
+                    ordered.Add(portal);
+                }
             }
 
-            foreach (var portal in portals.Values)
+
+            // Keep the authored space and portal order for equal-length routes.
+            foreach (var portal in ordered)
             {
                 if (!TryGetPortal(portal.DestinationSpace, portal.DestinationPortalId, out var target))
                     throw new InvalidOperationException($"Unresolved portal: {portal.PortalId}");
                 portal.Connect(target);
+                connections.Add(new Connection(portal, target));
             }
         }
 
         public void Release(bool quitting)
         {
+            connections.Clear();
             portals.Clear();
             zonesById.Clear();
             zones.Clear();

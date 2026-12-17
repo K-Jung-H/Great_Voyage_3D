@@ -30,6 +30,14 @@ namespace GreatVoyage.Zones
         public event Action<SimulationZone> CurrentZoneChanged;
         public event Action EnvironmentReleased;
 
+        private void Awake()
+        {
+            if (ship && (Application.isEditor || Debug.isDebugBuild))
+            {
+                gameObject.AddComponent<GreatVoyage.Navigation.RoutePreview>().Bind(this, ship);
+            }
+        }
+
         private void OnEnable()
         {
             State = LoadState.Loading;

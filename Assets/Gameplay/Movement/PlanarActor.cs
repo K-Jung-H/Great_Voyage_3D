@@ -11,6 +11,9 @@ namespace GreatVoyage.Movement
         private ActorMovementProfile movementProfile;
         [SerializeField]
         private float speed = 3;
+        internal ActorMovementProfile Profile => movementProfile;
+        internal float Speed => speed;
+
         public float BodyRadius => movementProfile.BodyRadius;
         public float BodyHeight => movementProfile.BodyHeight;
         public float MaxStep => movementProfile.MaxStep;
@@ -25,7 +28,48 @@ namespace GreatVoyage.Movement
             if (!profile) throw new System.ArgumentNullException(nameof(profile));
             if (!profile.Validate(out var error)) throw new System.ArgumentException(error);
             movementProfile = profile;
+            ConfigureBody();
         }
+        internal bool IsPlayer { get; private set; }
+        internal bool HasIntent { get; set; }
+        internal int RemainingTransfers { get; set; }
+        internal int RemainingCorners { get; set; }
+        internal bool Resolving { get; set; }
+        internal float PushMultiplier { get; set; } = 1f;
+        internal int ContactId { get; set; }
+
+        internal const int SweepLimit = 3;
+        internal const int ActorLayer = 28;
+        internal CapsuleCollider Body { get; private set; }
+
+
+        private void ConfigureBody()
+        {
+            IsPlayer = TryGetComponent<PlayerCameraMovement>(out _);
+            if (!Body)
+            {
+                var child = new GameObject("Actor Body") { layer = ActorLayer };
+                child.transform.SetParent(transform, false);
+                Body = child.AddComponent<CapsuleCollider>();
+            }
+
+            Body.radius = BodyRadius;
+            Body.height = BodyHeight;
+            Body.center = Vector3.up * (BodyHeight * .5f);
+        }
+
+        private void OnEnable()
+        {
+            if (space)
+                space.Actors.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            if (space)
+                space.Actors.Remove(this);
+        }
+
         private float radius => BodyRadius;
         private float height => BodyHeight;
         private float maxStep => MaxStep;
@@ -49,7 +93,14 @@ namespace GreatVoyage.Movement
         {
             if (!destination)
                 throw new System.ArgumentNullException(nameof(destination));
+            if (!Body)
+                ConfigureBody();
+            if (space)
+                space.Actors.Remove(this);
             space = destination;
+            if (isActiveAndEnabled)
+                space.Actors.Add(this);
+            Body.transform.rotation = space.transform.rotation;
             hasSpaceBinding = true;
             CapturePose();
         }
@@ -66,6 +117,7 @@ namespace GreatVoyage.Movement
         {
             if (!space)
                 return;
+            Body.transform.rotation = space.transform.rotation;
             transform.position = space.transform.TransformPoint(localPosition);
             Facing = space.transform.TransformDirection(localFacing);
         }
@@ -73,6 +125,7 @@ namespace GreatVoyage.Movement
         public void Teleport(Vector3 position, Vector3 forward)
         {
             transform.position = position;
+            HasIntent = false;
             Facing = Vector3.ProjectOnPlane(forward, Up).normalized;
             IsMoving = false;
             CapturePose();
@@ -93,14 +146,23 @@ namespace GreatVoyage.Movement
             return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask | ActorMovementProfile.EquipmentMask, destination);
         }
 
+        internal static Vector3 InputDirection(int sector)
+        {
+            int x = sector == 0 || sector == 4 ? 0 : sector < 4 ? 1 : -1;
+            int z = sector == 2 || sector == 6 ? 0 : sector < 2 || sector > 6 ? 1 : -1;
+            return new Vector3(x, 0, z).normalized;
+        }
+
         public void Move(Vector3 direction, float deltaTime)
         {
+            HasIntent = false;
             direction.y = 0;
             IsMoving = false;
             if (!MovementReady || (hasSpaceBinding && !space) || GameTime.IsPaused || direction.sqrMagnitude < .001f || deltaTime <= 0)
                 return;
             direction.Normalize();
             direction = Vector3.ProjectOnPlane(direction, Up).normalized;
+            HasIntent = true;
             Facing = direction;
             CapturePose();
             float remaining = speed * deltaTime;
@@ -108,21 +170,39 @@ namespace GreatVoyage.Movement
             while (remaining > 0)
             {
                 float distance = Mathf.Min(remaining, radius * .5f);
-                if (!MoveWithSlide(direction * distance))
+                var next = ActorContacts.Step(this, direction * distance, Profile.ContactLimit);
+                if ((next - transform.position).sqrMagnitude <= .00000001f)
                     break;
+
+                transform.position = next;
+                CapturePose();
+                IsMoving = true;
                 remaining -= distance;
             }
+
         }
 
-        private bool MoveWithSlide(Vector3 remaining)
+        internal void ApplyCorrection(Vector3 position)
+        {
+            transform.position = position;
+            CapturePose();
+        }
+
+        // Probe the same contacts as Move without publishing a pose or changing Facing.
+        internal Vector3 Probe(Vector3 input, float distance)
+        {
+            var direction = Vector3.ProjectOnPlane(input, Up).normalized;
+            return ResolveSlide(transform.position, direction * distance) - transform.position;
+        }
+
+        internal Vector3 ResolveSlide(Vector3 position, Vector3 remaining)
         {
             const float skin = .005f;
-            Vector3 origin = transform.position;
             Vector3 previousNormal = Vector3.zero;
             // Bounded sweeps handle a wall and a corner without unbounded contact iteration.
-            for (int contact = 0; contact < 3 && remaining.sqrMagnitude > .00000001f; contact++)
+            for (int contact = 0; contact < SweepLimit && remaining.sqrMagnitude > .00000001f; contact++)
             {
-                Vector3 start = transform.position;
+                Vector3 start = position;
                 float length = remaining.magnitude;
                 bool blocked = Sweep(start, remaining, length + skin, out RaycastHit hit);
                 float travel = blocked ? Mathf.Clamp(hit.distance - skin, 0, length) : length;
@@ -135,8 +215,7 @@ namespace GreatVoyage.Movement
                     // Ground following can add height: validate the actual 3D path too.
                     if (groundedMove.sqrMagnitude > .00000001f && Sweep(start, groundedMove, groundedMove.magnitude, out _))
                         break;
-                    transform.position = grounded;
-                    CapturePose();
+                    position = grounded;
                 }
 
                 if (!blocked)
@@ -156,9 +235,7 @@ namespace GreatVoyage.Movement
                 previousNormal = normal;
             }
 
-            bool moved = (transform.position - origin).sqrMagnitude > .00000001f;
-            IsMoving |= moved;
-            return moved;
+            return position;
         }
 
         private bool Sweep(Vector3 feet, Vector3 displacement, float distance, out RaycastHit hit)

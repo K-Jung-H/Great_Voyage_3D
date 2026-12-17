@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GreatVoyage.Zones;
 using UnityEngine;
 
 namespace GreatVoyage.Grid
@@ -16,7 +17,46 @@ namespace GreatVoyage.Grid
 
         [SerializeField] private Region[] regions = Array.Empty<Region>();
         [SerializeField, HideInInspector] private List<ShipCellGrid.Cell> bakedCells = new();
-        public IReadOnlyList<ShipCellGrid.Cell> BakedCells => bakedCells;
+
+        public IEnumerable<ShipCellGrid.Cell> GetPlaceableCells(SimulationZone zone, float cellSize)
+        {
+            var reserved = new List<Bounds>();
+            foreach (var portal in zone.GetComponentsInChildren<ZonePortal>(true))
+            {
+                var toZone = zone.transform.worldToLocalMatrix * portal.transform.localToWorldMatrix;
+                var trigger = portal.TriggerBounds;
+                var area = new Bounds(toZone.MultiplyPoint3x4(trigger.center), Vector3.zero);
+                for (int i = 0; i < 8; i++)
+                {
+                    var sign = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                    area.Encapsulate(toZone.MultiplyPoint3x4(trigger.center + Vector3.Scale(trigger.extents, sign)));
+                }
+
+                reserved.Add(area);
+            }
+
+            // Ignore shared faces and transform roundoff along the grid boundary.
+            var size = Vector3.one * (cellSize * .9999f);
+            foreach (var cell in bakedCells)
+            {
+                var center = ((Vector3)cell.index + Vector3.one * .5f) * cellSize;
+                if (!Overlaps(new Bounds(center, size), reserved))
+                {
+                    yield return cell;
+                }
+            }
+        }
+
+        private static bool Overlaps(Bounds cell, List<Bounds> reserved)
+        {
+            foreach (var area in reserved)
+            {
+                if (area.Intersects(cell))
+                    return true;
+            }
+
+            return false;
+        }
 
 #if UNITY_EDITOR
         private void OnValidate()

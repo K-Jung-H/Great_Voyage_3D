@@ -38,6 +38,18 @@ namespace GreatVoyage.Ships
         public bool TryGetZone(string id, out SimulationZone zone) => runtime.TryGetZone(id, out zone);
         public bool TryGetPortal(ShipSpaceType type, string id, out ZonePortal portal) => runtime.TryGetPortal(type, id, out portal);
 
+        public RouteStatus PlanRoute(SimulationZone origin, Vector3 localStart,
+            SimulationZone destination, Vector3 localGoal, out Route route,
+            Dictionary<LocalNavigation, int> dependencies = null)
+        {
+            route = null;
+            if (!Ready)
+                return RouteStatus.NotReady;
+
+            return RoutePlanner.Plan(navigation, runtime.Connections, origin, localStart,
+                destination, localGoal, out route, dependencies);
+        }
+
         public bool TryMoveActor(PlanarActor actor, SimulationZone destination, Vector3 localArrival, Vector3 localForward)
         {
             if (GameTime.IsPaused || !Ready || !actor || !destination ||

@@ -200,6 +200,13 @@ namespace GreatVoyage.Navigation
             return true;
         }
 
+        internal bool CanWalkStraight(Vector3 position, Vector3 goal)
+        {
+            float snap = Mathf.Max(.1f, settings.voxelSize * 2);
+            return Ready && !Dirty && NavMesh.SamplePosition(position, out var start, snap, Filter) &&
+                !NavMesh.Raycast(start.position, goal, out _, Filter);
+        }
+
         public bool TryCalculateWorldPath(Vector3 worldStart, Vector3 worldGoal, out LocalNavigationPath result, out string error)
         {
             result = null;
@@ -212,7 +219,7 @@ namespace GreatVoyage.Navigation
                 Zone.transform.InverseTransformPoint(worldGoal), out result, out error);
         }
 
-        private static bool IsFinite(Vector3 point) =>
+        internal static bool IsFinite(Vector3 point) =>
             float.IsFinite(point.x) && float.IsFinite(point.y) && float.IsFinite(point.z);
 
         public void Dispose()
