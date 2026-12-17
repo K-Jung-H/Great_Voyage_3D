@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using GreatVoyage.Grid;
 using GreatVoyage.Movement;
 using GreatVoyage.Ships;
 using GreatVoyage.Zones;
@@ -13,7 +15,9 @@ namespace GreatVoyage.Navigation
         private ZoneSceneLoader loader;
         private ShipInstance ship;
         private SpaceNavigation navigation;
-        private readonly CrewGroup group = new();
+        private CrewGroup group;
+        private PlayerInteraction interaction;
+        private FurnitureSelection selection;
         private CrewGroup.Member selected;
         private CrewMovement crew => selected?.Movement;
         private PlanarActor actor => crew?.Actor;
@@ -23,11 +27,15 @@ namespace GreatVoyage.Navigation
         private string hint;
         private ZonePortal[] portals;
         private GUIStyle label;
+        private readonly List<Rect> badges = new();
 
         internal void Bind(ZoneSceneLoader owner, ShipInstance vessel)
         {
             loader = owner;
             ship = vessel;
+            group = vessel.Crew;
+            interaction = FindAnyObjectByType<PlayerInteraction>();
+            selection = interaction ? interaction.GetComponent<FurnitureSelection>() : null;
             navigation = vessel.GetComponent<SpaceNavigation>();
             loader.CurrentZoneChanged += ChangeZone;
             loader.EnvironmentReleased += Clear;
@@ -51,7 +59,11 @@ namespace GreatVoyage.Navigation
 
         private void Clear()
         {
-            group.Clear();
+            if (interaction)
+            {
+                interaction.CloseCrewMenu();
+            }
+            group?.Clear();
             selected = null;
             route = null;
             hint = status = null;
@@ -82,18 +94,24 @@ namespace GreatVoyage.Navigation
 
         private void LateUpdate()
         {
+            if (crew != null && !actor)
+            {
+                Select(group.Members.Count > 0 ? group.Members[0] : null);
+            }
             if (crew == null || !loader || !loader.Ready)
                 return;
 
             crew.InspectDirections = vectors && crew.Zone == loader.CurrentZone;
-            group.Tick(GameTime.DeltaTime, loader.CurrentZone);
-            crew.InspectDirections = false;
             if (route != crew.Path)
                 ShowPlan();
         }
 
         private void Select(CrewGroup.Member member)
         {
+            if (crew != null)
+            {
+                crew.InspectDirections = false;
+            }
             selected = member;
             route = null;
             hint = status = null;
@@ -145,6 +163,20 @@ namespace GreatVoyage.Navigation
             if (GameTime.IsPaused || loader.PlayerInput.TransitionLocked)
                 return;
 
+            if (keys.gKey.wasPressedThisFrame && selected != null)
+            {
+                interaction?.CloseCrewMenu();
+                selected.Work.Cancel();
+                hint = status = null;
+                return;
+            }
+            if (loader.PlayerInput.ChoosingWork)
+                return;
+            if (keys.fKey.wasPressedThisFrame)
+            {
+                IssueWork();
+                return;
+            }
             if (keys.digit6Key.wasPressedThisFrame)
                 PickCrew();
             else if (keys.digit7Key.wasPressedThisFrame && selected != null)
@@ -156,6 +188,14 @@ namespace GreatVoyage.Navigation
             {
                 foreach (var member in group.Members)
                 {
+                    if (member.Work.Active)
+                    {
+                        if (keys.digit9Key.wasPressedThisFrame)
+                        {
+                            member.Work.Cancel();
+                        }
+                        continue;
+                    }
                     if (keys.digit8Key.wasPressedThisFrame)
                         member.Movement.Resume();
                     else if (member.Movement.Active)
@@ -179,8 +219,16 @@ namespace GreatVoyage.Navigation
 
                 if (TryPick(out var point))
                 {
+                    selected.Work.Cancel();
                     crew.MoveTo(loader.CurrentZone, point);
                     ShowPlan();
+                }
+            }
+            else if (selected != null && selected.Work.Active)
+            {
+                if (keys.digit5Key.wasPressedThisFrame)
+                {
+                    selected.Work.Cancel();
                 }
             }
             else if (keys.digit3Key.wasPressedThisFrame)
@@ -197,6 +245,24 @@ namespace GreatVoyage.Navigation
             else if (keys.digit5Key.wasPressedThisFrame && crew != null && crew.Active)
             {
                 crew.Stop();
+            }
+        }
+
+        private void IssueWork()
+        {
+            hint = "Select crew and point at usable furniture";
+            if (selected == null || !selection || !interaction || Mouse.current == null ||
+                EventSystem.current && EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            var camera = loader.PlayerInput.ViewCamera;
+            var cursor = Mouse.current.position.ReadValue();
+            if (!camera.pixelRect.Contains(cursor))
+                return;
+            var item = selection.Pick(camera.ScreenPointToRay(cursor), camera.farClipPlane, loader.CurrentZone, ship.Grid);
+            if (interaction.ChooseForCrew(selected.Work, item))
+            {
+                hint = status = null;
             }
         }
 
@@ -253,6 +319,11 @@ namespace GreatVoyage.Navigation
         {
             hint = null;
             route = crew.Path;
+            if (!crew.Destination)
+            {
+                status = null;
+                return;
+            }
             status = $"{crew.Zone.Id}  >  {crew.Destination.Id}";
             if (route == null)
                 return;
@@ -274,6 +345,42 @@ namespace GreatVoyage.Navigation
             }
 
             status += $"\n{route.TotalLength:F2} m     Transfers {transitions}{stairs}     Corners {waypoints}";
+        }
+
+        private static string Describe(CrewGroup.Member member)
+        {
+            var job = member.Work;
+            if (job.Working)
+                return $"{job.Requested} {job.Seconds:F1}s";
+            if (job.Active)
+                return (job.Waiting ? "Waiting " : "Move > ") + job.Requested;
+            return member.Movement.Active ? "Move" : "Idle";
+        }
+
+        private void DrawMember(CrewGroup.Member member, Vector2 position)
+        {
+            bool compact = group.Members.Count > 12 && selected != member;
+            string prefix = member == selected ? "> " : "";
+            string title = compact ? $"#{member.Id}" : $"{prefix}#{member.Id}  {Describe(member)}";
+            float width = label.CalcSize(new GUIContent(title)).x + 14;
+            var rect = new Rect(position.x - width / 2, position.y - 78, width, 20);
+            if (!compact)
+            {
+                for (int i = 0; i < badges.Count; i++)
+                {
+                    if (rect.Overlaps(badges[i]))
+                    {
+                        rect.y = badges[i].y - 22;
+                        i = -1;
+                    }
+                }
+                if (rect.y < position.y - 80)
+                {
+                    Fill(new Rect(rect.center.x, rect.yMax, 1, position.y - 40 - rect.yMax), Color.gray, 0);
+                }
+                badges.Add(rect);
+            }
+            Badge(rect, title);
         }
 
         private void OnGUI()
@@ -323,10 +430,13 @@ namespace GreatVoyage.Navigation
                 }
             }
 
+            badges.Clear();
             foreach (var member in group.Members)
             {
-                if (member.Movement.Zone == zone && Project(camera, member.Movement.Actor.transform.position, out var pos))
-                    Badge(new Rect(pos.x - 19, pos.y + 12, 38, 20), (member == selected ? "> " : "") + member.Id);
+                if (member.Movement.Actor && member.Movement.Zone == zone && Project(camera, member.Movement.Actor.transform.position, out var pos))
+                {
+                    DrawMember(member, pos);
+                }
             }
 
             if (vectors && selected != null && selected.Visual.enabled)
@@ -335,8 +445,11 @@ namespace GreatVoyage.Navigation
             DrawGoal(camera, zone);
             var message = stale ? "Route invalidated   /   3 to recalculate" : status;
             string text = zone.Id + "    |    1 Add   2 Goal   3 Retry   0 Clear\n6 Select   7 Remove   8 All move   9 All stop\n4 Move   5 Stop   V Vectors";
+            text += "   F Work   G Cancel";
             if (crew != null)
-                text += $"     |     #{selected.Id} {crew.Zone.Id}   {crew.State}";
+            {
+                text += $"\n#{selected.Id} {crew.Zone.Id}   {(selected.Work.Active ? Describe(selected) : crew.State)}";
+            }
             if (!string.IsNullOrEmpty(message))
             {
                 text += "\n" + message;
@@ -351,7 +464,8 @@ namespace GreatVoyage.Navigation
                 text += $"\n{GoalLabel}   Left {actor.RemainingTransfers} stairs / {actor.RemainingCorners} corners";
 
             float height = label.CalcSize(new GUIContent(text)).y + 14;
-            Badge(new Rect(12, Screen.height - height - 12, Mathf.Min(480, Screen.width - 24), height), text);
+            float bottom = loader.PlayerInput.ChoosingWork ? 145 : 12;
+            Badge(new Rect(12, Screen.height - height - bottom, Mathf.Min(480, Screen.width - 24), height), text);
         }
 
         private string GoalLabel => $"Goal   {crew.Destination.Id}   X {crew.Goal.x:F2}   Z {crew.Goal.z:F2}";

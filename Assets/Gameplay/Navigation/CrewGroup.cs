@@ -12,6 +12,7 @@ namespace GreatVoyage.Navigation
         {
             internal readonly int Id;
             internal readonly CrewMovement Movement;
+            internal readonly CrewWork Work;
             internal readonly SimulationZone Origin;
             internal readonly Vector3 Start;
             internal readonly SpriteRenderer Visual;
@@ -21,6 +22,7 @@ namespace GreatVoyage.Navigation
                 Id = id;
                 actor.ContactId = id;
                 Movement = new CrewMovement(ship, actor);
+                Work = new CrewWork(ship, Movement);
                 Origin = actor.CurrentSpace;
                 Start = actor.SpacePosition;
                 Visual = visual;
@@ -46,6 +48,7 @@ namespace GreatVoyage.Navigation
             var actor = member.Movement.Actor;
             if (actor)
             {
+                member.Work.Cancel();
                 actor.gameObject.SetActive(false);
                 Object.Destroy(actor.gameObject);
             }
@@ -57,18 +60,30 @@ namespace GreatVoyage.Navigation
                 Remove(members[members.Count - 1]);
         }
 
-        internal void Tick(float deltaTime, SimulationZone visible)
+        internal void Tick(float deltaTime)
         {
             if (deltaTime <= 0 || GameTime.IsPaused)
                 return;
 
+            for (int i = members.Count - 1; i >= 0; i--)
+            {
+                if (!members[i].Movement.Actor)
+                {
+                    members.RemoveAt(i);
+                }
+            }
+
             foreach (var member in members)
+            {
+                member.Work.Prepare(deltaTime);
                 member.Movement.Prepare(deltaTime);
+            }
 
             foreach (var member in members)
             {
                 member.Movement.Commit();
-                member.Visual.enabled = member.Movement.Zone == visible;
+                member.Work.Commit(deltaTime);
+                member.Visual.enabled = member.Movement.Zone.IsVisible;
             }
         }
     }

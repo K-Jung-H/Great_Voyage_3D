@@ -15,7 +15,9 @@ ShipCellGrid가 확정 변경의 진입점이다. FurnitureState는 불변 배�
 
 ## 선택과 배치
 
-FurnitureSelection.Pick은 현재 공간의 Collider와 등록 가구를 판별하고 지형 차폐를 처리한다. Select/Selected/Changed가 일반 플레이와 편집의 공통 선택 상태다. 배치 후보는 별도로 배치면 교점에서 Cell로 계산한다.
+R6-2부터 물리 Collider가 없는 가구는 등록 시 Renderer를 참조하고 포인터 선택 시 각 로컬 Bounds와 광선의 교점을 기존 지형·가구의 최근접 거리와 비교한다. 작업 Trigger 자체는 선택하지 않는다. 낚시터의 작업 위치는 Prefab의 FurnitureFootprint에 등록하며 앵커는 Trigger가 있으면 그 안에 배치한다. 작업 시작은 실제 몸체 중첩과 지정 위치·방향을 다시 검사한다.
+
+R5 기준 FurnitureSelection.Pick은 현재 공간의 Collider와 등록 가구를 판별하고 지형 차폐를 처리한다. Select/Selected/Changed가 일반 플레이와 편집의 공통 선택 상태다. 배치 후보는 별도로 배치면 교점에서 Cell로 계산한다. [R6 설계](Design/TechnicalDesign.md#r6-design)에서는 편집 선택을 유지하고 일반 플레이의 상호작용 후보와 강조를 분리한다.
 
 유효 Cell·소속 공간·다른 가구의 점유가 배치 조건이다. 이동 시 자기 점유는 제외한다. 가구끼리의 형상 겹침만으로 거절하지 않는다. 설치·이동·회전 시 현재 카탈로그의 수직 BoxCollider 각각을 Cell 크기와 회전에 맞추고 같은 공간의 플레이어·선원 CapsuleCollider와 중첩되면 ActorOverlap으로 거절한다. 캐릭터는 Cell을 점유하지 않는다. 공간 변경·해제·복원·가구 제거 시 관련 선택과 편집 상태를 정리한다.
 

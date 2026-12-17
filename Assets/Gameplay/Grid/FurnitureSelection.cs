@@ -87,6 +87,33 @@ namespace GreatVoyage.Grid
                 result = item && item.Owner == owner && item.Zone == visibleZone &&
                     owner.TryGetFurniture(item.InstanceId, out var registered) && registered == item ? item : null;
             }
+            // Walkable furniture has no solid raycast target. Never pick its work trigger.
+            if (owner)
+            {
+                foreach (var item in owner.Furniture)
+                {
+                    if (!item || item.Zone != visibleZone || item.PickSurfaces == null)
+                        continue;
+
+                    foreach (var surface in item.PickSurfaces)
+                    {
+                        if (!surface || !surface.enabled || !surface.gameObject.activeInHierarchy)
+                            continue;
+
+                        var local = surface.transform;
+                        var localRay = new Ray(local.InverseTransformPoint(ray.origin), local.InverseTransformVector(ray.direction));
+                        if (!surface.localBounds.IntersectRay(localRay, out float depth))
+                            continue;
+
+                        float range = Vector3.Distance(ray.origin, local.TransformPoint(localRay.GetPoint(depth)));
+                        if (range < nearest)
+                        {
+                            nearest = range;
+                            result = item;
+                        }
+                    }
+                }
+            }
             return result;
         }
     }

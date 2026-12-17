@@ -9,6 +9,8 @@ namespace GreatVoyage.Movement
         [SerializeField] private InputActionAsset input;
         [SerializeField] private Camera view;
         public Camera ViewCamera => view;
+        internal bool ChoosingWork { get; set; }
+        internal bool MoveRequested { get; private set; }
         [SerializeField] private float distance = 12;
         [SerializeField] private float pitch = 45;
         [SerializeField] private float sensitivity = .2f;
@@ -71,6 +73,7 @@ namespace GreatVoyage.Movement
         }
         private void Update()
         {
+            MoveRequested = false;
             if (move == null) return;
             if(inputLock > 0)
             {
@@ -123,11 +126,12 @@ namespace GreatVoyage.Movement
                 }
             }
             dragging = rotate;
-            if (rotating)
+            Vector2 raw = move.ReadValue<Vector2>();
+            MoveRequested = !ChoosingWork && (Mathf.Abs(raw.x) > .25f || Mathf.Abs(raw.y) > .25f);
+            if (rotating || ChoosingWork)
                 actor.Move(Vector3.zero, GameTime.DeltaTime);
             else
             {
-                Vector2 raw = move.ReadValue<Vector2>();
                 Vector2 digital = new(Mathf.Abs(raw.x) > .25f ? Mathf.Sign(raw.x) : 0,
                     Mathf.Abs(raw.y) > .25f ? Mathf.Sign(raw.y) : 0);
                 Vector3 direction = ResolveDirection(digital, cameraSector);

@@ -47,7 +47,7 @@ namespace GreatVoyage.Grid
                         error = "Missing prefab/footprint: " + definition.TypeId;
                         break;
                     }
-                    if (!footprint.Validate(out error))
+                    if (!footprint.Validate(out error) || !definition.ValidateWork(footprint, out error))
                     {
                         error = definition.TypeId + ": " + error;
                         break;

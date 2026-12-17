@@ -34,6 +34,45 @@ namespace GreatVoyage.Navigation
         internal Vector3 Goal { get; private set; }
         internal bool Active { get; private set; }
         internal bool Running => Active && Path != null;
+
+        internal float RemainingDistance()
+        {
+            if (Path == null)
+                return float.PositiveInfinity;
+
+            float length = 0;
+            for (int i = segment; i < Path.Segments.Count; i++)
+            {
+                var step = Path.Segments[i];
+                if (step.IsTransition)
+                    continue;
+                if (i != segment)
+                {
+                    length += (float)step.Walk.Length;
+                    continue;
+                }
+                var points = step.Walk.Corners;
+                var from = Position;
+                for (int j = corner; j < points.Count; j++)
+                {
+                    length += Vector3.Distance(from, points[j]);
+                    from = points[j];
+                }
+            }
+            return length;
+        }
+
+        internal void ClearGoal()
+        {
+            Stop("Idle");
+            Path = null;
+            Destination = null;
+            dependencies.Clear();
+            actor.RemainingTransfers = 0;
+            actor.RemainingCorners = 0;
+            pendingTransfer = null;
+            moveTime = 0;
+        }
         internal string State { get; private set; } = "Idle";
         internal Vector3 TargetDirection { get; private set; }
         internal Vector3 Input { get; private set; }

@@ -161,21 +161,12 @@ namespace GreatVoyage.Grid
                 ? $"Q/E: furniture [{furniture.TypeId}]   Click: place / pick up   R: rotate   Delete: remove   Esc: exit"
                 : "Tab or button: enter ship edit");
             var mouse = Mouse.current;
-            if (!zones.Ready || mouse == null || OverUI)
+            if (!editing || !zones.Ready || mouse == null || OverUI)
             {
                 view.HideCandidate();
                 return;
             }
             var ray = zones.PlayerInput.ViewCamera.ScreenPointToRay(mouse.position.ReadValue());
-            if (!editing)
-            {
-                if (!zones.PlayerInput.TransitionLocked && mouse.leftButton.wasPressedThisFrame)
-                {
-                    selection.Select(selection.Pick(ray, zones.PlayerInput.ViewCamera.farClipPlane, zones.CurrentZone, grid));
-                }
-
-                return;
-            }
             view.HideCandidate();
             if (movingId != null && !grid.TryGetFurniture(movingId, out _))
             {

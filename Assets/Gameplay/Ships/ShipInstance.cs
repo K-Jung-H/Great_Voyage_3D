@@ -26,6 +26,8 @@ namespace GreatVoyage.Ships
         private bool ownsSync, quitting, acquired;
 
         public Transform Carrier => carrier;
+        internal ShipCellGrid Grid => grid;
+        internal CrewGroup Crew { get; } = new();
         public ShipDefinition Definition => definition;
         public IReadOnlyList<SimulationZone> Zones => runtime.Zones;
         public LoadState State { get; private set; }
@@ -135,6 +137,14 @@ namespace GreatVoyage.Ships
                 PublishPoses();
         }
 
+        private void LateUpdate()
+        {
+            if (Ready)
+            {
+                Crew.Tick(GameTime.DeltaTime);
+            }
+        }
+
         private void PublishPoses()
         {
             foreach (var zone in Zones)
@@ -155,6 +165,7 @@ namespace GreatVoyage.Ships
             if (!acquired)
                 return;
             acquired = false;
+            Crew.Clear();
             try
             {
                 Releasing?.Invoke();

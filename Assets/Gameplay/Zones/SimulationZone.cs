@@ -37,8 +37,17 @@ namespace GreatVoyage.Zones
 
         private void LateUpdate()
         {
-            if (Actors.Count > 1 && !GameTime.IsPaused)
+            float deltaTime = GameTime.DeltaTime;
+            if (deltaTime <= 0)
+                return;
+            if (Actors.Count > 1)
+            {
                 ActorContacts.Separate(this);
+            }
+            foreach (var actor in Actors)
+            {
+                actor.Assignment?.TickWork(actor, deltaTime);
+            }
         }
 
         public void NotifyChanged(SpaceChange changes)

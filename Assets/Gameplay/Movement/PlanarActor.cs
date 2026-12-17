@@ -21,6 +21,10 @@ namespace GreatVoyage.Movement
         public int TerrainLayers => movementProfile.TerrainLayers;
         public Vector3 Facing { get; private set; } = Vector3.forward;
         public bool IsMoving { get; private set; }
+        public Grid.FurnitureStateMachine Assignment { get; internal set; }
+        public ActorStateType AssignedState => Assignment?.GetWork(this) ?? ActorStateType.None;
+        public ActorStateType CurrentState => Assignment != null && Assignment.IsWorking(this)
+            ? AssignedState : IsMoving ? ActorStateType.Move : ActorStateType.Idle;
         public bool MovementReady => isActiveAndEnabled && movementProfile && movementProfile.Validate(out _);
 
         public void ConfigureMovement(ActorMovementProfile profile)
@@ -66,6 +70,7 @@ namespace GreatVoyage.Movement
 
         private void OnDisable()
         {
+            Assignment?.Release(this);
             if (space)
                 space.Actors.Remove(this);
         }
@@ -122,13 +127,18 @@ namespace GreatVoyage.Movement
             Facing = space.transform.TransformDirection(localFacing);
         }
 
+        internal void Face(Vector3 forward)
+        {
+            Facing = Vector3.ProjectOnPlane(forward, Up).normalized;
+            CapturePose();
+        }
+
         public void Teleport(Vector3 position, Vector3 forward)
         {
             transform.position = position;
             HasIntent = false;
-            Facing = Vector3.ProjectOnPlane(forward, Up).normalized;
             IsMoving = false;
-            CapturePose();
+            Face(forward);
         }
 
         public bool TryGetArrival(Vector3 requested, out Vector3 grounded)

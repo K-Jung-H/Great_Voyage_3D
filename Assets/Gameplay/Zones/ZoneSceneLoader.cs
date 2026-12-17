@@ -16,6 +16,7 @@ namespace GreatVoyage.Zones
         [SerializeField] private PlayerCameraMovement playerInput;
         [SerializeField] private string initialZoneId;
         private SimulationZone current;
+        private ZonePortal[] currentPortals = Array.Empty<ZonePortal>();
         private bool inputCaptured, inputWasEnabled, attached;
 
         public string CurrentZoneId { get; private set; }
@@ -145,12 +146,23 @@ namespace GreatVoyage.Zones
                 }
         }
 
+        internal bool AtPortal()
+        {
+            foreach (var portal in currentPortals)
+            {
+                if (portal && portal.isActiveAndEnabled && portal.Contains(player.position))
+                    return true;
+            }
+            return false;
+        }
+
         private void SetCurrent(SimulationZone zone)
         {
             var actor = player.GetComponent<PlanarActor>();
             if (actor.CurrentSpace != zone)
                 actor.BindSpace(zone);
             current = zone;
+            currentPortals = zone.GetComponentsInChildren<ZonePortal>(true);
             CurrentZoneId = zone.Id;
             foreach (var item in ship.Zones)
                 item.SetVisible(item == zone);
@@ -180,6 +192,7 @@ namespace GreatVoyage.Zones
             bool notify = attached;
             attached = false;
             current = null;
+            currentPortals = Array.Empty<ZonePortal>();
             State = isActiveAndEnabled ? LoadState.Loading : LoadState.Disabled;
             RestoreInput();
             if (ship)
