@@ -105,6 +105,12 @@ namespace GreatVoyage.Grid
 
         private void LateUpdate()
         {
+            var restored = player.Assignment;
+            if (restored != null && approach?.Item != restored.Item)
+            {
+                Clear();
+                approach = new WorkApproach(player, restored, restored.GetAnchor(player));
+            }
             if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady || !zones.PlayerInput.isActiveAndEnabled ||
                 zones.PlayerInput.TransitionInProgress || zones.AtPortal())
             {

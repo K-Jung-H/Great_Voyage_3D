@@ -68,6 +68,11 @@ namespace GreatVoyage.Navigation
 
         internal void Prepare(float deltaTime)
         {
+            var restored = Actor.Assignment;
+            if (restored != null && restored != machine && Request(restored.Item, restored.GetWork(Actor)))
+            {
+                approach = new WorkApproach(Actor, restored, restored.GetAnchor(Actor));
+            }
             if (!Active)
                 return;
             if (!ship.Grid.TryGetFurniture(instanceId, out var item) || !item || !item.isActiveAndEnabled ||

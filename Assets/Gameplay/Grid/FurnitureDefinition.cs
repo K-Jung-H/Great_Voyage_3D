@@ -20,6 +20,7 @@ namespace GreatVoyage.Grid
         [SerializeField] private GameObject prefab;
         [SerializeField] private int maxHp;
         [SerializeField, Range(0, 100)] private int repairPercent = 60;
+        [SerializeField, Min(1)] private int repairHpPerSecond = 5;
         [SerializeField] private bool playerInteractable;
         [SerializeField] private bool crewInteractable;
         [SerializeField] private WorkRequirement[] requirements = Array.Empty<WorkRequirement>();
@@ -29,6 +30,7 @@ namespace GreatVoyage.Grid
         public string TypeId => typeId;
         public int MaxHp => maxHp;
         public int RepairPercent => repairPercent;
+        public int RepairHpPerSecond => repairHpPerSecond;
         public bool IsDecorative => maxHp == 0;
         public bool PlayerInteractable => playerInteractable;
         public bool CrewInteractable => crewInteractable;
@@ -54,7 +56,8 @@ namespace GreatVoyage.Grid
             foreach (var work in requirements)
             {
                 if (work.state is ActorStateType.None or ActorStateType.Idle or ActorStateType.Move ||
-                    !Enum.IsDefined(typeof(ActorStateType), work.state) || !types.Add(work.state) || work.maxWorkers < 1)
+                    !Enum.IsDefined(typeof(ActorStateType), work.state) || !types.Add(work.state) || work.maxWorkers < 1 ||
+                    work.state == ActorStateType.Repair && repairHpPerSecond < 1)
                 {
                     error = "Invalid work requirement: " + work.state;
                     return false;

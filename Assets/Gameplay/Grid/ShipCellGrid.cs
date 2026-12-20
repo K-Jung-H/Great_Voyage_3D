@@ -417,6 +417,7 @@ namespace GreatVoyage.Grid
         private sealed class PreparedFurniture
         {
             public FurnitureState.Entry Entry;
+            public FurnitureRecord Snapshot;
             public FurnitureDefinition Definition;
             public SimulationZone Zone;
             public FurniturePlacement Item;
@@ -429,17 +430,21 @@ namespace GreatVoyage.Grid
                 throw new InvalidOperationException("Furniture is not initialized.");
             }
 
-            var layout = new FurnitureLayout { owner_id = ownerId };
+            var layout = new FurnitureLayout { version = 2, owner_id = ownerId };
             foreach (var entry in state.Entries)
             {
-                layout.furniture.Add(new FurnitureRecord
+                var record = new FurnitureRecord
                 {
                     instance_id = entry.InstanceId,
                     type_id = entry.TypeId,
                     zone_id = entry.ZoneId,
                     anchor = entry.Anchor,
                     turns = entry.Turns
-                });
+                };
+                if (!TryGetFurniture(entry.InstanceId, out var item) || !item)
+                    throw new InvalidOperationException("Missing furniture instance.");
+                item.Machine?.Capture(record);
+                layout.furniture.Add(record);
             }
 
             layout.furniture.Sort((a, b) => string.CompareOrdinal(a.instance_id, b.instance_id));
@@ -452,7 +457,7 @@ namespace GreatVoyage.Grid
             plan = new List<PreparedFurniture>();
             candidate = new FurnitureState();
             error = null;
-            if (layout == null || layout.version != 1 || layout.furniture == null ||
+            if (layout == null || layout.version is not (1 or 2) || layout.furniture == null ||
                 string.IsNullOrWhiteSpace(ownerId) || layout.owner_id != ownerId || loadedZones.Count == 0)
             {
                 error = "Unsupported layout, owner mismatch, or Zones not loaded.";
@@ -466,6 +471,7 @@ namespace GreatVoyage.Grid
             if (!catalog.Validate(out error))
                 return false;
             var target = new List<Vector3Int>();
+            var workers = new HashSet<string>(StringComparer.Ordinal);
             foreach (var record in layout.furniture)
             {
                 if (record == null || string.IsNullOrWhiteSpace(record.instance_id) ||
@@ -477,6 +483,11 @@ namespace GreatVoyage.Grid
                 if (!catalog.TryGet(record.type_id, out var definition))
                 {
                     error = "Unknown type_id: " + record.type_id;
+                    return false;
+                }
+                if (layout.version == 2 && !record.ValidState(definition, workers))
+                {
+                    error = "Invalid furniture state: " + record.instance_id;
                     return false;
                 }
                 if (!TryGetZone(record.zone_id, out var zone))
@@ -498,7 +509,11 @@ namespace GreatVoyage.Grid
                 var entry = new FurnitureState.Entry(record.instance_id, record.type_id,
                     record.zone_id, record.anchor, record.turns, target);
                 candidate.Commit(entry);
-                plan.Add(new PreparedFurniture { Entry = entry, Definition = definition, Zone = zone });
+                plan.Add(new PreparedFurniture
+                {
+                    Entry = entry, Definition = definition, Zone = zone,
+                    Snapshot = layout.version == 2 ? record : null
+                });
             }
             return true;
         }
@@ -669,6 +684,23 @@ namespace GreatVoyage.Grid
                     }
 
                     Physics.SyncTransforms();
+                    if (replaceExisting)
+                    {
+                        var actors = new Dictionary<string, Movement.PlanarActor>();
+                        foreach (var space in loadedZones.Values)
+                        {
+                            foreach (var actor in space.Actors)
+                            {
+                                if (actor && actor.MovementReady)
+                                    actors.Add(actor.WorkId, actor);
+                            }
+                        }
+                        foreach (var prepared in plan)
+                        {
+                            if (prepared.Snapshot != null)
+                                prepared.Item.RestoreWork(prepared.Snapshot, actors);
+                        }
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -699,6 +731,11 @@ namespace GreatVoyage.Grid
                 previousObjects.Release();
                 if (replaceExisting)
                 {
+                    foreach (var prepared in plan)
+                    {
+                        prepared.Item.Machine?.AttachWorkers();
+                    }
+
                     foreach (var zoneId in previousState.FindChangedZones(candidate))
                     {
                         NotifyGeometryChanged(FurnitureChangeKind.ReplaceAll, zoneId);

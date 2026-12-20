@@ -21,6 +21,7 @@ namespace GreatVoyage.Movement
         public int TerrainLayers => movementProfile.TerrainLayers;
         public Vector3 Facing { get; private set; } = Vector3.forward;
         public bool IsMoving { get; private set; }
+        internal string WorkId { get; } = System.Guid.NewGuid().ToString("N");
         public Grid.FurnitureStateMachine Assignment { get; internal set; }
         public ActorStateType AssignedState => Assignment?.GetWork(this) ?? ActorStateType.None;
         public ActorStateType CurrentState => Assignment != null && Assignment.IsWorking(this)

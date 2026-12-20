@@ -18,6 +18,7 @@ namespace GreatVoyage.Navigation
         private CrewGroup group;
         private PlayerInteraction interaction;
         private FurnitureSelection selection;
+        private FurniturePlacement inspected;
         private CrewGroup.Member selected;
         private CrewMovement crew => selected?.Movement;
         private PlanarActor actor => crew?.Actor;
@@ -54,11 +55,13 @@ namespace GreatVoyage.Navigation
 
         private void ChangeZone(SimulationZone zone)
         {
+            inspected = null;
             portals = zone ? zone.GetComponentsInChildren<ZonePortal>() : null;
         }
 
         private void Clear()
         {
+            inspected = null;
             if (interaction)
             {
                 interaction.CloseCrewMenu();
@@ -172,6 +175,11 @@ namespace GreatVoyage.Navigation
             }
             if (loader.PlayerInput.ChoosingWork)
                 return;
+            if (keys.hKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame || keys.kKey.wasPressedThisFrame)
+            {
+                InspectHealth(keys);
+                return;
+            }
             if (keys.fKey.wasPressedThisFrame)
             {
                 IssueWork();
@@ -248,20 +256,54 @@ namespace GreatVoyage.Navigation
             }
         }
 
-        private void IssueWork()
+        private FurniturePlacement PickFurniture()
         {
-            hint = "Select crew and point at usable furniture";
-            if (selected == null || !selection || !interaction || Mouse.current == null ||
+            if (!selection || Mouse.current == null ||
                 EventSystem.current && EventSystem.current.IsPointerOverGameObject())
-                return;
+                return null;
 
             var camera = loader.PlayerInput.ViewCamera;
             var cursor = Mouse.current.position.ReadValue();
             if (!camera.pixelRect.Contains(cursor))
+                return null;
+            return selection.Pick(camera.ScreenPointToRay(cursor), camera.farClipPlane, loader.CurrentZone, ship.Grid);
+        }
+
+        private void InspectHealth(Keyboard keys)
+        {
+            inspected = PickFurniture();
+            if (!inspected || inspected.Machine == null)
+            {
+                hint = "Point at functional furniture";
                 return;
-            var item = selection.Pick(camera.ScreenPointToRay(cursor), camera.farClipPlane, loader.CurrentZone, ship.Grid);
+            }
+
+            hint = null;
+            if (keys.hKey.wasPressedThisFrame)
+            {
+                inspected.ApplyDamage(keys.shiftKey.isPressed ? 1 : 10);
+            }
+            else if (keys.jKey.wasPressedThisFrame)
+            {
+                inspected.RestoreAtShipyard();
+            }
+            else if (inspected.CurrentHp > 0)
+            {
+                var machine = inspected.Machine;
+                machine.SetDisabled(machine.State != FurnitureStateType.Disabled);
+            }
+        }
+
+        private void IssueWork()
+        {
+            hint = "Select crew and point at usable furniture";
+            if (selected == null || !interaction)
+                return;
+
+            var item = PickFurniture();
             if (interaction.ChooseForCrew(selected.Work, item))
             {
+                inspected = item;
                 hint = status = null;
             }
         }
@@ -404,6 +446,16 @@ namespace GreatVoyage.Navigation
             {
                 DrawGoal(camera, zone);
                 return;
+            }
+
+            if (inspected && inspected.Zone == zone && inspected.Machine != null)
+            {
+                var machine = inspected.Machine;
+                var repair = ActorStateType.Repair;
+                string health = $"{inspected.TypeId}    HP {inspected.CurrentHp}/{inspected.Definition.MaxHp}    {machine.State}";
+                string demand = $"Repair {machine.Assigned(repair)}/{machine.Required(repair)}    {machine.WorkSeconds(repair):F1}s";
+                Badge(new Rect(Screen.width - 366, 12, 354, 66),
+                    health + "\n" + demand + "\nH Damage    K Disable/Enable    J Shipyard");
             }
 
             bool stale = route != null && !route.IsCurrent;

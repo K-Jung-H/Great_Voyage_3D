@@ -99,13 +99,34 @@ namespace GreatVoyage.Grid
                 QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<FurniturePlacement>() == this;
         }
 
-        public void SetHealth(int hp)
+        public int ApplyDamage(int amount)
         {
-            if (Machine == null || CurrentHp == 0)
+            if (Machine == null || GameTime.IsPaused || amount <= 0 || CurrentHp == 0)
+                return 0;
+
+            int applied = Mathf.Min(CurrentHp, amount);
+            CurrentHp -= applied;
+            Machine.RefreshDemand();
+            return applied;
+        }
+
+        internal void ApplyRepair(int amount)
+        {
+            if (Machine == null || CurrentHp == 0 || amount <= 0 || GameTime.IsPaused)
                 return;
 
-            CurrentHp = Mathf.Clamp(hp, 0, Definition.MaxHp);
+            CurrentHp += Mathf.Min(Definition.MaxHp - CurrentHp, amount);
             Machine.RefreshDemand();
+        }
+
+        public bool RestoreAtShipyard()
+        {
+            if (Machine == null || CurrentHp == Definition.MaxHp)
+                return false;
+
+            CurrentHp = Definition.MaxHp;
+            Machine.RefreshDemand();
+            return true;
         }
 
         internal void Bind(ShipCellGrid owner, FurnitureState.Entry state,
@@ -145,6 +166,12 @@ namespace GreatVoyage.Grid
                 Machine = type.CreateMachine(this);
                 Machine.RefreshDemand();
             }
+        }
+
+        internal void RestoreWork(FurnitureRecord record, System.Collections.Generic.Dictionary<string, Movement.PlanarActor> actors)
+        {
+            CurrentHp = record.hp;
+            Machine?.Restore(record, actors);
         }
 
         internal void Unbind()
