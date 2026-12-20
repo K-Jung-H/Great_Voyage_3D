@@ -154,6 +154,9 @@ namespace GreatVoyage.Navigation
             if (keys == null)
                 return;
 
+            if (loader.PlayerInput.InventoryOpen)
+                return;
+
             if (keys.digit0Key.wasPressedThisFrame)
             {
                 Clear();
@@ -165,6 +168,20 @@ namespace GreatVoyage.Navigation
 
             if (GameTime.IsPaused || loader.PlayerInput.TransitionLocked)
                 return;
+
+            // Temporary sample supplies until R23 purchases provide a source of goods.
+            if (keys.f8Key.wasPressedThisFrame)
+            {
+                var bag = loader.Player.GetComponent<PlanarActor>().Inventory;
+                foreach (var id in new[] { "jerky", "meat", "repair_tool", "sword" })
+                {
+                    if (bag.Catalog.TryGetIndex(id, out int index))
+                    {
+                        Items.InventoryTransfer.Add(bag, index, Mathf.Min(12, bag.Catalog[index].MaxStack), true);
+                    }
+                }
+                return;
+            }
 
             if (keys.gKey.wasPressedThisFrame && selected != null)
             {
@@ -300,6 +317,26 @@ namespace GreatVoyage.Navigation
             if (selected == null || !interaction)
                 return;
 
+            if (Mouse.current == null || EventSystem.current && EventSystem.current.IsPointerOverGameObject())
+                return;
+            var ray = loader.PlayerInput.ViewCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Items.FieldItem pickup = null;
+            float closest = float.PositiveInfinity;
+            foreach (var drop in loader.CurrentZone.FieldItems)
+            {
+                if (drop.HitSprite(ray, out float distance) && distance < closest)
+                {
+                    closest = distance;
+                    pickup = drop;
+                }
+            }
+            if (pickup)
+            {
+                hint = selected.Work.Collect(pickup) ? null : "No room for this item";
+                status = null;
+                return;
+            }
+
             var item = PickFurniture();
             if (interaction.ChooseForCrew(selected.Work, item))
             {
@@ -392,6 +429,8 @@ namespace GreatVoyage.Navigation
         private static string Describe(CrewGroup.Member member)
         {
             var job = member.Work;
+            if (job.Delivery != null)
+                return job.Delivery;
             if (job.Working)
                 return $"{job.Requested} {job.Seconds:F1}s";
             if (job.Active)
@@ -501,6 +540,19 @@ namespace GreatVoyage.Navigation
             if (crew != null)
             {
                 text += $"\n#{selected.Id} {crew.Zone.Id}   {(selected.Work.Active ? Describe(selected) : crew.State)}";
+                var bag = selected.Work.Bag;
+                if (bag != null && bag.Occupied > 0)
+                {
+                    text += "\nBag";
+                    for (int i = 0; i < bag.Capacity; i++)
+                    {
+                        var stack = bag[i];
+                        if (!stack.IsEmpty)
+                        {
+                            text += $"   {bag.Catalog[stack.ItemIndex].ItemId} x{stack.Count}";
+                        }
+                    }
+                }
             }
             if (!string.IsNullOrEmpty(message))
             {

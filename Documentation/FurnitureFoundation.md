@@ -29,6 +29,8 @@ R5 기준 FurnitureSelection.Pick은 현재 공간의 Collider와 등록 가구�
 
 ## 저장 및 복원 API
 
+가구 배치만 다룰 때는 아래 Grid API를 사용한다. 재고까지 함께 되돌리려면 ShipInstance의 `CaptureInventory()`와 `TryRestoreInventory(snapshot, out error)`를 사용한다. [기술 설계 10.3절](Design/TechnicalDesign.md#r7-restore)의 통합 스냅샷은 배치 v2를 포함한다. 배치만 복원할 때는 같은 ID·종류의 상자에 현재 재고를 유지하고 물품이 든 상자가 사라지는 교체를 거부한다.
+
 `CaptureLayout()`은 version=2의 FurnitureLayout을 반환한다. owner_id와 각 가구의 instance_id/type_id/zone_id/anchor/turns를 저장한다. anchor는 선박 공통 로컬 정수 Cell, turns는 0~3이다. 기능성 가구는 HP·기능 정지·수리 요청·소수점 회복량·작업 진척·배정도 보존한다. version=1은 배치만 복원하고 가구 상태를 초기화한다. 파일 저장과 슬롯 UI는 후속 범위다.
 
 `ValidateLayout`은 객체 생성 없이 전체 목록을 검사한다. `TryRestoreLayout`은 Play Mode에서 공간·초기 가구 준비 후 사용한다. 전체 검증 및 비활성 후보 객체 준비를 마친 뒤 상태와 객체를 교체하고 기존 객체를 해제한다. 실패 시 기존 배치를 유지하며 모르는 종류나 잘못된 Cell을 임의 삭제/보정하지 않는다. 빈 목록은 전체 제거를 뜻한다.

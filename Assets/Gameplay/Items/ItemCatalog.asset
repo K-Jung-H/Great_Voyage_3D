@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96494d6c5ac68ac46b450d7bc33f228b, type: 3}
+  m_Name: ItemCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Items.ItemCatalog
+  definitions:
+  - {fileID: 11400000, guid: c3a552838c2ffa540a5e1fa9cc0b282d, type: 2}
+  - {fileID: 11400000, guid: 7a035d08f3a38bd4bb2f58ff83dea6ec, type: 2}
+  - {fileID: 11400000, guid: 1b434abb53b92084abf707b804af54db, type: 2}
+  - {fileID: 11400000, guid: f467640cea3ee6f4ab8965e1deb32def, type: 2}
+  playerSlots: 12
+  crewSlots: 4

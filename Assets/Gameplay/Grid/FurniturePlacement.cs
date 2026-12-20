@@ -28,6 +28,18 @@ namespace GreatVoyage.Grid
         public SimulationZone Zone { get; private set; }
         public int CurrentHp { get; private set; }
         public FurnitureStateMachine Machine { get; private set; }
+        public Items.Inventory Storage { get; private set; }
+
+        public bool CanAccessStorage(Movement.PlanarActor actor)
+        {
+            return actor && Storage != null && Machine != null && Machine.IsWorking(actor) &&
+                Machine.GetWork(actor) == Movement.ActorStateType.Storage && InRange(actor);
+        }
+
+        internal void RetainStorage(Items.Inventory storage)
+        {
+            Storage = storage;
+        }
         public Collider InteractionArea { get; private set; }
         public FurnitureFootprint Footprint { get; private set; }
         internal Renderer[] PickSurfaces { get; private set; }
@@ -161,6 +173,10 @@ namespace GreatVoyage.Grid
             }
             PickSurfaces = solid ? null : GetComponentsInChildren<Renderer>(true);
             CurrentHp = type.MaxHp;
+            if (type.StorageSlots > 0)
+            {
+                Storage = new Items.Inventory(owner.Catalog.Items, type.StorageSlots);
+            }
             if (!type.IsDecorative)
             {
                 Machine = type.CreateMachine(this);
@@ -178,6 +194,7 @@ namespace GreatVoyage.Grid
         {
             Machine?.Close();
             Machine = null;
+            Storage = null;
             InteractionArea = null;
             PickSurfaces = null;
             entry = null;

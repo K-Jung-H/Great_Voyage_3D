@@ -63,8 +63,10 @@ namespace GreatVoyage.Zones
             {
                 if (!player || !playerInput || playerInput.transform != player)
                     throw new InvalidOperationException("Player space connection requires matching player and input references.");
-                if (!player.TryGetComponent<PlanarActor>(out _))
+                if (!player.TryGetComponent<PlanarActor>(out var actor))
                     throw new InvalidOperationException("Player requires a PlanarActor.");
+                var items = ship.Grid.Catalog.Items;
+                actor.EnsureInventory(items, items.PlayerSlots);
                 var initial = ResolveInitialZone();
                 attached = true;
                 foreach (var zone in ship.Zones)

@@ -22,6 +22,14 @@ namespace GreatVoyage.Movement
         public Vector3 Facing { get; private set; } = Vector3.forward;
         public bool IsMoving { get; private set; }
         internal string WorkId { get; } = System.Guid.NewGuid().ToString("N");
+        public Items.Inventory Inventory { get; private set; }
+
+        internal void EnsureInventory(Items.ItemCatalog catalog, int capacity)
+        {
+            if (Inventory != null && Inventory.Catalog != catalog)
+                throw new System.InvalidOperationException("Cannot change the actor's item catalog.");
+            Inventory ??= new Items.Inventory(catalog, capacity);
+        }
         public Grid.FurnitureStateMachine Assignment { get; internal set; }
         public ActorStateType AssignedState => Assignment?.GetWork(this) ?? ActorStateType.None;
         public ActorStateType CurrentState => Assignment != null && Assignment.IsWorking(this)

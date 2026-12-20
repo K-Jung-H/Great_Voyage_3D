@@ -8,6 +8,8 @@ namespace GreatVoyage.Grid
     public sealed class FurnitureCatalog : ScriptableObject
     {
         [SerializeField] private FurnitureDefinition[] definitions = Array.Empty<FurnitureDefinition>();
+        [SerializeField] private Items.ItemCatalog items;
+        public Items.ItemCatalog Items => items;
         private Dictionary<string, FurnitureDefinition> byId;
         public int Count => definitions.Length;
         public FurnitureDefinition this[int index] => definitions[index];
@@ -23,6 +25,12 @@ namespace GreatVoyage.Grid
         public bool Validate(out string error)
         {
             error = null;
+            if (!items || !items.Validate(out error))
+            {
+                error ??= "Item catalog is missing.";
+                byId = null;
+                return false;
+            }
             var validated = new Dictionary<string, FurnitureDefinition>(StringComparer.Ordinal);
             if (definitions == null || definitions.Length == 0)
             {

@@ -37,6 +37,18 @@ namespace GreatVoyage.Ships
         public event Action Prepared;
         public event Action Releasing;
 
+        public Items.InventorySnapshot CaptureInventory() => Items.InventorySnapshot.Capture(this);
+
+        public bool TryRestoreInventory(Items.InventorySnapshot snapshot, out string error)
+        {
+            if (!Application.isPlaying || !Ready || snapshot == null)
+            {
+                error = "Inventory restore requires a snapshot and an active ship.";
+                return false;
+            }
+            return grid.TryRestoreInventory(new Items.InventoryRestore(this, snapshot), out error);
+        }
+
         public bool TryGetZone(string id, out SimulationZone zone) => runtime.TryGetZone(id, out zone);
         public bool TryGetPortal(ShipSpaceType type, string id, out ZonePortal portal) => runtime.TryGetPortal(type, id, out portal);
 

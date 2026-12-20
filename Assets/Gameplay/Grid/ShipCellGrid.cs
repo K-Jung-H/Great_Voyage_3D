@@ -306,6 +306,8 @@ namespace GreatVoyage.Grid
                 return false;
             if (!objects.TryGet(instanceId, out var item) || !item)
                 return Fail(PlacementFailureCode.UnknownInstance, "Unknown furniture instance.", out failure);
+            if (item.Storage?.Occupied > 0)
+                return Fail(PlacementFailureCode.StorageNotEmpty, "Empty the storage before removal.", out failure);
             var go = item.gameObject;
             RemoveRegistered(instanceId, item);
             FurnitureObjects.DestroyOwned(go);
@@ -452,7 +454,7 @@ namespace GreatVoyage.Grid
         }
 
         private bool BuildRestorePlan(FurnitureLayout layout, out List<PreparedFurniture> plan,
-            out FurnitureState candidate, out string error)
+            out FurnitureState candidate, out string error, bool restoringInventory = false)
         {
             plan = new List<PreparedFurniture>();
             candidate = new FurnitureState();
@@ -515,6 +517,18 @@ namespace GreatVoyage.Grid
                     Snapshot = layout.version == 2 ? record : null
                 });
             }
+            if (FurnitureReady && !restoringInventory)
+            {
+                foreach (var current in Furniture)
+                {
+                    if (current.Storage?.Occupied > 0 &&
+                        (!candidate.TryGet(current.InstanceId, out var next) || next.TypeId != current.Definition.TypeId))
+                    {
+                        error = "Cannot replace occupied storage: " + current.InstanceId;
+                        return false;
+                    }
+                }
+            }
             return true;
         }
 
@@ -576,7 +590,18 @@ namespace GreatVoyage.Grid
             }
         }
 
-        public bool TryRestoreLayout(FurnitureLayout layout, out string error)
+        public bool TryRestoreLayout(FurnitureLayout layout, out string error) =>
+            TryRestoreLayout(layout, null, out error);
+
+        internal bool TryRestoreInventory(Items.InventoryRestore restore, out string error)
+        {
+            using (restore)
+            {
+                return TryRestoreLayout(restore.Layout, restore, out error);
+            }
+        }
+
+        private bool TryRestoreLayout(FurnitureLayout layout, Items.InventoryRestore restore, out string error)
         {
             error = null;
             if (!Application.isPlaying)
@@ -589,12 +614,13 @@ namespace GreatVoyage.Grid
                 error = failure.Message;
                 return false;
             }
-            if (!BuildRestorePlan(layout, out var plan, out var candidate, out error))
+            if (!BuildRestorePlan(layout, out var plan, out var candidate, out error, restore != null))
                 return false;
             GameObject staging = null;
             changing = true;
             try
             {
+                restore?.Prepare();
                 staging = FurnitureObjects.CreateStaging();
                 foreach (var prepared in plan)
                 {
@@ -615,7 +641,7 @@ namespace GreatVoyage.Grid
             {
                 changing = false;
             }
-            bool success = CommitReplacement(plan, candidate, true, out error);
+            bool success = CommitReplacement(plan, candidate, true, out error, restore);
             if (!success)
             {
                 foreach (var prepared in plan)
@@ -632,7 +658,7 @@ namespace GreatVoyage.Grid
         }
 
         private bool CommitReplacement(List<PreparedFurniture> plan, FurnitureState candidate,
-            bool replaceExisting, out string error)
+            bool replaceExisting, out string error, Items.InventoryRestore restore = null)
         {
             error = null;
             var previousObjects = objects;
@@ -662,6 +688,16 @@ namespace GreatVoyage.Grid
                     foreach (var prepared in plan)
                     {
                         replacement.Bind(this, prepared.Item, prepared.Entry, prepared.Definition, prepared.Zone);
+                        if (restore != null && prepared.Item.Storage != null)
+                        {
+                            prepared.Item.RetainStorage(restore.Storage(prepared.Entry.InstanceId));
+                        }
+                        else if (replaceExisting && prepared.Item.Storage != null &&
+                            previousObjects.TryGet(prepared.Entry.InstanceId, out var prior) &&
+                            prior.Definition == prepared.Definition)
+                        {
+                            prepared.Item.RetainStorage(prior.Storage);
+                        }
                     }
 
                     if (replaceExisting)
@@ -731,10 +767,12 @@ namespace GreatVoyage.Grid
                 previousObjects.Release();
                 if (replaceExisting)
                 {
+                    restore?.Commit();
                     foreach (var prepared in plan)
                     {
                         prepared.Item.Machine?.AttachWorkers();
                     }
+                    restore?.ResumeDeliveries();
 
                     foreach (var zoneId in previousState.FindChangedZones(candidate))
                     {

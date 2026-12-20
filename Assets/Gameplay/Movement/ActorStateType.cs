@@ -10,6 +10,7 @@ namespace GreatVoyage.Movement
         Cleaning = 102,
         Cooking = 103,
         Steering = 104,
-        Cannon = 105
+        Cannon = 105,
+        Storage = 106
     }
 }

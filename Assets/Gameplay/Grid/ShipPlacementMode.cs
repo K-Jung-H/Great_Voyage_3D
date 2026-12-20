@@ -81,7 +81,7 @@ namespace GreatVoyage.Grid
 
         private void Enter()
         {
-            if (editing || !furniture || !furniture.Prefab || !zones.Ready || zones.PlayerInput.TransitionInProgress)
+            if (editing || !furniture || !furniture.Prefab || !zones.Ready || zones.PlayerInput.TransitionLocked)
                 return;
             if (!session.TryBegin(out operationError))
                 return;
@@ -133,7 +133,7 @@ namespace GreatVoyage.Grid
                 Close();
             }
 
-            toggle.interactable = zones.Ready;
+            toggle.interactable = zones.Ready && (editing || !zones.PlayerInput.TransitionLocked);
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {

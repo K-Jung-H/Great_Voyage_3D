@@ -1,4 +1,5 @@
 using GreatVoyage.Grid;
+using GreatVoyage.Items;
 using GreatVoyage.Movement;
 using GreatVoyage.Ships;
 using GreatVoyage.Zones;
@@ -24,7 +25,17 @@ namespace GreatVoyage.Navigation
         private bool closing;
         private bool wasWorking;
         internal ActorStateType Requested { get; private set; }
-        internal bool Active => machine != null;
+        private FieldItem pickup;
+        private Inventory source;
+        private Inventory destination;
+        private ItemStack expected;
+        private int sourceSlot;
+        private int quantity;
+        internal Inventory Bag => Actor ? Actor.Inventory : null;
+        internal bool Collecting => !ReferenceEquals(pickup, null);
+        internal bool Active => machine != null || Collecting;
+        internal string Delivery => Collecting ? "Pick up" : source != null ?
+            (source == Bag ? "Deliver" : "Take") + $" x{quantity}" : null;
         internal bool Working => approach != null && approach.Working;
         internal bool Waiting => approach == null || !closing && !movement.Running && !Working;
         internal float Seconds => Working ? machine.WorkSeconds(Actor) : 0;
@@ -33,6 +44,69 @@ namespace GreatVoyage.Navigation
         {
             this.ship = ship;
             this.movement = movement;
+        }
+
+        internal DeliveryRecord CaptureDelivery(string owner)
+        {
+            if (pickup && pickup.isActiveAndEnabled)
+                return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true };
+            if (source == null || !machine.Item || machine.Item.Machine != machine ||
+                source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
+                destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(ActorStateType.Storage) == 0)
+                return null;
+
+            return new DeliveryRecord
+            {
+                crew = owner, target = instanceId, deliver = source == Bag, slot = sourceSlot,
+                item = source.Catalog[expected.ItemIndex].ItemId, expected = expected.Count, count = quantity
+            };
+        }
+
+        internal void RestoreDelivery(DeliveryRecord order, FurniturePlacement box, FieldItem drop)
+        {
+            if (order.field)
+            {
+                Collect(drop);
+                return;
+            }
+            var from = order.deliver ? Bag : box.Storage;
+            if (RequestTransfer(box, order.deliver, order.slot, from[order.slot], order.count) &&
+                Actor.Assignment == machine)
+            {
+                approach = new WorkApproach(Actor, machine, machine.GetAnchor(Actor));
+            }
+        }
+
+        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count)
+        {
+            if (!box || box.Storage == null || Bag == null || stack.IsEmpty || count < 1 || count > stack.Count)
+                return false;
+            var from = deliver ? Bag : box.Storage;
+            var to = deliver ? box.Storage : Bag;
+            if (slot < 0 || slot >= from.Capacity || from[slot].ItemIndex != stack.ItemIndex ||
+                from[slot].Count != stack.Count || to.SpaceFor(stack.ItemIndex) < count ||
+                !Request(box, ActorStateType.Storage))
+                return false;
+
+            source = from;
+            destination = to;
+            sourceSlot = slot;
+            expected = stack;
+            quantity = count;
+            return true;
+        }
+
+        internal bool Collect(FieldItem item)
+        {
+            if (!item || !item.isActiveAndEnabled || Bag == null || Bag.SpaceFor(item.Stack.ItemIndex) == 0)
+                return false;
+            Cancel();
+            movement.ClearGoal();
+            pickup = item;
+            best = float.PositiveInfinity;
+            movement.MoveTo(item.Zone, item.LocalPosition);
+            movement.Resume();
+            return true;
         }
 
         internal bool Request(FurniturePlacement item, ActorStateType state)
@@ -59,6 +133,8 @@ namespace GreatVoyage.Navigation
             movement.ClearGoal();
             approach = null;
             machine = null;
+            pickup = null;
+            source = destination = null;
             instanceId = null;
             zone = null;
             Requested = ActorStateType.None;
@@ -68,6 +144,24 @@ namespace GreatVoyage.Navigation
 
         internal void Prepare(float deltaTime)
         {
+            if (Collecting)
+            {
+                if (!pickup || !pickup.isActiveAndEnabled || !Actor.MovementReady ||
+                    Bag.SpaceFor(pickup.Stack.ItemIndex) == 0)
+                {
+                    Cancel();
+                }
+                else if (pickup.InRange(Actor))
+                {
+                    pickup.TryCollect(Actor);
+                    Cancel();
+                }
+                else
+                {
+                    TrackProgress(movement.RemainingDistance(), deltaTime);
+                }
+                return;
+            }
             var restored = Actor.Assignment;
             if (restored != null && restored != machine && Request(restored.Item, restored.GetWork(Actor)))
             {
@@ -75,6 +169,13 @@ namespace GreatVoyage.Navigation
             }
             if (!Active)
                 return;
+            if (Requested == ActorStateType.Storage && (source == null ||
+                source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
+                destination.SpaceFor(expected.ItemIndex) < quantity))
+            {
+                Cancel();
+                return;
+            }
             if (!ship.Grid.TryGetFurniture(instanceId, out var item) || !item || !item.isActiveAndEnabled ||
                 item.Machine != machine || machine.Required(Requested) == 0 || !Actor.MovementReady ||
                 approach != null && Actor.Assignment != machine)
@@ -115,6 +216,11 @@ namespace GreatVoyage.Navigation
 
             float remaining = closing ? Vector3.Distance(Actor.transform.position, approach.Anchor.position) :
                 movement.RemainingDistance();
+            TrackProgress(remaining, deltaTime);
+        }
+
+        private void TrackProgress(float remaining, float deltaTime)
+        {
             if (remaining < best - .025f)
             {
                 best = remaining;
@@ -157,14 +263,26 @@ namespace GreatVoyage.Navigation
 
         internal void Commit(float deltaTime)
         {
-            if (approach == null || Working)
+            if (approach == null)
                 return;
 
-            if (closing)
+            if (!Working)
             {
-                approach.Advance(deltaTime);
+                if (closing)
+                {
+                    approach.Advance(deltaTime);
+                }
+                TryStart();
             }
-            TryStart();
+            if (Working && source != null)
+            {
+                var box = approach.Item;
+                if (box && box.CanAccessStorage(Actor) && box.Storage == (source == Bag ? destination : source))
+                {
+                    InventoryTransfer.MoveToFreeSpace(source, sourceSlot, expected, destination, quantity);
+                }
+                Cancel();
+            }
         }
 
         private bool TryStart()

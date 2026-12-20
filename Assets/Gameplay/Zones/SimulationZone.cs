@@ -27,6 +27,7 @@ namespace GreatVoyage.Zones
         private bool[] delegatedVisibility;
         private Rigidbody body;
         internal readonly List<PlanarActor> Actors = new();
+        internal readonly List<Items.FieldItem> FieldItems = new();
 
         public string Id => zoneId;
         public Vector3 LocalOrigin => localOrigin;

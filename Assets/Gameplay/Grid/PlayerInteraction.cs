@@ -15,6 +15,8 @@ namespace GreatVoyage.Grid
         [SerializeField] private PlayerInteractionView view;
         private readonly List<ActorStateType> choices = new();
         private PlanarActor player;
+        private readonly Items.InventoryWindow inventory = new();
+        private Items.FieldItem pickup;
         private const float BlockedTimeout = 2f;
         private WorkApproach approach;
         private int choice;
@@ -40,13 +42,23 @@ namespace GreatVoyage.Grid
             {
                 var state = choices[0];
                 choices.Clear();
-                return command.Request(item, state);
+                return IssueCrewWork(command, item, state);
             }
 
             choice = 0;
             crewCommand = command;
             crewTarget = item;
             zones.PlayerInput.ChoosingWork = true;
+            return true;
+        }
+
+        private bool IssueCrewWork(CrewWork command, FurniturePlacement item, ActorStateType state)
+        {
+            if (state != ActorStateType.Storage)
+                return command.Request(item, state);
+            if (command.Bag == null || item.Storage == null || inventory.IsOpen)
+                return false;
+            OpenInventory(item, command);
             return true;
         }
 
@@ -71,11 +83,18 @@ namespace GreatVoyage.Grid
 
         private void OnDisable()
         {
+            SetPickup(null);
             Clear();
+        }
+
+        private void OnDestroy()
+        {
+            inventory.Destroy();
         }
 
         private void Clear()
         {
+            CloseInventory();
             CloseCrewMenu();
             approach?.Release();
             approach = null;
@@ -103,8 +122,44 @@ namespace GreatVoyage.Grid
             approach.Advance(GameTime.DeltaTime);
         }
 
+        private void SetPickup(Items.FieldItem next)
+        {
+            if (pickup == next)
+                return;
+            if (pickup)
+            {
+                pickup.Focus(false);
+            }
+            pickup = next;
+            if (pickup)
+            {
+                pickup.Focus(true);
+            }
+        }
+
         private void LateUpdate()
         {
+            bool canPickUp = zones.Ready && player.MovementReady && player.CurrentSpace &&
+                !zones.PlayerInput.TransitionLocked && zones.PlayerInput.isActiveAndEnabled &&
+                choices.Count == 0 && crewCommand == null && approach == null && !zones.AtPortal();
+            SetPickup(canPickUp ? Items.FieldItem.Nearest(player) : null);
+            if (inventory.IsOpen)
+            {
+                if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady ||
+                    !zones.PlayerInput.isActiveAndEnabled || zones.PlayerInput.TransitionInProgress ||
+                    !inventory.Continue(player, zones.PlayerInput.ViewCamera))
+                {
+                    if (inventory.IsStorage)
+                    {
+                        Clear();
+                    }
+                    else
+                    {
+                        CloseInventory();
+                    }
+                }
+                return;
+            }
             var restored = player.Assignment;
             if (restored != null && approach?.Item != restored.Item)
             {
@@ -112,7 +167,19 @@ namespace GreatVoyage.Grid
                 approach = new WorkApproach(player, restored, restored.GetAnchor(player));
             }
             if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady || !zones.PlayerInput.isActiveAndEnabled ||
-                zones.PlayerInput.TransitionInProgress || zones.AtPortal())
+                zones.PlayerInput.TransitionInProgress)
+            {
+                Clear();
+                return;
+            }
+
+            if (!GameTime.IsPaused && Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame &&
+                choices.Count == 0 && crewCommand == null)
+            {
+                OpenInventory(null);
+                return;
+            }
+            if (zones.AtPortal())
             {
                 Clear();
                 return;
@@ -142,7 +209,7 @@ namespace GreatVoyage.Grid
                         view.Show(zones.PlayerInput.ViewCamera, crewTarget, choices, choice, null, ActorStateType.None, true);
                         return;
                     }
-                    crewCommand.Request(crewTarget, choices[choice]);
+                    IssueCrewWork(crewCommand, crewTarget, choices[choice]);
                 }
                 CloseCrewMenu();
                 view.Hide();
@@ -161,6 +228,10 @@ namespace GreatVoyage.Grid
             }
 
             var next = FindTarget();
+            if (pickup && !use && keys != null && keys.rKey.wasPressedThisFrame)
+            {
+                pickup.TryCollect(player);
+            }
             if (choices.Count > 0 && (cancel || next != Target || !ChoicesValid()))
             {
                 Clear();
@@ -212,6 +283,27 @@ namespace GreatVoyage.Grid
             view.Show(zones.PlayerInput.ViewCamera, Target, choices, choice, null, ActorStateType.None);
         }
 
+        private void OpenInventory(FurniturePlacement box, CrewWork command = null)
+        {
+            view.Hide();
+            grid.FurnitureReset += CloseInventory;
+            inventory.Open(player, box, command);
+            zones.PlayerInput.InventoryOpen = true;
+        }
+
+        private void CloseInventory()
+        {
+            if (grid)
+            {
+                grid.FurnitureReset -= CloseInventory;
+            }
+            inventory.Close();
+            if (zones && zones.PlayerInput)
+            {
+                zones.PlayerInput.InventoryOpen = false;
+            }
+        }
+
         private void ChangeChoice(Keyboard keys)
         {
             if (choices.Count == 0 || keys == null)
@@ -247,6 +339,11 @@ namespace GreatVoyage.Grid
                 return;
             }
 
+            if (approach.Working && Target.CanAccessStorage(player))
+            {
+                OpenInventory(Target);
+                return;
+            }
             int seconds = approach.Working ? Mathf.FloorToInt(Target.Machine.WorkSeconds(player)) : 0;
             view.Show(zones.PlayerInput.ViewCamera, Target, choices, 0, approach.Working ? null : approach.Anchor,
                 player.AssignedState, second: seconds);

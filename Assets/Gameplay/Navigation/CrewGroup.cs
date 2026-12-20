@@ -11,6 +11,7 @@ namespace GreatVoyage.Navigation
         internal sealed class Member
         {
             internal readonly int Id;
+            internal readonly string InventoryId = System.Guid.NewGuid().ToString("N");
             internal readonly CrewMovement Movement;
             internal readonly CrewWork Work;
             internal readonly SimulationZone Origin;
@@ -21,6 +22,8 @@ namespace GreatVoyage.Navigation
             {
                 Id = id;
                 actor.ContactId = id;
+                var items = ship.Grid.Catalog.Items;
+                actor.EnsureInventory(items, items.CrewSlots);
                 Movement = new CrewMovement(ship, actor);
                 Work = new CrewWork(ship, Movement);
                 Origin = actor.CurrentSpace;

@@ -19,6 +19,7 @@ namespace GreatVoyage.Grid
         [FormerlySerializedAs("furnitureId"), SerializeField] private string typeId = "crate";
         [SerializeField] private GameObject prefab;
         [SerializeField] private int maxHp;
+        [SerializeField, Min(0)] private int storageSlots;
         [SerializeField, Range(0, 100)] private int repairPercent = 60;
         [SerializeField, Min(1)] private int repairHpPerSecond = 5;
         [SerializeField] private bool playerInteractable;
@@ -29,6 +30,7 @@ namespace GreatVoyage.Grid
         public Vector3 Pivot => prefab && prefab.TryGetComponent<FurnitureFootprint>(out var footprint) ? (Vector3)footprint.CenterCell : Vector3.zero;
         public string TypeId => typeId;
         public int MaxHp => maxHp;
+        public int StorageSlots => storageSlots;
         public int RepairPercent => repairPercent;
         public int RepairHpPerSecond => repairHpPerSecond;
         public bool IsDecorative => maxHp == 0;
@@ -64,6 +66,11 @@ namespace GreatVoyage.Grid
                 }
             }
 
+            if (storageSlots < 0 || types.Contains(ActorStateType.Storage) != (storageSlots > 0))
+            {
+                error = "Storage work requires a positive storage capacity and vice versa.";
+                return false;
+            }
             return footprint.ValidateSlots(requirements, out error);
         }
 

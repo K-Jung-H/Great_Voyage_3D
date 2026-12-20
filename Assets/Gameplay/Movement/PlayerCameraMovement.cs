@@ -10,6 +10,7 @@ namespace GreatVoyage.Movement
         [SerializeField] private Camera view;
         public Camera ViewCamera => view;
         internal bool ChoosingWork { get; set; }
+        internal bool InventoryOpen { get; set; }
         internal bool MoveRequested { get; private set; }
         [SerializeField] private float distance = 12;
         [SerializeField] private float pitch = 45;
@@ -74,6 +75,8 @@ namespace GreatVoyage.Movement
         private void Update()
         {
             MoveRequested = false;
+            if (InventoryOpen)
+                return;
             if (move == null) return;
             if(inputLock > 0)
             {

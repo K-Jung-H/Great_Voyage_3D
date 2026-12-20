@@ -312,6 +312,9 @@ namespace GreatVoyage.Grid
                 return;
             }
 
+            if (entry.state == ActorStateType.Storage)
+                return;
+
             // Shared work advances once per game frame, independent of participant count.
             var key = ProgressKey(entry);
             if (progress.TryGetValue(key, out var value) && value.frame == Time.frameCount)
