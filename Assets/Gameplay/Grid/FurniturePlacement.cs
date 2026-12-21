@@ -33,7 +33,7 @@ namespace GreatVoyage.Grid
         public bool CanAccessStorage(Movement.PlanarActor actor)
         {
             return actor && Storage != null && Machine != null && Machine.IsWorking(actor) &&
-                Machine.GetWork(actor) == Movement.ActorStateType.Storage && InRange(actor);
+                Machine.GetWork(actor) == Movement.WorkingType.Storage && InRange(actor);
         }
 
         internal void RetainStorage(Items.Inventory storage)

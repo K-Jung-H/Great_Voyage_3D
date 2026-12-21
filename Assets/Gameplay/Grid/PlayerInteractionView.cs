@@ -18,7 +18,7 @@ namespace GreatVoyage.Grid
         private RenderTexture mask;
         private CommandBuffer commands;
         private int lastChoice = -1;
-        private ActorStateType lastWork;
+        private WorkingType lastWork;
         private bool guiding;
         private int lastSecond;
 
@@ -44,8 +44,8 @@ namespace GreatVoyage.Grid
             marker.gameObject.SetActive(false);
         }
 
-        internal void Show(Camera camera, FurniturePlacement target, List<ActorStateType> choices, int choice,
-            Transform anchor, ActorStateType work, bool crew = false, int second = 0)
+        internal void Show(Camera camera, FurniturePlacement target, List<WorkingType> choices, int choice,
+            Transform anchor, WorkingType work, bool crew = false, int second = 0)
         {
             bool changed = drawn != target || !outline.enabled;
             if (changed)
@@ -69,7 +69,7 @@ namespace GreatVoyage.Grid
                     string prefix = crew ? "Crew   " : "";
                     prompt.text = $"<color=#FFD66A>{prefix}{choice + 1} / {choices.Count}    {choices[choice]}</color>     Arrows: choose     E: confirm     Esc: cancel";
                 }
-                else if (work != ActorStateType.None)
+                else if (work != WorkingType.None)
                 {
                     string status = guiding ? "Approaching" : $"Working {second}s";
                     prompt.text = $"<color=#FFD66A>{work}</color>     {status}     E / Esc: stop";

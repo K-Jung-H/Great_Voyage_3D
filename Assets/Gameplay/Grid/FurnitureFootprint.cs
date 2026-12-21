@@ -7,7 +7,7 @@ namespace GreatVoyage.Grid
     [System.Serializable]
     public struct WorkSlot
     {
-        public ActorStateType state;
+        public WorkingType state;
         public Transform anchor;
     }
 
@@ -19,7 +19,7 @@ namespace GreatVoyage.Grid
         [SerializeField] private WorkSlot[] slots = System.Array.Empty<WorkSlot>();
         public IReadOnlyList<WorkSlot> Slots => slots;
 
-        internal bool ValidateSlots(WorkRequirement[] requirements, out string error)
+        internal bool ValidateSlots(WorkingRequirement[] requirements, out string error)
         {
             error = null;
             Collider area = null;
@@ -44,7 +44,7 @@ namespace GreatVoyage.Grid
             }
 
             var positions = new HashSet<Vector3>();
-            var counts = new Dictionary<ActorStateType, int>();
+            var counts = new Dictionary<WorkingType, int>();
             foreach (var slot in slots)
             {
                 if (!slot.anchor || !slot.anchor.IsChildOf(transform) || !positions.Add(slot.anchor.position) ||
@@ -60,9 +60,9 @@ namespace GreatVoyage.Grid
 
             foreach (var work in requirements)
             {
-                if (counts.Remove(work.state, out int count) && count < work.maxWorkers)
+                if (counts.Remove(work.Type, out int count) && count < work.MaxUsers)
                 {
-                    error = "Insufficient slots: " + work.state;
+                    error = "Insufficient slots: " + work.Type;
                     return false;
                 }
             }

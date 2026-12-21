@@ -1868,6 +1868,7 @@ GameObject:
   - component: {fileID: 1545244667}
   - component: {fileID: 1545244669}
   - component: {fileID: 1545244668}
+  - component: {fileID: 1545244670}
   m_Layer: 0
   m_Name: World
   m_TagString: Untagged
@@ -1932,6 +1933,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd95d40b666d6e0469f152e23d7fb64a, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.ClockHud
+--- !u!114 &1545244670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1545244665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bce9d8cc061f244b8c12242305a0125, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.People.HumanRegistry
+  gameRule: {fileID: 11400000, guid: 75a390d8b2e79d74caf37e1d88743749, type: 2}
 --- !u!1 &1587481908
 GameObject:
   m_ObjectHideFlags: 0
@@ -2107,6 +2121,7 @@ MonoBehaviour:
   player: {fileID: 1274064965}
   playerInput: {fileID: 1274064963}
   initialZoneId: deck
+  population: {fileID: 1545244670}
 --- !u!4 &1816934911
 Transform:
   m_ObjectHideFlags: 0

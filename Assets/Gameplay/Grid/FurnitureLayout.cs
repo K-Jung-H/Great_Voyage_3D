@@ -33,10 +33,11 @@ namespace GreatVoyage.Grid
                 !(repairFraction >= 0 && repairFraction < 1))
                 return false;
 
-            var progress = new HashSet<(ActorStateType, Vector3)>();
+            var progress = new HashSet<(WorkingType, Vector3)>();
             foreach (var entry in work)
             {
-                if (entry == null || !(entry.seconds >= 0 && entry.seconds < float.PositiveInfinity))
+                if (entry == null || entry.state == WorkingType.None || !Enum.IsDefined(typeof(WorkingType), entry.state) ||
+                    !(entry.seconds >= 0 && entry.seconds < float.PositiveInfinity))
                     return false;
                 if (string.IsNullOrEmpty(entry.actorId))
                 {
@@ -55,7 +56,8 @@ namespace GreatVoyage.Grid
     [Serializable]
     public sealed class WorkRecord
     {
-        public ActorStateType state;
+        // 배치 v2의 JSON 키와 작업 번호를 유지한다.
+        public WorkingType state;
         public bool hasSlot;
         public Vector3 localSlot;
         public string actorId;

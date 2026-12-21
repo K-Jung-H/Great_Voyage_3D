@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cf50f5acccad46408d69be6206867f2, type: 3}
+  m_Name: HumanGenerationTable
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.People.HumanGenerationTable
+  names:
+  - Value: Mira
+    Weight: 1
+    Gender: 1
+  - Value: Leon
+    Weight: 1
+    Gender: 0
+  - Value: Kai
+    Weight: 2
+    Gender: 0
+  work:
+  - Value: 100
+    Weight: 1
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 0, z: 0}
+  - Value: 101
+    Weight: 1
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 10, z: 0}
+  - Value: 102
+    Weight: 1
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 0, z: 0}
+  - Value: 103
+    Weight: 1
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 0, z: 0}
+  - Value: 104
+    Weight: 1
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 0, z: 0}
+  - Value: 105
+    Weight: 1
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 0, z: 0}
+  - Value: 106
+    Weight: 0
+    Allowed: 1
+    AbilityBonus: {x: 0, y: 0, z: 0}
+  personalities:
+  - Value: {fileID: 11400000, guid: 3365b318167c4ff488b1ceca59c9dbf2, type: 2}
+    Weight: 1
+  - Value: {fileID: 11400000, guid: 1981ba5ceabb5fd4e90e26d23cec517e, type: 2}
+    Weight: 1
+  traits:
+  - Value: {fileID: 11400000, guid: 6b7b1099dfc5f80438f599fa35fadae4, type: 2}
+    Weight: 1
+  ingredients:
+  - Value: {fileID: 11400000, guid: c3a552838c2ffa540a5e1fa9cc0b282d, type: 2}
+    Weight: 0
+  - Value: {fileID: 11400000, guid: 7a035d08f3a38bd4bb2f58ff83dea6ec, type: 2}
+    Weight: 1
+  - Value: {fileID: 11400000, guid: 1b434abb53b92084abf707b804af54db, type: 2}
+    Weight: 0
+  - Value: {fileID: 11400000, guid: f467640cea3ee6f4ab8965e1deb32def, type: 2}
+    Weight: 0

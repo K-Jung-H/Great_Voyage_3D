@@ -89,7 +89,7 @@ namespace GreatVoyage.Items
         {
             if (storage != null && (!box || !box.isActiveAndEnabled || storage != box.Storage ||
                 (command == null ? !box.CanAccessStorage(player) : command.Bag != personal ||
-                box.Zone != player.CurrentSpace || box.Machine.Required(ActorStateType.Storage) == 0)))
+                box.Zone != player.CurrentSpace || box.Machine.Required(WorkingType.Storage) == 0)))
                 return false;
 
             var keys = Keyboard.current;

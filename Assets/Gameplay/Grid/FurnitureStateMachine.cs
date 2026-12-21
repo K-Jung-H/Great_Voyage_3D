@@ -20,14 +20,15 @@ namespace GreatVoyage.Grid
         private sealed class Assignment
         {
             public PlanarActor actor;
-            public ActorStateType state;
+            public WorkingType work;
+            public LivingType living;
             public Transform anchor;
-            public bool working;
+            public bool active;
         }
 
         private readonly List<Assignment> assignments = new();
-        private readonly Dictionary<(ActorStateType, Transform), (float seconds, int frame)> progress = new();
-        private readonly Dictionary<ActorStateType, int> demand = new();
+        private readonly Dictionary<(WorkingType, Transform), (float seconds, int frame)> progress = new();
+        private readonly Dictionary<WorkingType, int> demand = new();
         private bool disabled;
         private bool repairRequested;
         private double repairFraction;
@@ -46,12 +47,12 @@ namespace GreatVoyage.Grid
             RefreshDemand();
         }
 
-        protected virtual int RequiredWorkers(WorkRequirement work)
+        protected virtual int RequiredWorkers(WorkingRequirement work)
         {
-            if (work.state == ActorStateType.Repair)
-                return repairRequested ? work.maxWorkers : 0;
+            if (work.Type == WorkingType.Repair)
+                return repairRequested ? work.MaxUsers : 0;
 
-            return disabled ? 0 : work.maxWorkers;
+            return disabled ? 0 : work.MaxUsers;
         }
 
         protected internal void RefreshDemand()
@@ -69,7 +70,7 @@ namespace GreatVoyage.Grid
                 }
                 else
                 {
-                    progress.Remove((ActorStateType.Repair, null));
+                    progress.Remove((WorkingType.Repair, null));
                 }
             }
             else if (Item.CurrentHp * 100L <= (long)Item.Definition.MaxHp * Item.Definition.RepairPercent)
@@ -78,24 +79,32 @@ namespace GreatVoyage.Grid
                 repairRequested = true;
             }
             UpdateState();
-            foreach (var work in Item.Definition.Requirements)
+            if (disabled || Item.CurrentHp == 0)
             {
-                int required = Item.CurrentHp == 0 ? 0 : Mathf.Clamp(RequiredWorkers(work), 0, work.maxWorkers);
-                demand[work.state] = required;
+                for (int i = assignments.Count - 1; i >= 0; i--)
+                {
+                    if (assignments[i].living != LivingType.None)
+                        Remove(i);
+                }
+            }
+            foreach (var work in Item.Definition.WorkingRequirements)
+            {
+                int required = Item.CurrentHp == 0 ? 0 : Mathf.Clamp(RequiredWorkers(work), 0, work.MaxUsers);
+                demand[work.Type] = required;
 
-                int excess = Assigned(work.state) - required;
-                excess = ReleaseExcess(work.state, excess, false);
-                ReleaseExcess(work.state, excess, true);
+                int excess = Assigned(work.Type) - required;
+                excess = ReleaseExcess(work.Type, excess, false);
+                ReleaseExcess(work.Type, excess, true);
             }
             UpdateState();
         }
 
-        private int ReleaseExcess(ActorStateType state, int excess, bool working)
+        private int ReleaseExcess(WorkingType state, int excess, bool active)
         {
             for (int i = assignments.Count - 1; i >= 0 && excess > 0; i--)
             {
                 var entry = assignments[i];
-                if (entry.state == state && entry.working == working)
+                if (entry.work == state && entry.active == active)
                 {
                     Remove(i);
                     excess--;
@@ -108,20 +117,22 @@ namespace GreatVoyage.Grid
         {
             State = Item.CurrentHp == 0 ? FurnitureStateType.Destroyed :
                 disabled ? FurnitureStateType.Disabled :
-                assignments.Exists(entry => entry.working) ? FurnitureStateType.Operating : FurnitureStateType.Idle;
+                assignments.Exists(entry => entry.active) ? FurnitureStateType.Operating : FurnitureStateType.Idle;
         }
 
-        public int Required(ActorStateType state)
+        public int Required(WorkingType state)
         {
             return demand.TryGetValue(state, out int count) ? count : 0;
         }
 
-        public int Assigned(ActorStateType state)
+        public int Assigned(WorkingType state)
         {
+            if (state == WorkingType.None)
+                return 0;
             int count = 0;
             foreach (var entry in assignments)
             {
-                if (entry.state == state)
+                if (entry.work == state)
                 {
                     count++;
                 }
@@ -129,7 +140,7 @@ namespace GreatVoyage.Grid
             return count;
         }
 
-        public int Available(ActorStateType state)
+        public int Available(WorkingType state)
         {
             return Mathf.Max(0, Required(state) - Assigned(state));
         }
@@ -144,42 +155,89 @@ namespace GreatVoyage.Grid
             return null;
         }
 
-        public ActorStateType GetWork(PlanarActor actor)
+        public WorkingType GetWork(PlanarActor actor)
         {
-            return Find(actor)?.state ?? ActorStateType.None;
+            return Find(actor)?.work ?? WorkingType.None;
         }
 
         public bool IsWorking(PlanarActor actor)
         {
-            return Find(actor)?.working == true;
+            var entry = Find(actor);
+            return entry != null && entry.active && entry.work != WorkingType.None;
         }
 
-        private static (ActorStateType, Transform) ProgressKey(Assignment entry)
+        public LivingType GetLiving(PlanarActor actor)
         {
-            return (entry.state, entry.state == ActorStateType.Fishing ? entry.anchor : null);
+            return Find(actor)?.living ?? LivingType.None;
         }
 
-        public float WorkSeconds(ActorStateType state, Transform anchor = null)
+        public int Available(LivingType type)
         {
-            return progress.TryGetValue((state, state == ActorStateType.Fishing ? anchor : null), out var value)
+            if (closed || disabled || Item.CurrentHp == 0 || type == LivingType.None)
+                return 0;
+
+            foreach (var requirement in Item.Definition.LivingRequirements)
+            {
+                if (requirement.Type != type)
+                    continue;
+
+                int free = requirement.MaxUsers;
+                foreach (var entry in assignments)
+                {
+                    if (entry.living == type)
+                        free--;
+                }
+                return Mathf.Max(0, free);
+            }
+            return 0;
+        }
+
+        // 생활 행동은 시설 범위 안에서 시작한다. 업무 진행도와 자리를 공유하지 않는다.
+        public bool TryBeginLiving(PlanarActor actor, LivingType type)
+        {
+            if (!CanAssign(actor) || Available(type) == 0 || actor.CurrentSpace != Item.Zone ||
+                !Item.isActiveAndEnabled || !Item.InRange(actor))
+                return false;
+
+            assignments.Add(new Assignment { actor = actor, living = type, active = true });
+            actor.Assignment = this;
+            UpdateState();
+            return true;
+        }
+
+        private static (WorkingType, Transform) ProgressKey(Assignment entry)
+        {
+            return (entry.work, entry.work == WorkingType.Fishing ? entry.anchor : null);
+        }
+
+        public float WorkSeconds(WorkingType state, Transform anchor = null)
+        {
+            return progress.TryGetValue((state, state == WorkingType.Fishing ? anchor : null), out var value)
                 ? value.seconds : 0;
         }
 
         public float WorkSeconds(PlanarActor actor)
         {
             var entry = Find(actor);
-            return entry == null ? 0 : WorkSeconds(entry.state, entry.anchor);
+            return entry == null ? 0 : WorkSeconds(entry.work, entry.anchor);
         }
 
         internal Transform GetAnchor(PlanarActor actor) => Find(actor)?.anchor;
 
-        private WorkRecord Describe(ActorStateType state, Transform anchor)
+        private Vector3 LocalSlot(Transform anchor)
+        {
+            // 직속 자식은 선박의 월드 이동·회전에 따른 왕복 변환 오차를 피한다.
+            return anchor.parent == Item.transform ? anchor.localPosition :
+                Item.transform.InverseTransformPoint(anchor.position);
+        }
+
+        private WorkRecord Describe(WorkingType state, Transform anchor)
         {
             return new WorkRecord
             {
                 state = state,
                 hasSlot = anchor,
-                localSlot = anchor ? Item.transform.InverseTransformPoint(anchor.position) : default
+                localSlot = anchor ? LocalSlot(anchor) : default
             };
         }
 
@@ -197,9 +255,12 @@ namespace GreatVoyage.Grid
             }
             foreach (var entry in assignments)
             {
-                var work = Describe(entry.state, entry.anchor);
+                if (entry.living != LivingType.None)
+                    continue;
+
+                var work = Describe(entry.work, entry.anchor);
                 work.actorId = entry.actor.WorkId;
-                work.working = entry.working;
+                work.working = entry.active;
                 record.work.Add(work);
             }
         }
@@ -207,7 +268,7 @@ namespace GreatVoyage.Grid
         private bool ResolveSlot(WorkRecord work, out Transform anchor)
         {
             anchor = null;
-            if (string.IsNullOrEmpty(work.actorId) && work.state != ActorStateType.Fishing)
+            if (string.IsNullOrEmpty(work.actorId) && work.state != WorkingType.Fishing)
                 return !work.hasSlot;
 
             bool designated = false;
@@ -216,8 +277,7 @@ namespace GreatVoyage.Grid
                 if (slot.state != work.state)
                     continue;
                 designated = true;
-                if (work.hasSlot && (Item.transform.InverseTransformPoint(slot.anchor.position) -
-                    work.localSlot).sqrMagnitude < 1e-6f)
+                if (work.hasSlot && (LocalSlot(slot.anchor) - work.localSlot).sqrMagnitude < 1e-6f)
                 {
                     anchor = slot.anchor;
                     return true;
@@ -241,7 +301,7 @@ namespace GreatVoyage.Grid
                     continue;
                 if (string.IsNullOrEmpty(work.actorId))
                 {
-                    if (work.state == ActorStateType.Repair && !repairRequested)
+                    if (work.state == WorkingType.Repair && !repairRequested)
                         continue;
                     if (!progress.TryAdd((work.state, anchor), (work.seconds, Time.frameCount)))
                         throw new System.ArgumentException("Duplicate work progress.");
@@ -254,9 +314,9 @@ namespace GreatVoyage.Grid
                     !Item.Definition.CrewInteractable)
                     continue;
 
-                var assignment = new Assignment { actor = actor, state = work.state, anchor = anchor };
-                assignment.working = work.working && AtWorkPosition(assignment);
-                if (actor.IsPlayer && work.working && !assignment.working)
+                var assignment = new Assignment { actor = actor, work = work.state, anchor = anchor };
+                assignment.active = work.working && AtWorkPosition(assignment);
+                if (actor.IsPlayer && work.working && !assignment.active)
                     continue;
                 assignments.Add(assignment);
                 actors.Remove(work.actorId);
@@ -277,13 +337,13 @@ namespace GreatVoyage.Grid
         {
             for (int i = assignments.Count - 1; i >= 0; i--)
             {
-                if (assignments[i].actor.IsPlayer)
+                if (assignments[i].actor.IsPlayer || assignments[i].living != LivingType.None)
                 {
                     Remove(i);
                 }
                 else
                 {
-                    assignments[i].working = false;
+                    assignments[i].active = false;
                 }
             }
             RefreshDemand();
@@ -295,13 +355,13 @@ namespace GreatVoyage.Grid
                 return;
 
             var entry = Find(actor);
-            if (entry == null || !entry.working)
+            if (entry == null || !entry.active)
                 return;
 
             if (!AtWorkPosition(entry))
             {
-                entry.working = false;
-                if (actor.IsPlayer)
+                entry.active = false;
+                if (actor.IsPlayer || entry.living != LivingType.None)
                 {
                     Release(actor);
                 }
@@ -312,7 +372,7 @@ namespace GreatVoyage.Grid
                 return;
             }
 
-            if (entry.state == ActorStateType.Storage)
+            if (entry.living != LivingType.None || entry.work == WorkingType.Storage)
                 return;
 
             // Shared work advances once per game frame, independent of participant count.
@@ -320,7 +380,7 @@ namespace GreatVoyage.Grid
             if (progress.TryGetValue(key, out var value) && value.frame == Time.frameCount)
                 return;
             progress[key] = (value.seconds + deltaTime, Time.frameCount);
-            if (entry.state == ActorStateType.Repair)
+            if (entry.work == WorkingType.Repair)
             {
                 repairFraction += (double)deltaTime * Item.Definition.RepairHpPerSecond;
                 int amount = (int)System.Math.Min(repairFraction, Item.Definition.MaxHp - Item.CurrentHp);
@@ -340,12 +400,16 @@ namespace GreatVoyage.Grid
                 Vector3.Dot(entry.anchor.forward, actor.Facing) >= FacingThreshold);
         }
 
-        public bool TryAssign(PlanarActor actor, ActorStateType state, out Transform anchor)
+        private bool CanAssign(PlanarActor actor)
+        {
+            return !closed && actor && actor.MovementReady && actor.Assignment == null &&
+                (actor.IsPlayer ? Item.Definition.PlayerInteractable : Item.Definition.CrewInteractable);
+        }
+
+        public bool TryAssign(PlanarActor actor, WorkingType state, out Transform anchor)
         {
             anchor = null;
-            if (closed || !actor || !actor.MovementReady || actor.Assignment != null || Available(state) == 0)
-                return false;
-            if (actor.IsPlayer ? !Item.Definition.PlayerInteractable : !Item.Definition.CrewInteractable)
+            if (!CanAssign(actor) || Available(state) == 0)
                 return false;
 
             bool designated = false;
@@ -370,7 +434,7 @@ namespace GreatVoyage.Grid
             if (designated && !anchor)
                 return false;
 
-            assignments.Add(new Assignment { actor = actor, state = state, anchor = anchor });
+            assignments.Add(new Assignment { actor = actor, work = state, anchor = anchor });
             actor.Assignment = this;
             RefreshDemand();
             return actor.Assignment == this;
@@ -382,10 +446,10 @@ namespace GreatVoyage.Grid
                 return false;
 
             var entry = Find(actor);
-            if (entry == null || !AtWorkPosition(entry))
+            if (entry == null || entry.living != LivingType.None || !AtWorkPosition(entry))
                 return false;
 
-            entry.working = true;
+            entry.active = true;
             RefreshDemand();
             return IsWorking(actor);
         }

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2472bc2376ae4f54abc4bd40f797f67e, type: 3}
+  m_Name: DefaultHuman
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.People.HumanDefinition
+  presets: {fileID: 11400000, guid: 73ca43699abaf1049ac9b04f87c1000e, type: 2}
+  generation: {fileID: 11400000, guid: f77fb68ab7fd40441acb79187b60f26c, type: 2}
+  age: {x: 18, y: 55}
+  ability: {x: 30, y: 70}
+  maxHealth: 100
+  expertiseChance: 0.7
+  traitChance: 0.5

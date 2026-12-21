@@ -7,10 +7,17 @@ using UnityEngine.Serialization;
 namespace GreatVoyage.Grid
 {
     [Serializable]
-    public struct WorkRequirement
+    public struct WorkingRequirement
     {
-        public ActorStateType state;
-        public int maxWorkers;
+        [FormerlySerializedAs("state")] public WorkingType Type;
+        [FormerlySerializedAs("maxWorkers")] public int MaxUsers;
+    }
+
+    [Serializable]
+    public struct LivingRequirement
+    {
+        public LivingType Type;
+        public int MaxUsers;
     }
 
     [CreateAssetMenu(menuName = "Great Voyage/Furniture/Definition")]
@@ -24,7 +31,9 @@ namespace GreatVoyage.Grid
         [SerializeField, Min(1)] private int repairHpPerSecond = 5;
         [SerializeField] private bool playerInteractable;
         [SerializeField] private bool crewInteractable;
-        [SerializeField] private WorkRequirement[] requirements = Array.Empty<WorkRequirement>();
+        [FormerlySerializedAs("requirements"), SerializeField]
+        private WorkingRequirement[] workingRequirements = Array.Empty<WorkingRequirement>();
+        [SerializeField] private LivingRequirement[] livingRequirements = Array.Empty<LivingRequirement>();
 
         public GameObject Prefab => prefab;
         public Vector3 Pivot => prefab && prefab.TryGetComponent<FurnitureFootprint>(out var footprint) ? (Vector3)footprint.CenterCell : Vector3.zero;
@@ -36,7 +45,8 @@ namespace GreatVoyage.Grid
         public bool IsDecorative => maxHp == 0;
         public bool PlayerInteractable => playerInteractable;
         public bool CrewInteractable => crewInteractable;
-        public IReadOnlyList<WorkRequirement> Requirements => requirements;
+        public IReadOnlyList<WorkingRequirement> WorkingRequirements => workingRequirements;
+        public IReadOnlyList<LivingRequirement> LivingRequirements => livingRequirements;
 
         protected internal virtual FurnitureStateMachine CreateMachine(FurniturePlacement item)
         {
@@ -47,31 +57,43 @@ namespace GreatVoyage.Grid
         {
             error = null;
             if (maxHp < 0 || repairPercent < 0 || repairPercent > 100 ||
-                requirements == null || IsDecorative && (playerInteractable || crewInteractable || requirements.Length > 0) ||
-                (requirements.Length > 0) != (playerInteractable || crewInteractable))
+                workingRequirements == null || livingRequirements == null ||
+                IsDecorative && (playerInteractable || crewInteractable) ||
+                (workingRequirements.Length > 0 || livingRequirements.Length > 0) != (playerInteractable || crewInteractable))
             {
                 error = "Invalid HP, permissions or work configuration.";
                 return false;
             }
 
-            var types = new HashSet<ActorStateType>();
-            foreach (var work in requirements)
+            var types = new HashSet<WorkingType>();
+            foreach (var work in workingRequirements)
             {
-                if (work.state is ActorStateType.None or ActorStateType.Idle or ActorStateType.Move ||
-                    !Enum.IsDefined(typeof(ActorStateType), work.state) || !types.Add(work.state) || work.maxWorkers < 1 ||
-                    work.state == ActorStateType.Repair && repairHpPerSecond < 1)
+                if (work.Type == WorkingType.None ||
+                    !Enum.IsDefined(typeof(WorkingType), work.Type) || !types.Add(work.Type) || work.MaxUsers < 1 ||
+                    work.Type == WorkingType.Repair && repairHpPerSecond < 1)
                 {
-                    error = "Invalid work requirement: " + work.state;
+                    error = "Invalid work requirement: " + work.Type;
                     return false;
                 }
             }
 
-            if (storageSlots < 0 || types.Contains(ActorStateType.Storage) != (storageSlots > 0))
+            if (storageSlots < 0 || types.Contains(WorkingType.Storage) != (storageSlots > 0))
             {
                 error = "Storage work requires a positive storage capacity and vice versa.";
                 return false;
             }
-            return footprint.ValidateSlots(requirements, out error);
+            var livingTypes = new HashSet<LivingType>();
+            foreach (var living in livingRequirements)
+            {
+                if (living.Type == LivingType.None || !Enum.IsDefined(typeof(LivingType), living.Type) ||
+                    !livingTypes.Add(living.Type) || living.MaxUsers < 1)
+                {
+                    error = "Invalid living requirement: " + living.Type;
+                    return false;
+                }
+            }
+
+            return footprint.ValidateSlots(workingRequirements, out error);
         }
 
         public void GetOccupiedCells(Vector3Int anchor, int turns, List<Vector3Int> result)

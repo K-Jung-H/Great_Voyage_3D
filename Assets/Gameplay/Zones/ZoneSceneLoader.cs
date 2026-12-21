@@ -15,6 +15,8 @@ namespace GreatVoyage.Zones
         [SerializeField] private Transform player;
         [SerializeField] private PlayerCameraMovement playerInput;
         [SerializeField] private string initialZoneId;
+        [SerializeField] private People.HumanRegistry population;
+        public People.HumanRegistry Population => population;
         private SimulationZone current;
         private ZonePortal[] currentPortals = Array.Empty<ZonePortal>();
         private bool inputCaptured, inputWasEnabled, attached;
@@ -55,6 +57,42 @@ namespace GreatVoyage.Zones
                 Attach();
         }
 
+        public bool TryBoard(People.Human human, Vector3 point) =>
+            human != null && SpawnCrew(point, human) != null;
+
+        internal Navigation.CrewGroup.Member SpawnCrew(Vector3 point, People.Human human = null)
+        {
+            if (!Ready || (human != null && population.ShipOf(human) != ship))
+                return null;
+            foreach (var member in ship.Crew.Members)
+            {
+                if (member.Human == human)
+                    return null;
+            }
+
+            var actor = player.GetComponent<PlanarActor>();
+            var template = actor.GetComponentInChildren<ActorSpriteView>(true);
+            if (!template)
+                return null;
+
+            var candidate = new GameObject("Crew").AddComponent<PlanarActor>();
+            candidate.ConfigureMovement(actor.Profile);
+            if (!ship.TryMoveActor(candidate, current, point, Vector3.forward))
+            {
+                Destroy(candidate.gameObject);
+                return null;
+            }
+
+            if (human == null)
+            {
+                human = population.CreateRandom("start");
+                population.TryEnroll(human, ship);
+            }
+            candidate.Human = human;
+            var visual = template.CreateVisual(candidate, new Color(.35f, 1f, .85f));
+            return ship.Crew.Add(ship, candidate, visual);
+        }
+
         private void Attach()
         {
             if (!isActiveAndEnabled || attached)
@@ -66,7 +104,10 @@ namespace GreatVoyage.Zones
                 if (!player.TryGetComponent<PlanarActor>(out var actor))
                     throw new InvalidOperationException("Player requires a PlanarActor.");
                 var items = ship.Grid.Catalog.Items;
-                actor.EnsureInventory(items, items.PlayerSlots);
+                if (!population)
+                    throw new InvalidOperationException("Missing world population.");
+                population.Initialize(items);
+                actor.Human = population.Player;
                 var initial = ResolveInitialZone();
                 attached = true;
                 foreach (var zone in ship.Zones)

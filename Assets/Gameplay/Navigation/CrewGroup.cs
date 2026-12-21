@@ -11,7 +11,8 @@ namespace GreatVoyage.Navigation
         internal sealed class Member
         {
             internal readonly int Id;
-            internal readonly string InventoryId = System.Guid.NewGuid().ToString("N");
+            internal readonly People.Human Human;
+            internal string InventoryId => Human.Id;
             internal readonly CrewMovement Movement;
             internal readonly CrewWork Work;
             internal readonly SimulationZone Origin;
@@ -22,8 +23,7 @@ namespace GreatVoyage.Navigation
             {
                 Id = id;
                 actor.ContactId = id;
-                var items = ship.Grid.Catalog.Items;
-                actor.EnsureInventory(items, items.CrewSlots);
+                Human = actor.Human;
                 Movement = new CrewMovement(ship, actor);
                 Work = new CrewWork(ship, Movement);
                 Origin = actor.CurrentSpace;
@@ -40,7 +40,22 @@ namespace GreatVoyage.Navigation
         {
             var member = new Member(++nextId, ship, actor, visual);
             members.Add(member);
+            actor.Disabled += OnActorDisabled;
             return member;
+        }
+
+        private void OnActorDisabled(PlanarActor actor)
+        {
+            Disembark(actor.Human);
+        }
+
+        internal bool Disembark(People.Human human)
+        {
+            var member = members.Find(entry => entry.Human == human);
+            if (member == null)
+                return false;
+            Remove(member);
+            return true;
         }
 
         internal void Remove(Member member)
@@ -51,8 +66,11 @@ namespace GreatVoyage.Navigation
             var actor = member.Movement.Actor;
             if (actor)
             {
+                actor.Disabled -= OnActorDisabled;
                 member.Work.Cancel();
-                actor.gameObject.SetActive(false);
+                if (actor.gameObject.activeInHierarchy)
+                    actor.gameObject.SetActive(false);
+                actor.Human = null;
                 Object.Destroy(actor.gameObject);
             }
         }

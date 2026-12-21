@@ -24,7 +24,7 @@ namespace GreatVoyage.Navigation
         private float retry;
         private bool closing;
         private bool wasWorking;
-        internal ActorStateType Requested { get; private set; }
+        internal WorkingType Requested { get; private set; }
         private FieldItem pickup;
         private Inventory source;
         private Inventory destination;
@@ -52,7 +52,7 @@ namespace GreatVoyage.Navigation
                 return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true };
             if (source == null || !machine.Item || machine.Item.Machine != machine ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
-                destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(ActorStateType.Storage) == 0)
+                destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(WorkingType.Storage) == 0)
                 return null;
 
             return new DeliveryRecord
@@ -85,7 +85,7 @@ namespace GreatVoyage.Navigation
             var to = deliver ? box.Storage : Bag;
             if (slot < 0 || slot >= from.Capacity || from[slot].ItemIndex != stack.ItemIndex ||
                 from[slot].Count != stack.Count || to.SpaceFor(stack.ItemIndex) < count ||
-                !Request(box, ActorStateType.Storage))
+                !Request(box, WorkingType.Storage))
                 return false;
 
             source = from;
@@ -109,7 +109,7 @@ namespace GreatVoyage.Navigation
             return true;
         }
 
-        internal bool Request(FurniturePlacement item, ActorStateType state)
+        internal bool Request(FurniturePlacement item, WorkingType state)
         {
             if (!item || !Actor || item.Owner != ship.Grid || !item.Definition.CrewInteractable ||
                 item.Machine == null || item.Machine.Required(state) == 0)
@@ -137,7 +137,7 @@ namespace GreatVoyage.Navigation
             source = destination = null;
             instanceId = null;
             zone = null;
-            Requested = ActorStateType.None;
+            Requested = WorkingType.None;
             closing = wasWorking = false;
             stalled = retry = 0;
         }
@@ -163,13 +163,14 @@ namespace GreatVoyage.Navigation
                 return;
             }
             var restored = Actor.Assignment;
-            if (restored != null && restored != machine && Request(restored.Item, restored.GetWork(Actor)))
+            if (restored != null && restored != machine && Actor.AssignedWork != WorkingType.None &&
+                Request(restored.Item, Actor.AssignedWork))
             {
                 approach = new WorkApproach(Actor, restored, restored.GetAnchor(Actor));
             }
             if (!Active)
                 return;
-            if (Requested == ActorStateType.Storage && (source == null ||
+            if (Requested == WorkingType.Storage && (source == null ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
                 destination.SpaceFor(expected.ItemIndex) < quantity))
             {

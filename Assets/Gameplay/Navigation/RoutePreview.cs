@@ -105,25 +105,13 @@ namespace GreatVoyage.Navigation
 
         private void Place(Vector3 point)
         {
-            var player = loader.Player.GetComponent<PlanarActor>();
-            var template = player.GetComponentInChildren<ActorSpriteView>(true);
-            if (!template)
+            var member = loader.SpawnCrew(point);
+            if (member == null)
             {
-                hint = "Missing player visual";
-                return;
-            }
-
-            var candidate = new GameObject("Crew").AddComponent<PlanarActor>();
-            candidate.ConfigureMovement(player.Profile);
-            if (!ship.TryMoveActor(candidate, loader.CurrentZone, point, Vector3.forward))
-            {
-                Destroy(candidate.gameObject);
                 hint = "Cannot place crew here";
                 return;
             }
-
-            var visual = template.CreateVisual(candidate, new Color(.35f, 1f, .85f));
-            Select(group.Add(ship, candidate, visual));
+            Select(member);
         }
 
         private void LateUpdate()
@@ -239,7 +227,7 @@ namespace GreatVoyage.Navigation
                 PickCrew();
             else if (keys.digit7Key.wasPressedThisFrame && selected != null)
             {
-                group.Remove(selected);
+                loader.Population.Dismiss(selected.Human);
                 Select(group.Members.Count > 0 ? group.Members[0] : null);
             }
             else if (keys.digit8Key.wasPressedThisFrame || keys.digit9Key.wasPressedThisFrame)
@@ -525,7 +513,7 @@ namespace GreatVoyage.Navigation
             if (inspected && inspected.Zone == zone && inspected.Machine != null)
             {
                 var machine = inspected.Machine;
-                var repair = ActorStateType.Repair;
+                var repair = WorkingType.Repair;
                 string health = $"{inspected.TypeId}    HP {inspected.CurrentHp}/{inspected.Definition.MaxHp}    {machine.State}";
                 string demand = $"Repair {machine.Assigned(repair)}/{machine.Required(repair)}    {machine.WorkSeconds(repair):F1}s";
                 Badge(new Rect(Screen.width - 366, 12, 354, 66),

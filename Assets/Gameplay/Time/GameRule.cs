@@ -7,6 +7,8 @@ namespace GreatVoyage
     public sealed class GameRule : ScriptableObject
     {
         [SerializeField] private TimeDefinition time;
+        [SerializeField] private People.HumanDefinition humans;
+        public People.HumanDefinition Humans => humans;
         public TimeDefinition Time => time;
 
         public GameClock CreateClock()

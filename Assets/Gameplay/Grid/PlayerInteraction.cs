@@ -13,7 +13,7 @@ namespace GreatVoyage.Grid
         [SerializeField] private ZoneSceneLoader zones;
         [SerializeField] private ShipCellGrid grid;
         [SerializeField] private PlayerInteractionView view;
-        private readonly List<ActorStateType> choices = new();
+        private readonly List<WorkingType> choices = new();
         private PlanarActor player;
         private readonly Items.InventoryWindow inventory = new();
         private Items.FieldItem pickup;
@@ -28,11 +28,11 @@ namespace GreatVoyage.Grid
             if (!item || !item.Definition.CrewInteractable || item.Machine == null || choices.Count != 0)
                 return false;
 
-            foreach (var work in item.Definition.Requirements)
+            foreach (var work in item.Definition.WorkingRequirements)
             {
-                if (item.Machine.Required(work.state) > 0)
+                if (item.Machine.Required(work.Type) > 0)
                 {
-                    choices.Add(work.state);
+                    choices.Add(work.Type);
                 }
             }
 
@@ -52,9 +52,9 @@ namespace GreatVoyage.Grid
             return true;
         }
 
-        private bool IssueCrewWork(CrewWork command, FurniturePlacement item, ActorStateType state)
+        private bool IssueCrewWork(CrewWork command, FurniturePlacement item, WorkingType state)
         {
-            if (state != ActorStateType.Storage)
+            if (state != WorkingType.Storage)
                 return command.Request(item, state);
             if (command.Bag == null || item.Storage == null || inventory.IsOpen)
                 return false;
@@ -161,7 +161,7 @@ namespace GreatVoyage.Grid
                 return;
             }
             var restored = player.Assignment;
-            if (restored != null && approach?.Item != restored.Item)
+            if (player.AssignedWork != WorkingType.None && approach?.Item != restored.Item)
             {
                 Clear();
                 approach = new WorkApproach(player, restored, restored.GetAnchor(player));
@@ -206,7 +206,7 @@ namespace GreatVoyage.Grid
                     ChangeChoice(keys);
                     if (!use)
                     {
-                        view.Show(zones.PlayerInput.ViewCamera, crewTarget, choices, choice, null, ActorStateType.None, true);
+                        view.Show(zones.PlayerInput.ViewCamera, crewTarget, choices, choice, null, WorkingType.None, true);
                         return;
                     }
                     IssueCrewWork(crewCommand, crewTarget, choices[choice]);
@@ -253,11 +253,11 @@ namespace GreatVoyage.Grid
                 if (opening)
                 {
                     choice = 0;
-                    foreach (var work in Target.Definition.Requirements)
+                    foreach (var work in Target.Definition.WorkingRequirements)
                     {
-                        if (Target.Machine.Available(work.state) > 0)
+                        if (Target.Machine.Available(work.Type) > 0)
                         {
-                            choices.Add(work.state);
+                            choices.Add(work.Type);
                         }
                     }
                 }
@@ -280,7 +280,7 @@ namespace GreatVoyage.Grid
             }
 
             zones.PlayerInput.ChoosingWork = choices.Count > 0;
-            view.Show(zones.PlayerInput.ViewCamera, Target, choices, choice, null, ActorStateType.None);
+            view.Show(zones.PlayerInput.ViewCamera, Target, choices, choice, null, WorkingType.None);
         }
 
         private void OpenInventory(FurniturePlacement box, CrewWork command = null)
@@ -346,7 +346,7 @@ namespace GreatVoyage.Grid
             }
             int seconds = approach.Working ? Mathf.FloorToInt(Target.Machine.WorkSeconds(player)) : 0;
             view.Show(zones.PlayerInput.ViewCamera, Target, choices, 0, approach.Working ? null : approach.Anchor,
-                player.AssignedState, second: seconds);
+                player.AssignedWork, second: seconds);
         }
 
         private FurniturePlacement FindTarget()
@@ -378,10 +378,10 @@ namespace GreatVoyage.Grid
 
         private static bool HasWork(FurniturePlacement item)
         {
-            var requirements = item.Definition.Requirements;
+            var requirements = item.Definition.WorkingRequirements;
             for (int i = 0; i < requirements.Count; i++)
             {
-                if (item.Machine.Available(requirements[i].state) > 0)
+                if (item.Machine.Available(requirements[i].Type) > 0)
                     return true;
             }
             return false;
