@@ -113,7 +113,7 @@ namespace GreatVoyage.Grid
 
         public int ApplyDamage(int amount)
         {
-            if (Machine == null || GameTime.IsPaused || amount <= 0 || CurrentHp == 0)
+            if (Machine == null || GameTime.IsPaused(PauseTarget.Furniture) || amount <= 0 || CurrentHp == 0)
                 return 0;
 
             int applied = Mathf.Min(CurrentHp, amount);
@@ -124,7 +124,7 @@ namespace GreatVoyage.Grid
 
         internal void ApplyRepair(int amount)
         {
-            if (Machine == null || CurrentHp == 0 || amount <= 0 || GameTime.IsPaused)
+            if (Machine == null || CurrentHp == 0 || amount <= 0 || GameTime.IsPaused(PauseTarget.Furniture))
                 return;
 
             CurrentHp += Mathf.Min(Definition.MaxHp - CurrentHp, amount);

@@ -1865,6 +1865,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1545244666}
+  - component: {fileID: 1545244667}
+  - component: {fileID: 1545244669}
+  - component: {fileID: 1545244668}
   m_Layer: 0
   m_Name: World
   m_TagString: Untagged
@@ -1890,6 +1893,45 @@ Transform:
   - {fileID: 1059354709}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1545244667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1545244665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1382afba2667ee4bbd659a9fd309595, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.WorldClock
+  gameRule: {fileID: 11400000, guid: 75a390d8b2e79d74caf37e1d88743749, type: 2}
+--- !u!114 &1545244668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1545244665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7833291410d912c4889387211f1b32b7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Daylight
+  nightBrightness: 0.16
+  peakElevation: 65
+--- !u!114 &1545244669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1545244665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd95d40b666d6e0469f152e23d7fb64a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.ClockHud
 --- !u!1 &1587481908
 GameObject:
   m_ObjectHideFlags: 0

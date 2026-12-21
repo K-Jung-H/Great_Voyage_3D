@@ -146,7 +146,7 @@ namespace GreatVoyage.Items
 
         public int TryCollect(PlanarActor actor)
         {
-            if (GameTime.IsPaused || !InRange(actor) || actor.Inventory == null)
+            if (GameTime.IsPaused(PauseTarget.Interaction) || !InRange(actor) || actor.Inventory == null)
                 return 0;
 
             var result = InventoryTransfer.MoveToFreeSpace(contents, 0, Stack, actor.Inventory, Stack.Count, true);

@@ -59,8 +59,39 @@ namespace GreatVoyage.Navigation
             portals = zone ? zone.GetComponentsInChildren<ZonePortal>() : null;
         }
 
+        private readonly Dictionary<CrewGroup.Member, (SimulationZone zone, Vector3 goal)> pending = new();
+
+        private void HandleDebugMoves(Keyboard keys)
+        {
+            if (GameTime.DebugOnly && !loader.PlayerInput.TransitionInProgress)
+            {
+                if (keys.digit6Key.wasPressedThisFrame)
+                    PickCrew();
+                if (keys.digit2Key.wasPressedThisFrame && selected != null && TryPick(out var point))
+                {
+                    pending[selected] = (loader.CurrentZone, point);
+                    hint = null;
+                }
+                return;
+            }
+            if (pending.Count == 0 || GameTime.IsPaused(PauseTarget.Gameplay) ||
+                loader.PlayerInput.TransitionLocked || !ship.ShipSimulationActive)
+                return;
+
+            foreach (var pair in pending)
+            {
+                var member = pair.Key;
+                if (!member.Movement.Actor || !pair.Value.zone)
+                    continue;
+                member.Work.Cancel();
+                member.Movement.MoveTo(pair.Value.zone, pair.Value.goal);
+            }
+            pending.Clear();
+        }
+
         private void Clear()
         {
+            pending.Clear();
             inspected = null;
             if (interaction)
             {
@@ -157,7 +188,9 @@ namespace GreatVoyage.Navigation
             if (loader.PlayerInput.InventoryOpen)
                 return;
 
-            if (keys.digit0Key.wasPressedThisFrame)
+            if (Debug.isDebugBuild)
+                HandleDebugMoves(keys);
+            if (keys.digit0Key.wasPressedThisFrame && !GameTime.IsPaused(PauseTarget.Crew))
             {
                 Clear();
                 return;
@@ -166,7 +199,7 @@ namespace GreatVoyage.Navigation
             if (keys.vKey.wasPressedThisFrame)
                 vectors = !vectors;
 
-            if (GameTime.IsPaused || loader.PlayerInput.TransitionLocked)
+            if (GameTime.IsPaused(PauseTarget.Crew) || loader.PlayerInput.TransitionLocked)
                 return;
 
             // Temporary sample supplies until R23 purchases provide a source of goods.
@@ -481,9 +514,11 @@ namespace GreatVoyage.Navigation
                 fontStyle = FontStyle.Bold
             };
             label.normal.textColor = Color.white;
-            if (GameTime.IsPaused)
+            if (GameTime.IsPaused(PauseTarget.Crew))
             {
                 DrawGoal(camera, zone);
+                if (GameTime.DebugOnly && pending.Count > 0)
+                    Badge(new Rect(12, 48, 200, 24), $"Queued moves: {pending.Count}");
                 return;
             }
 
@@ -587,7 +622,7 @@ namespace GreatVoyage.Navigation
                     Badge(new Rect(pos.x - 28, pos.y + 10, 56, 20), "Goal");
             }
 
-            if (GameTime.IsPaused)
+            if (GameTime.IsPaused(PauseTarget.Crew))
                 Badge(new Rect(12, 12, 240, 24), GoalLabel);
         }
 

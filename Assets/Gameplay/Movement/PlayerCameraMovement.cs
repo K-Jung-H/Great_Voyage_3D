@@ -29,7 +29,7 @@ namespace GreatVoyage.Movement
         private InputAction interact;
         private float inputLock;
         public bool TransitionInProgress => inputLock > 0;
-        public bool TransitionLocked => TransitionInProgress || GameTime.IsPaused;
+        public bool TransitionLocked => TransitionInProgress || GameTime.IsPaused(PauseTarget.Interaction);
         public bool InteractPressed => !TransitionLocked && interact != null && interact.WasPressedThisFrame();
         public void LockForTransition(float seconds)
         {
@@ -80,8 +80,8 @@ namespace GreatVoyage.Movement
             if (move == null) return;
             if(inputLock > 0)
             {
-                inputLock = Mathf.Max(0, inputLock - GameTime.DeltaTime);
-                actor.Move(Vector3.zero, GameTime.DeltaTime);
+                inputLock = Mathf.Max(0, inputLock - GameTime.DeltaFor(PauseTarget.PlayerMovement));
+                actor.Move(Vector3.zero, GameTime.DeltaFor(PauseTarget.PlayerMovement));
                 if(inputLock == 0) UpdateMapping();
                 return;
             }
@@ -129,16 +129,23 @@ namespace GreatVoyage.Movement
                 }
             }
             dragging = rotate;
+            if (GameTime.IsPaused(PauseTarget.PlayerMovement))
+                return;
+
             Vector2 raw = move.ReadValue<Vector2>();
             MoveRequested = !ChoosingWork && (Mathf.Abs(raw.x) > .25f || Mathf.Abs(raw.y) > .25f);
+            if (MoveRequested && GameTime.Speed != 1)
+                GameTime.ResetSpeed();
+
             if (rotating || ChoosingWork)
-                actor.Move(Vector3.zero, GameTime.DeltaTime);
+                actor.Move(Vector3.zero, GameTime.DeltaFor(PauseTarget.PlayerMovement));
             else
             {
                 Vector2 digital = new(Mathf.Abs(raw.x) > .25f ? Mathf.Sign(raw.x) : 0,
                     Mathf.Abs(raw.y) > .25f ? Mathf.Sign(raw.y) : 0);
                 Vector3 direction = ResolveDirection(digital, cameraSector);
-                actor.Move(direction, GameTime.DeltaTime);
+                // Unity의 deltaTime은 배속 전환 직전 프레임의 값을 유지한다.
+                actor.Move(direction, Mathf.Min(GameTime.DeltaFor(PauseTarget.PlayerMovement), Time.unscaledDeltaTime));
             }
         }
         private void UpdateMapping()

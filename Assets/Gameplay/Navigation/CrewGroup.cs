@@ -65,7 +65,7 @@ namespace GreatVoyage.Navigation
 
         internal void Tick(float deltaTime)
         {
-            if (deltaTime <= 0 || GameTime.IsPaused)
+            if (deltaTime <= 0 || GameTime.IsPaused(PauseTarget.Crew))
                 return;
 
             for (int i = members.Count - 1; i >= 0; i--)

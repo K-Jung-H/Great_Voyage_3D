@@ -43,6 +43,8 @@ namespace GreatVoyage.Movement
             movementProfile = profile;
             ConfigureBody();
         }
+        internal bool MovementPaused => GameTime.IsPaused(IsPlayer ? PauseTarget.PlayerMovement : PauseTarget.Crew) ||
+            (!IsPlayer && space && !space.ShipSimulationActive);
         internal bool IsPlayer { get; private set; }
         internal bool HasIntent { get; set; }
         internal int RemainingTransfers { get; set; }
@@ -177,7 +179,7 @@ namespace GreatVoyage.Movement
             HasIntent = false;
             direction.y = 0;
             IsMoving = false;
-            if (!MovementReady || (hasSpaceBinding && !space) || GameTime.IsPaused || direction.sqrMagnitude < .001f || deltaTime <= 0)
+            if (!MovementReady || (hasSpaceBinding && !space) || MovementPaused || direction.sqrMagnitude < .001f || deltaTime <= 0)
                 return;
             direction.Normalize();
             direction = Vector3.ProjectOnPlane(direction, Up).normalized;

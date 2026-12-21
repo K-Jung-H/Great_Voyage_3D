@@ -32,21 +32,26 @@ namespace GreatVoyage.Zones
         public string Id => zoneId;
         public Vector3 LocalOrigin => localOrigin;
         public Bounds LocalBounds => membershipBounds;
+        public bool ShipSimulationActive { get; internal set; } = true;
         public bool IsVisible { get; private set; }
         public event System.Action<bool> VisibilityChanged;
         public event System.Action<SpaceChange> Changed;
 
         private void LateUpdate()
         {
-            float deltaTime = GameTime.DeltaTime;
-            if (deltaTime <= 0)
+            if (!ShipSimulationActive || Time.deltaTime <= 0)
                 return;
             if (Actors.Count > 1)
             {
                 ActorContacts.Separate(this);
             }
+            float deltaTime = GameTime.DeltaFor(PauseTarget.Furniture);
+            if (deltaTime <= 0)
+                return;
             foreach (var actor in Actors)
             {
+                if (!actor.IsPlayer && GameTime.IsPaused(PauseTarget.Crew))
+                    continue;
                 actor.Assignment?.TickWork(actor, deltaTime);
             }
         }

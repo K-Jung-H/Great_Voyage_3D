@@ -31,6 +31,15 @@ namespace GreatVoyage.Ships
         public ShipDefinition Definition => definition;
         public IReadOnlyList<SimulationZone> Zones => runtime.Zones;
         public LoadState State { get; private set; }
+        public bool ShipSimulationActive { get; private set; } = true;
+
+        public void SetShipSimulationActive(bool active)
+        {
+            ShipSimulationActive = active;
+            foreach (var zone in Zones)
+                zone.ShipSimulationActive = active;
+        }
+
         public bool Ready => State == LoadState.Ready;
         public string LastError { get; private set; }
         public int PhysicsSyncCount { get; private set; }
@@ -66,7 +75,7 @@ namespace GreatVoyage.Ships
 
         public bool TryMoveActor(PlanarActor actor, SimulationZone destination, Vector3 localArrival, Vector3 localForward)
         {
-            if (GameTime.IsPaused || !Ready || !actor || !destination ||
+            if (!Ready || !actor || actor.MovementPaused || !destination ||
                 !runtime.TryGetZone(destination.Id, out var owned) || owned != destination)
                 return false;
             Vector3 world = destination.transform.TransformPoint(localArrival);
@@ -111,6 +120,7 @@ namespace GreatVoyage.Ships
                 }
                 navigation = GetComponent<SpaceNavigation>();
                 navigation.Initialize(Zones, movementProfile);
+                SetShipSimulationActive(ShipSimulationActive);
                 State = LoadState.Ready;
             }
             catch (Exception exception)
@@ -151,9 +161,9 @@ namespace GreatVoyage.Ships
 
         private void LateUpdate()
         {
-            if (Ready)
+            if (Ready && ShipSimulationActive)
             {
-                Crew.Tick(GameTime.DeltaTime);
+                Crew.Tick(GameTime.DeltaFor(PauseTarget.Crew));
             }
         }
 

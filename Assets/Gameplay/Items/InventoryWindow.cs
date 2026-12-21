@@ -37,7 +37,7 @@ namespace GreatVoyage.Items
             {
                 storage.SlotChanged += Changed;
             }
-            pause = GameTime.Pause();
+            pause = GameTime.Pause(PauseType.ManagementUI);
             ResetSelection();
             Refresh();
         }

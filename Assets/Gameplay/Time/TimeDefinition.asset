@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0182a23124cfd440aa4e179ba4cd61b, type: 3}
+  m_Name: TimeDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.TimeDefinition
+  daysPerWeek: 7
+  daysPerMonth: 21
+  monthsPerYear: 12
+  dayDurationMinutes: 20
+  startYear: 1
+  startMonth: 1
+  startDay: 1
+  startWeekday: 1
+  startHour: 8
+  startMinute: 0
+  wakeUpHour: 8
+  speedLevels:
+  - 1
+  - 2
+  - 3
+  periods:
+  - period: 0
+    hour: 4
+  - period: 1
+    hour: 6
+  - period: 2
+    hour: 10
+  - period: 3
+    hour: 17
+  - period: 4
+    hour: 20

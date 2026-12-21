@@ -287,7 +287,7 @@ namespace GreatVoyage.Ocean
                 }
             }
 
-            if (GameTime.IsPaused)
+            if (GameTime.IsPaused(PauseTarget.WorldTime))
                 return;
 
             if (hasResult)

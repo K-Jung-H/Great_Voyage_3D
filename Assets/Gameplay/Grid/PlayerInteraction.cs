@@ -115,11 +115,11 @@ namespace GreatVoyage.Grid
 
         private void Update()
         {
-            if (approach == null || GameTime.IsPaused || !zones.Ready || !grid.FurnitureReady ||
+            if (approach == null || GameTime.IsPaused(PauseTarget.Interaction) || !zones.Ready || !grid.FurnitureReady ||
                 !zones.PlayerInput.isActiveAndEnabled || zones.PlayerInput.TransitionLocked || zones.AtPortal() || CancelRequested)
                 return;
 
-            approach.Advance(GameTime.DeltaTime);
+            approach.Advance(GameTime.DeltaFor(PauseTarget.PlayerMovement));
         }
 
         private void SetPickup(Items.FieldItem next)
@@ -173,7 +173,7 @@ namespace GreatVoyage.Grid
                 return;
             }
 
-            if (!GameTime.IsPaused && Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame &&
+            if (!GameTime.IsPaused(PauseTarget.Interaction) && Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame &&
                 choices.Count == 0 && crewCommand == null)
             {
                 OpenInventory(null);
@@ -185,7 +185,7 @@ namespace GreatVoyage.Grid
                 return;
             }
 
-            if (GameTime.IsPaused)
+            if (GameTime.IsPaused(PauseTarget.Interaction))
             {
                 CloseCrewMenu();
                 choices.Clear();

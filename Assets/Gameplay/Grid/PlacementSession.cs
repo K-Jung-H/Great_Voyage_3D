@@ -30,7 +30,7 @@ namespace GreatVoyage.Grid
         {
             // Hold the pause from commit until all affected spaces have been refreshed.
             changesPending = true;
-            pause ??= GameTime.Pause();
+            pause ??= GameTime.Pause(PauseType.ShipEditor);
         }
 
         private void OnReset()
@@ -52,7 +52,7 @@ namespace GreatVoyage.Grid
                 error = "Furniture editing is not ready.";
                 return false;
             }
-            pause ??= GameTime.Pause();
+            pause ??= GameTime.Pause(PauseType.ShipEditor);
             IsEditing = true;
             LastError = null;
             return true;

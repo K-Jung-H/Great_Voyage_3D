@@ -109,7 +109,7 @@ namespace GreatVoyage.Movement
 
         private static float Shift(PlanarActor actor, Vector3 normal, float amount, int depth)
         {
-            if ((actor.IsPlayer && actor.HasIntent) || amount <= Epsilon)
+            if (actor.MovementPaused || (actor.IsPlayer && actor.HasIntent) || amount <= Epsilon)
                 return 0;
 
             var before = actor.transform.position;

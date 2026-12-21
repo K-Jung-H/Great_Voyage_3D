@@ -191,7 +191,7 @@ namespace GreatVoyage.Navigation
             actor.HasIntent = false;
             pendingTransfer = null;
             moveTime = 0;
-            if (!Active || GameTime.IsPaused || deltaTime <= 0)
+            if (!Active || GameTime.IsPaused(PauseTarget.Crew) || deltaTime <= 0)
                 return;
 
             if (Path == null)

@@ -291,7 +291,7 @@ namespace GreatVoyage.Grid
 
         internal void TickWork(PlanarActor actor, float deltaTime)
         {
-            if (closed || GameTime.IsPaused || deltaTime <= 0)
+            if (closed || GameTime.IsPaused(PauseTarget.Furniture) || deltaTime <= 0)
                 return;
 
             var entry = Find(actor);
