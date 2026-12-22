@@ -21,7 +21,6 @@ namespace GreatVoyage.Movement
         public int TerrainLayers => movementProfile.TerrainLayers;
         public Vector3 Facing { get; private set; } = Vector3.forward;
         public bool IsMoving { get; private set; }
-        internal string WorkId { get; } = System.Guid.NewGuid().ToString("N");
         public People.Human Human { get; internal set; }
         internal event System.Action<PlanarActor> Disabled;
         public Items.Inventory Inventory => Human?.Inventory;
@@ -118,6 +117,22 @@ namespace GreatVoyage.Movement
             Body.transform.rotation = space.transform.rotation;
             hasSpaceBinding = true;
             CapturePose();
+        }
+
+        internal Vector3 SpaceFacing => localFacing;
+
+        // Preserve local coordinates exactly when a staged restore rolls back.
+        internal void RestorePose(SimulationZone zone, Vector3 point, Vector3 forward,
+            bool intent = false, bool moving = false)
+        {
+            if (space != zone)
+                BindSpace(zone);
+            localPosition = point;
+            localFacing = forward;
+            transform.position = space.transform.TransformPoint(point);
+            Facing = space.transform.TransformDirection(forward);
+            HasIntent = intent;
+            IsMoving = moving;
         }
 
         private void CapturePose()

@@ -259,7 +259,7 @@ namespace GreatVoyage.Grid
                     continue;
 
                 var work = Describe(entry.work, entry.anchor);
-                work.actorId = entry.actor.WorkId;
+                work.actorId = entry.actor.Human.Id;
                 work.working = entry.active;
                 record.work.Add(work);
             }

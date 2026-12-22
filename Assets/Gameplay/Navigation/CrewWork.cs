@@ -24,6 +24,7 @@ namespace GreatVoyage.Navigation
         private float retry;
         private bool closing;
         private bool wasWorking;
+        internal string FurnitureId => instanceId;
         internal WorkingType Requested { get; private set; }
         private FieldItem pickup;
         private Inventory source;

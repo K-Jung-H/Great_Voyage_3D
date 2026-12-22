@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using GreatVoyage.Items;
+using GreatVoyage.Movement;
+using GreatVoyage.Navigation;
+using GreatVoyage.Zones;
+using UnityEngine;
+
+namespace GreatVoyage.People
+{
+    internal sealed class PopulationRestore : IDisposable
+    {
+        private readonly PopulationSnapshot data;
+        private readonly ZoneSceneLoader zones;
+        private readonly CrewGroup staged = new();
+        private readonly Dictionary<string, ActorRecord> poses = new();
+        private readonly Dictionary<string, SimulationZone> spaces = new();
+        private readonly PlanarActor captain;
+        private SimulationZone original;
+        private Vector3 position, facing;
+        private bool intent, moving;
+
+        internal readonly Dictionary<string, Human> People = new();
+        internal readonly Dictionary<string, string> Presets = new();
+        internal readonly Dictionary<Human, CrewAffiliation> Roles = new();
+        internal readonly Dictionary<string, Voyage> Voyages = new();
+        internal readonly RelationshipRegistry Relations;
+        internal Human Player => People[data.playerId];
+        internal IReadOnlyList<CrewGroup.Member> Members => staged.Members;
+
+        internal PopulationRestore(ZoneSceneLoader zones, PopulationSnapshot data)
+        {
+            this.data = data;
+            this.zones = zones;
+            captain = zones.Player.GetComponent<PlanarActor>();
+            Relations = new RelationshipRegistry(zones.Population);
+        }
+
+        internal void Read(HumanDefinition rules, ItemCatalog items)
+        {
+            foreach (var row in data.people)
+            {
+                if (row == null)
+                    throw new ArgumentException("Missing person.");
+                var person = row.Read(row.id == data.playerId, rules, items);
+                People.Add(person.Id, person);
+                if (string.IsNullOrEmpty(row.ship))
+                    continue;
+                if (row.ship != zones.Ship.Grid.OwnerId)
+                    throw new ArgumentException("Unknown ship.");
+                Roles.Add(person, new CrewAffiliation(person, zones.Ship)
+                {
+                    RankId = string.IsNullOrEmpty(row.rank) ? null : row.rank, MainWork = row.mainWork
+                });
+            }
+            if (!People.ContainsKey(data.playerId))
+                throw new ArgumentException("Missing player.");
+            var used = new HashSet<string>();
+            foreach (var row in data.presets)
+            {
+                if (row == null || rules.Presets.Find(row.preset) == null || !People.ContainsKey(row.person) ||
+                    row.person == data.playerId || !used.Add(row.person))
+                    throw new ArgumentException("Invalid preset history.");
+                Presets.Add(row.preset, row.person);
+            }
+            foreach (var row in data.relations)
+                Relations.Read(row, People, data.playerId);
+            foreach (var row in data.voyages)
+            {
+                if (row == null)
+                    throw new ArgumentException("Missing voyage.");
+                var voyage = new Voyage(row.id, row.ship, row.origin, row.destination, row.departure, row.arrival, row.result);
+                if (!voyage.Valid)
+                    throw new ArgumentException("Invalid voyage.");
+                Voyages.Add(row.id, voyage);
+            }
+            foreach (var row in data.history)
+            {
+                if (row == null || !People.TryGetValue(row.person, out var person) ||
+                    !Voyages.TryGetValue(row.voyage, out var voyage) ||
+                    !person.Career.Record(voyage, row.rank, row.isPrivate))
+                    throw new ArgumentException("Invalid participation.");
+            }
+            foreach (var space in zones.Ship.Zones)
+                spaces.Add(space.Id, space);
+            foreach (var row in data.aboard)
+            {
+                if (row == null || !People.TryGetValue(row.person, out var person) ||
+                    (person != Player && !Roles.ContainsKey(person)) ||
+                    !spaces.TryGetValue(row.zone, out var space) || !space.LocalBounds.Contains(row.position) ||
+                    !(row.forward.sqrMagnitude is > .9f and < 1.1f) || Mathf.Abs(row.forward.y) > .01f ||
+                    !Enum.IsDefined(typeof(WorkingType), row.work) ||
+                    (row.work == WorkingType.None) != string.IsNullOrEmpty(row.furniture) ||
+                    (person == Player && row.work != WorkingType.None))
+                    throw new ArgumentException("Invalid actor or work target.");
+                if (!string.IsNullOrEmpty(row.destination) &&
+                    (person == Player || row.work != WorkingType.None ||
+                    !spaces.TryGetValue(row.destination, out var end) || !end.LocalBounds.Contains(row.goal)))
+                    throw new ArgumentException("Invalid movement target.");
+                poses.Add(row.person, row);
+            }
+            if (!poses.ContainsKey(data.playerId))
+                throw new ArgumentException("Missing player position.");
+        }
+
+        private void Place(PlanarActor actor, ActorRecord row)
+        {
+            var space = spaces[row.zone];
+            actor.RestorePose(space, row.position, row.forward);
+        }
+
+        internal void Stage()
+        {
+            var template = captain.GetComponentInChildren<ActorSpriteView>(true);
+            foreach (var row in poses.Values)
+            {
+                if (row.person == data.playerId)
+                    continue;
+                var actor = new GameObject("Crew").AddComponent<PlanarActor>();
+                try
+                {
+                    actor.Human = People[row.person];
+                    actor.ConfigureMovement(captain.Profile);
+                    Place(actor, row);
+                    var visual = template.CreateVisual(actor, new Color(.35f, 1f, .85f));
+                    staged.Add(zones.Ship, actor, visual);
+                }
+                catch
+                {
+                    actor.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(actor.gameObject);
+                    throw;
+                }
+            }
+        }
+
+        internal void BindActors(Dictionary<string, PlanarActor> actors)
+        {
+            original = captain.CurrentSpace;
+            position = captain.SpacePosition;
+            facing = captain.SpaceFacing;
+            intent = captain.HasIntent;
+            moving = captain.IsMoving;
+            Place(captain, poses[data.playerId]);
+            actors.Add(data.playerId, captain);
+            foreach (var member in Members)
+                actors.Add(member.Human.Id, member.Movement.Actor);
+            foreach (var actor in actors.Values)
+            {
+                var point = actor.transform.position;
+                if (!actor.TryGetArrival(point, actor.CurrentSpace, out var floor) ||
+                    Vector3.Distance(point, floor) > actor.MaxStep + .01f)
+                    throw new ArgumentException("Invalid actor placement.");
+            }
+        }
+
+        internal void ValidateWorkers(Dictionary<string, PlanarActor> remaining)
+        {
+            var ship = zones.Ship;
+            foreach (var entry in data.inventory.layout.furniture)
+            {
+                foreach (var work in entry.work)
+                {
+                    if (string.IsNullOrEmpty(work.actorId))
+                        continue;
+                    if (!poses.TryGetValue(work.actorId, out var row) || remaining.ContainsKey(work.actorId) ||
+                        row.person != data.playerId && (row.furniture != entry.instance_id || row.work != work.state))
+                        throw new ArgumentException("Unresolved furniture worker.");
+                }
+            }
+            foreach (var row in poses.Values)
+            {
+                if (row.work != WorkingType.None && (!ship.Grid.TryGetFurniture(row.furniture, out var item) ||
+                    !item.Definition.CrewInteractable || item.Machine == null || item.Machine.Required(row.work) == 0))
+                    throw new ArgumentException("Unavailable work target.");
+            }
+            var orders = new HashSet<string>();
+            foreach (var order in data.inventory.deliveries)
+            {
+                var row = poses[order.crew];
+                if (order.field ? row.work != WorkingType.None || !string.IsNullOrEmpty(row.destination) :
+                    row.work != WorkingType.Storage || row.furniture != order.target)
+                    throw new ArgumentException("Conflicting delivery target.");
+                orders.Add(order.crew);
+            }
+            foreach (var row in poses.Values)
+            {
+                if (row.work == WorkingType.Storage && !orders.Contains(row.person))
+                    throw new ArgumentException("Missing storage order.");
+            }
+        }
+
+        internal void Commit()
+        {
+            zones.Ship.Crew.ReplaceWith(staged);
+            zones.Population.Adopt(this);
+            captain.Human = Player;
+            original = null;
+        }
+
+        internal void Resume()
+        {
+            zones.SetCurrent(captain.CurrentSpace);
+            foreach (var member in zones.Ship.Crew.Members)
+            {
+                var row = poses[member.Human.Id];
+                if (row.work != WorkingType.None && row.work != WorkingType.Storage && member.Movement.Actor.Assignment == null &&
+                    zones.Ship.Grid.TryGetFurniture(row.furniture, out var item))
+                    member.Work.Request(item, row.work);
+                else if (!string.IsNullOrEmpty(row.destination))
+                {
+                    member.Movement.MoveTo(spaces[row.destination], row.goal);
+                    if (row.moving)
+                        member.Movement.Resume();
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            staged.Clear();
+            if (!original)
+                return;
+            captain.RestorePose(original, position, facing, intent, moving);
+        }
+    }
+}

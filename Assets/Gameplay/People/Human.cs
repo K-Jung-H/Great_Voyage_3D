@@ -19,11 +19,16 @@ namespace GreatVoyage.People
 
     public sealed class Needs
     {
-        public float Hunger { get; internal set; }
-        public float Fatigue { get; internal set; }
-        public float Bladder { get; internal set; }
-        public float Hygiene { get; internal set; }
-        public float Recreation { get; internal set; }
+        private float hunger, fatigue, bladder, hygiene, recreation;
+
+        public float Hunger { get => hunger; set => hunger = Limit(value, hunger); }
+        public float Fatigue { get => fatigue; set => fatigue = Limit(value, fatigue); }
+        public float Bladder { get => bladder; set => bladder = Limit(value, bladder); }
+        public float Hygiene { get => hygiene; set => hygiene = Limit(value, hygiene); }
+        public float Recreation { get => recreation; set => recreation = Limit(value, recreation); }
+
+        internal static float Limit(float value, float current) =>
+            float.IsNaN(value) ? current : Mathf.Clamp(value, 0, 100);
     }
 
     public sealed class IngredientPreferences
@@ -44,6 +49,7 @@ namespace GreatVoyage.People
         public string Name, OriginPortId;
         public Gender Gender;
         public int Age;
+        [Min(0)] public int PriorVoyages, PrivatePriorVoyages;
         public Abilities Abilities;
         public PersonalityDefinition Personality;
         public TraitDefinition Trait;
@@ -54,8 +60,13 @@ namespace GreatVoyage.People
 
     public sealed class Human
     {
+        private readonly HumanDefinition rules;
+        private readonly bool isPlayer;
+        private readonly List<TraitDefinition> traits = new();
+        private readonly List<WorkingType> expertises = new();
         private float health;
-        public string Id { get; } = Guid.NewGuid().ToString("N");
+        private float happiness = 50;
+        public string Id { get; }
         public string Name { get; }
         public Gender Gender { get; }
         public int Age { get; }
@@ -67,15 +78,67 @@ namespace GreatVoyage.People
             set => health = float.IsNaN(value) ? health : Mathf.Clamp(value, 0, Abilities.MaxHealth);
         }
         public Needs Needs { get; }
-        public float Happiness { get; internal set; } = 50;
+        public float Happiness { get => happiness; set => happiness = Needs.Limit(value, happiness); }
         public PersonalityDefinition Personality { get; }
         public IReadOnlyList<TraitDefinition> Traits { get; }
         public IReadOnlyList<WorkingType> Expertises { get; }
         public IngredientPreferences IngredientPreferences { get; }
         public Inventory Inventory { get; }
+        public Career Career { get; }
 
-        internal Human(HumanSeed seed, ItemCatalog items, bool player)
+        public bool HasExpertise(WorkingType type) => expertises.Contains(type);
+
+        public bool TryAddExpertise(WorkingType type)
         {
+            if (isPlayer || expertises.Count >= rules.MaxExpertises || HasExpertise(type) ||
+                !rules.Generation.Allows(type))
+                return false;
+            expertises.Add(type);
+            return true;
+        }
+
+        public bool RemoveExpertise(WorkingType type) => expertises.Remove(type);
+
+        public bool TryReplaceExpertise(WorkingType current, WorkingType next)
+        {
+            int index = expertises.IndexOf(current);
+            if (index < 0 || HasExpertise(next) || !rules.Generation.Allows(next))
+                return false;
+            expertises[index] = next;
+            return true;
+        }
+
+        public bool HasTrait(TraitDefinition trait) => trait && traits.Contains(trait);
+
+        public bool TryAddTrait(TraitDefinition trait)
+        {
+            if (isPlayer || traits.Count >= rules.MaxTraits || !rules.Generation.Contains(trait) ||
+                HasTrait(trait) || !trait.Valid(rules.Generation))
+                return false;
+            foreach (var held in traits)
+            {
+                if (held.Excludes(trait) || trait.Excludes(held))
+                    return false;
+            }
+            traits.Add(trait);
+            return true;
+        }
+
+        public bool RemoveTrait(TraitDefinition trait) => traits.Remove(trait);
+
+        public float Multiplier(ModifierType type)
+        {
+            float result = 1f;
+            foreach (var trait in traits)
+                result *= trait.Multiplier(type);
+            return result;
+        }
+
+        internal Human(HumanSeed seed, ItemCatalog items, bool player, HumanDefinition definition, string id = null)
+        {
+            Id = id ?? Guid.NewGuid().ToString("N");
+            rules = definition;
+            isPlayer = player;
             Name = seed.Name;
             Gender = seed.Gender;
             Age = seed.Age;
@@ -84,10 +147,13 @@ namespace GreatVoyage.People
             Health = Abilities.MaxHealth;
             Needs = player ? null : new Needs();
             Personality = seed.Personality;
-            Traits = Array.AsReadOnly(seed.Trait ? new[] { seed.Trait } : Array.Empty<TraitDefinition>());
-            Expertises = Array.AsReadOnly(seed.Expertise == WorkingType.None ?
-                Array.Empty<WorkingType>() : new[] { seed.Expertise });
+            Traits = traits.AsReadOnly();
+            Expertises = expertises.AsReadOnly();
+            if ((seed.Trait && !TryAddTrait(seed.Trait)) ||
+                (seed.Expertise != WorkingType.None && !TryAddExpertise(seed.Expertise)))
+                throw new ArgumentException("Invalid starting trait or expertise.", nameof(seed));
             IngredientPreferences = new IngredientPreferences(seed);
+            Career = new Career(seed);
             Inventory = new Inventory(items, player ? items.PlayerSlots : items.CrewSlots);
         }
     }

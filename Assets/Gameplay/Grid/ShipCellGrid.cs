@@ -723,12 +723,17 @@ namespace GreatVoyage.Grid
                     if (replaceExisting)
                     {
                         var actors = new Dictionary<string, Movement.PlanarActor>();
-                        foreach (var space in loadedZones.Values)
+                        if (restore?.Population != null)
+                            restore.Population.BindActors(actors);
+                        else
                         {
-                            foreach (var actor in space.Actors)
+                            foreach (var space in loadedZones.Values)
                             {
-                                if (actor && actor.MovementReady)
-                                    actors.Add(actor.WorkId, actor);
+                                foreach (var actor in space.Actors)
+                                {
+                                    if (actor && actor.MovementReady && actor.Human != null)
+                                        actors.Add(actor.Human.Id, actor);
+                                }
                             }
                         }
                         foreach (var prepared in plan)
@@ -736,6 +741,7 @@ namespace GreatVoyage.Grid
                             if (prepared.Snapshot != null)
                                 prepared.Item.RestoreWork(prepared.Snapshot, actors);
                         }
+                        restore?.Population?.ValidateWorkers(actors);
                     }
                 }
                 catch (Exception exception)

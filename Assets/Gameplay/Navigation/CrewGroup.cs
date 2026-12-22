@@ -12,7 +12,6 @@ namespace GreatVoyage.Navigation
         {
             internal readonly int Id;
             internal readonly People.Human Human;
-            internal string InventoryId => Human.Id;
             internal readonly CrewMovement Movement;
             internal readonly CrewWork Work;
             internal readonly SimulationZone Origin;
@@ -73,6 +72,19 @@ namespace GreatVoyage.Navigation
                 actor.Human = null;
                 Object.Destroy(actor.gameObject);
             }
+        }
+
+        internal void ReplaceWith(CrewGroup staged)
+        {
+            Clear();
+            foreach (var member in staged.members)
+            {
+                member.Movement.Actor.Disabled -= staged.OnActorDisabled;
+                member.Movement.Actor.Disabled += OnActorDisabled;
+                members.Add(member);
+            }
+            nextId = staged.nextId;
+            staged.members.Clear();
         }
 
         internal void Clear()

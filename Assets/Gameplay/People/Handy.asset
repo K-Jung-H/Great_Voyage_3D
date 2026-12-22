@@ -13,3 +13,9 @@ MonoBehaviour:
   m_Name: Handy
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.People.TraitDefinition
   id: handy
+  displayName: 손재주가 좋은
+  description: 수리 속도가 증가한다.
+  exclusions: []
+  modifiers:
+  - Type: 1
+    Multiplier: 1.2

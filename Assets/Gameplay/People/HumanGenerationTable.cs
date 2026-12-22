@@ -62,6 +62,9 @@ namespace GreatVoyage.People
         }
 #endif
 
+        internal bool Contains(TraitDefinition trait) =>
+            trait && Array.Exists(traits, row => row.Value == trait);
+
         public bool Allows(WorkingType type) => Array.Exists(work, row => row.Value == type && row.Allowed);
 
         private static void Check<T>(Candidate<T>[] rows, Func<T, string> key, bool required)
@@ -90,6 +93,11 @@ namespace GreatVoyage.People
             Check<WorkingType>(work, value => value.ToString(), rules.ExpertiseChance > 0);
             Check(personalities, value => value ? value.Id : null, true);
             Check(traits, value => value ? value.Id : null, rules.TraitChance > 0);
+            foreach (var row in traits)
+            {
+                if (!row.Value.Valid(this))
+                    throw new InvalidOperationException($"Invalid trait: {row.Value.Id}");
+            }
             Check(ingredients, value => value ? value.ItemId : null, false);
             if (names.Any(row => !Enum.IsDefined(typeof(Gender), row.Gender)) ||
                 work.Length != Enum.GetValues(typeof(WorkingType)).Length - 1 ||
@@ -99,12 +107,17 @@ namespace GreatVoyage.People
                 throw new InvalidOperationException("Invalid name, work or ingredient coverage.");
         }
 
-        internal bool Accepts(HumanSeed seed)
+        internal TraitDefinition Trait(string id) => Array.Find(traits, row => row.Value.Id == id)?.Value;
+        internal PersonalityDefinition Personality(string id) =>
+            Array.Find(personalities, row => row.Value.Id == id)?.Value;
+
+        internal bool Accepts(HumanSeed seed, bool player = false)
         {
             if (seed == null || string.IsNullOrWhiteSpace(seed.Name) || string.IsNullOrWhiteSpace(seed.OriginPortId) ||
+                seed.PriorVoyages < 0 || seed.PrivatePriorVoyages < 0 ||
                 seed.Age < 1 || !Enum.IsDefined(typeof(Gender), seed.Gender) || !seed.Abilities.Valid ||
-                !personalities.Any(row => row.Value == seed.Personality) ||
-                (seed.Trait && !traits.Any(row => row.Value == seed.Trait)) ||
+                (!player && !personalities.Any(row => row.Value == seed.Personality)) ||
+                (seed.Trait && !Contains(seed.Trait)) ||
                 (seed.Expertise != WorkingType.None && !Allows(seed.Expertise)) ||
                 seed.Likes == null || seed.Dislikes == null || seed.Likes.Length > 2 || seed.Dislikes.Length > 2)
                 return false;

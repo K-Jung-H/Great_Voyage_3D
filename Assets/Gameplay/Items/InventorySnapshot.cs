@@ -57,8 +57,8 @@ namespace GreatVoyage.Items
             }
             foreach (var member in ship.Crew.Members)
             {
-                saved.Add("crew", member.InventoryId, member.Work.Bag);
-                var order = member.Work.CaptureDelivery(member.InventoryId);
+                saved.Add("crew", member.Human.Id, member.Human.Inventory);
+                var order = member.Work.CaptureDelivery(member.Human.Id);
                 if (order != null)
                 {
                     saved.deliveries.Add(order);
@@ -71,7 +71,7 @@ namespace GreatVoyage.Items
             return saved;
         }
 
-        private void Add(string kind, string owner, Inventory inventory)
+        internal void Add(string kind, string owner, Inventory inventory)
         {
             var container = new ContainerRecord
             {

@@ -21,16 +21,18 @@ namespace GreatVoyage.People
     }
 
     [DisallowMultipleComponent]
-    public sealed class HumanRegistry : MonoBehaviour
+    public sealed partial class HumanRegistry : MonoBehaviour
     {
         [SerializeField] private GameRule gameRule;
-        private readonly Dictionary<string, Human> people = new();
-        private readonly Dictionary<string, string> presets = new();
-        private readonly Dictionary<Human, CrewAffiliation> affiliations = new();
+        private Dictionary<string, Human> people = new();
+        private Dictionary<string, string> presets = new();
+        private Dictionary<Human, CrewAffiliation> affiliations = new();
+        private Dictionary<string, Voyage> voyages = new();
         private readonly System.Random random = new();
         private ItemCatalog items;
         private HumanDefinition rules;
 
+        public RelationshipRegistry Relationships { get; private set; }
         public Human Player { get; private set; }
         public IEnumerable<Human> People => people.Values;
         public Human Find(string id) => id != null && people.TryGetValue(id, out var human) ? human : null;
@@ -50,6 +52,7 @@ namespace GreatVoyage.People
             rules = gameRule.Humans;
             rules.Validate(catalog);
             items = catalog;
+            Relationships = new RelationshipRegistry(this);
             Player = Register(new HumanSeed
             {
                 Name = "Captain", OriginPortId = "start", Age = 25,
@@ -59,7 +62,7 @@ namespace GreatVoyage.People
 
         private Human Register(HumanSeed seed, bool player)
         {
-            var human = new Human(seed, items, player);
+            var human = new Human(seed, items, player, rules);
             people.Add(human.Id, human);
             return human;
         }
@@ -86,6 +89,21 @@ namespace GreatVoyage.People
 
         public CrewAffiliation AffiliationOf(Human human) =>
             human != null && affiliations.TryGetValue(human, out var entry) && entry.Ship ? entry : null;
+
+        public Voyage FindVoyage(string id) =>
+            id != null && voyages.TryGetValue(id, out var voyage) ? voyage : null;
+
+        public bool TryRecordVoyage(Voyage voyage)
+        {
+            return voyage != null && voyage.Valid && voyages.TryAdd(voyage.Id, voyage);
+        }
+
+        public bool TryRecordParticipation(string voyageId, Human human, string rankId, bool isPrivate = false)
+        {
+            var voyage = FindVoyage(voyageId);
+            return voyage != null && human != null && Find(human.Id) == human &&
+                human.Career.Record(voyage, rankId, isPrivate);
+        }
 
         public ShipInstance ShipOf(Human human) => AffiliationOf(human)?.Ship;
 

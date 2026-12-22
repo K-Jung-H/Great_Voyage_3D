@@ -16,6 +16,7 @@ namespace GreatVoyage.Grid
         private readonly List<WorkingType> choices = new();
         private PlanarActor player;
         private readonly Items.InventoryWindow inventory = new();
+        private People.HumanWindow people;
         private Items.FieldItem pickup;
         private const float BlockedTimeout = 2f;
         private WorkApproach approach;
@@ -90,6 +91,7 @@ namespace GreatVoyage.Grid
         private void OnDestroy()
         {
             inventory.Destroy();
+            people?.Destroy();
         }
 
         private void Clear()
@@ -143,6 +145,14 @@ namespace GreatVoyage.Grid
                 !zones.PlayerInput.TransitionLocked && zones.PlayerInput.isActiveAndEnabled &&
                 choices.Count == 0 && crewCommand == null && approach == null && !zones.AtPortal();
             SetPickup(canPickUp ? Items.FieldItem.Nearest(player) : null);
+            if (people?.IsOpen == true)
+            {
+                if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady ||
+                    !zones.PlayerInput.isActiveAndEnabled || zones.PlayerInput.TransitionInProgress ||
+                    !people.Continue())
+                    CloseInventory();
+                return;
+            }
             if (inventory.IsOpen)
             {
                 if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady ||
@@ -173,6 +183,15 @@ namespace GreatVoyage.Grid
                 return;
             }
 
+            if (!GameTime.IsPaused(PauseTarget.Interaction) && Keyboard.current != null &&
+                Keyboard.current.cKey.wasPressedThisFrame && choices.Count == 0 && crewCommand == null)
+            {
+                people ??= new People.HumanWindow(zones);
+                people.Open();
+                grid.FurnitureReset += CloseInventory;
+                zones.PlayerInput.InventoryOpen = true;
+                return;
+            }
             if (!GameTime.IsPaused(PauseTarget.Interaction) && Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame &&
                 choices.Count == 0 && crewCommand == null)
             {
@@ -297,6 +316,7 @@ namespace GreatVoyage.Grid
             {
                 grid.FurnitureReset -= CloseInventory;
             }
+            people?.Close();
             inventory.Close();
             if (zones && zones.PlayerInput)
             {

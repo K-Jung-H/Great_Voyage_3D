@@ -19,12 +19,14 @@ namespace GreatVoyage.Items
         private readonly Dictionary<string, FieldItem> drops = new();
         private readonly List<GameObject> staged = new();
         private readonly List<FieldItem> previous = new();
+        internal People.PopulationRestore Population { get; }
         internal FurnitureLayout Layout => snapshot.layout;
 
-        internal InventoryRestore(ShipInstance ship, InventorySnapshot snapshot)
+        internal InventoryRestore(ShipInstance ship, InventorySnapshot snapshot, People.PopulationRestore population = null)
         {
             this.ship = ship;
             this.snapshot = snapshot;
+            Population = population;
             catalog = ship.Grid.Catalog.Items;
         }
 
@@ -46,14 +48,23 @@ namespace GreatVoyage.Items
                     if (actor.IsPlayer)
                     {
                         camera = actor.GetComponent<PlayerCameraMovement>().ViewCamera;
-                        AddBag("player", "player", actor.Inventory);
+                        AddBag("player", "player", Population?.Player.Inventory ?? actor.Inventory);
                     }
                 }
             }
-            foreach (var member in ship.Crew.Members)
+            Population?.Stage();
+            foreach (var member in Population?.Members ?? ship.Crew.Members)
             {
-                crew.Add(member.InventoryId, member);
-                AddBag("crew", member.InventoryId, member.Work.Bag);
+                crew.Add(member.Human.Id, member);
+                AddBag("crew", member.Human.Id, member.Human.Inventory);
+            }
+            if (Population != null)
+            {
+                foreach (var person in Population.People.Values)
+                {
+                    if (person != Population.Player && !crew.ContainsKey(person.Id))
+                        AddBag("crew", person.Id, person.Inventory);
+                }
             }
             foreach (var record in Layout.furniture)
             {
@@ -159,6 +170,7 @@ namespace GreatVoyage.Items
         // All fallible decoding and object creation precede the grid's commit boundary.
         internal void Commit()
         {
+            Population?.Commit();
             foreach (var member in crew.Values)
             {
                 member.Work.Cancel();
@@ -181,6 +193,7 @@ namespace GreatVoyage.Items
 
         internal void ResumeDeliveries()
         {
+            Population?.Resume();
             foreach (var order in snapshot.deliveries)
             {
                 ship.Grid.TryGetFurniture(order.target, out var box);

@@ -25,6 +25,7 @@ namespace GreatVoyage.Zones
         public bool Ready => State == LoadState.Ready && ship && ship.Ready && player && playerInput;
         public LoadState State { get; private set; }
         public string LastError { get; private set; }
+        internal ShipInstance Ship => ship;
         public ShipDefinition Definition => ship ? ship.Definition : null;
         public Transform Carrier => ship ? ship.Carrier : null;
         public Transform Player => player;
@@ -199,7 +200,7 @@ namespace GreatVoyage.Zones
             return false;
         }
 
-        private void SetCurrent(SimulationZone zone)
+        internal void SetCurrent(SimulationZone zone)
         {
             var actor = player.GetComponent<PlanarActor>();
             if (actor.CurrentSpace != zone)
