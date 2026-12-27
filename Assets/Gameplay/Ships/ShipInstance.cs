@@ -29,6 +29,7 @@ namespace GreatVoyage.Ships
         internal ShipCellGrid Grid => grid;
         internal CrewGroup Crew { get; } = new();
         public ShipDefinition Definition => definition;
+        internal IReadOnlyList<Connection> Connections => runtime.Connections;
         public IReadOnlyList<SimulationZone> Zones => runtime.Zones;
         public LoadState State { get; private set; }
         public bool ShipSimulationActive { get; private set; } = true;

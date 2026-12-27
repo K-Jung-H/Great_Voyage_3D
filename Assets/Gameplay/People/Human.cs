@@ -27,6 +27,16 @@ namespace GreatVoyage.People
         public float Hygiene { get => hygiene; set => hygiene = Limit(value, hygiene); }
         public float Recreation { get => recreation; set => recreation = Limit(value, recreation); }
 
+        internal float Value(Movement.LivingType type) => type switch
+        {
+            Movement.LivingType.Eating => Hunger,
+            Movement.LivingType.Sleeping => Fatigue,
+            Movement.LivingType.Toilet => Bladder,
+            Movement.LivingType.Washing => Hygiene,
+            Movement.LivingType.Resting => Recreation,
+            _ => 0
+        };
+
         internal static float Limit(float value, float current) =>
             float.IsNaN(value) ? current : Mathf.Clamp(value, 0, 100);
     }
@@ -51,7 +61,7 @@ namespace GreatVoyage.People
         public int Age;
         [Min(0)] public int PriorVoyages, PrivatePriorVoyages;
         public Abilities Abilities;
-        public PersonalityDefinition Personality;
+        public PersonalityType Personality;
         public TraitDefinition Trait;
         public WorkingType Expertise;
         public ItemDefinition[] Likes = Array.Empty<ItemDefinition>();
@@ -79,7 +89,7 @@ namespace GreatVoyage.People
         }
         public Needs Needs { get; }
         public float Happiness { get => happiness; set => happiness = Needs.Limit(value, happiness); }
-        public PersonalityDefinition Personality { get; }
+        public PersonalityType Personality { get; }
         public IReadOnlyList<TraitDefinition> Traits { get; }
         public IReadOnlyList<WorkingType> Expertises { get; }
         public IngredientPreferences IngredientPreferences { get; }

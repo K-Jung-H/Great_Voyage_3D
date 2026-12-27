@@ -55,6 +55,7 @@ namespace GreatVoyage.Items
                     });
                 }
             }
+            var storageWorkers = new HashSet<string>();
             foreach (var member in ship.Crew.Members)
             {
                 saved.Add("crew", member.Human.Id, member.Human.Inventory);
@@ -62,8 +63,14 @@ namespace GreatVoyage.Items
                 if (order != null)
                 {
                     saved.deliveries.Add(order);
+                    if (!order.field)
+                        storageWorkers.Add(order.crew);
                 }
             }
+            // A stack can change between the last crew tick and capture.
+            foreach (var item in saved.layout.furniture)
+                item.work.RemoveAll(w => w.state == Movement.WorkingType.Storage &&
+                    !string.IsNullOrEmpty(w.actorId) && !storageWorkers.Contains(w.actorId));
             saved.dropCount = saved.drops.Count;
             saved.deliveryCount = saved.deliveries.Count;
             saved.containers.Sort((a, b) => string.CompareOrdinal(a.owner, b.owner));

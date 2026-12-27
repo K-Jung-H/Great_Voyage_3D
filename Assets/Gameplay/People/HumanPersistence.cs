@@ -16,7 +16,7 @@ namespace GreatVoyage.People
             var ship = zones.Ship;
             var data = new PopulationSnapshot
             {
-                version = 1, playerId = Player.Id, inventory = ship.CaptureInventory()
+                version = 2, playerId = Player.Id, inventory = ship.CaptureInventory()
             };
             var aboard = new HashSet<string>();
             ActorRecord Pose(PlanarActor actor)
@@ -32,10 +32,20 @@ namespace GreatVoyage.People
             }
 
             Pose(zones.Player.GetComponent<PlanarActor>());
+            var deliveries = new HashSet<string>();
+            foreach (var order in data.inventory.deliveries)
+                deliveries.Add(order.crew);
             foreach (var member in ship.Crew.Members)
             {
                 var motion = member.Movement;
                 var row = Pose(motion.Actor);
+                member.StateMachine.CaptureBehavior(row);
+                if ((member.Work.Collecting || member.Work.Requested == WorkingType.Storage ||
+                    motion.Actor.AssignedWork == WorkingType.Storage) && !deliveries.Contains(row.person))
+                {
+                    row.command = CommandType.Autonomous;
+                    continue;
+                }
                 if (member.Work.Active)
                 {
                     row.furniture = member.Work.FurnitureId;
@@ -83,7 +93,7 @@ namespace GreatVoyage.People
         public bool TryRestore(ZoneSceneLoader zones, PopulationSnapshot data, out string error)
         {
             if (!zones || !zones.Ready || zones.Population != this || data?.inventory?.layout == null ||
-                data.version != 1 || data.people?.Count != data.personCount || data.presets?.Count != data.presetCount ||
+                (data.version != 1 && data.version != 2) || data.people?.Count != data.personCount || data.presets?.Count != data.presetCount ||
                 data.relations?.Count != data.relationCount || data.voyages?.Count != data.voyageCount ||
                 data.history?.Count != data.participationCount || data.aboard?.Count != data.aboardCount)
             {

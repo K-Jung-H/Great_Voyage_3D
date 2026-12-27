@@ -91,7 +91,7 @@ namespace GreatVoyage.Zones
             }
             candidate.Human = human;
             var visual = template.CreateVisual(candidate, new Color(.35f, 1f, .85f));
-            return ship.Crew.Add(ship, candidate, visual);
+            return ship.Crew.Add(ship, candidate, visual, population.AffiliationOf(human), population.Rules);
         }
 
         private void Attach()

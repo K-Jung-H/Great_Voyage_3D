@@ -14,17 +14,19 @@ namespace GreatVoyage.Navigation
             internal readonly People.Human Human;
             internal readonly CrewMovement Movement;
             internal readonly CrewWork Work;
+            internal readonly CrewStateMachine StateMachine;
             internal readonly SimulationZone Origin;
             internal readonly Vector3 Start;
             internal readonly SpriteRenderer Visual;
 
-            internal Member(int id, ShipInstance ship, PlanarActor actor, SpriteRenderer visual)
+            internal Member(int id, ShipInstance ship, PlanarActor actor, SpriteRenderer visual, People.CrewAffiliation role, GameRule rules)
             {
                 Id = id;
                 actor.ContactId = id;
                 Human = actor.Human;
                 Movement = new CrewMovement(ship, actor);
                 Work = new CrewWork(ship, Movement);
+                StateMachine = new CrewStateMachine(ship, Movement, Work, role, rules);
                 Origin = actor.CurrentSpace;
                 Start = actor.SpacePosition;
                 Visual = visual;
@@ -35,9 +37,9 @@ namespace GreatVoyage.Navigation
         private int nextId;
         internal IReadOnlyList<Member> Members => members;
 
-        internal Member Add(ShipInstance ship, PlanarActor actor, SpriteRenderer visual)
+        internal Member Add(ShipInstance ship, PlanarActor actor, SpriteRenderer visual, People.CrewAffiliation role, GameRule rules)
         {
-            var member = new Member(++nextId, ship, actor, visual);
+            var member = new Member(++nextId, ship, actor, visual, role, rules);
             members.Add(member);
             actor.Disabled += OnActorDisabled;
             return member;
@@ -66,7 +68,7 @@ namespace GreatVoyage.Navigation
             if (actor)
             {
                 actor.Disabled -= OnActorDisabled;
-                member.Work.Cancel();
+                member.StateMachine.Detach();
                 if (actor.gameObject.activeInHierarchy)
                     actor.gameObject.SetActive(false);
                 actor.Human = null;
@@ -93,6 +95,29 @@ namespace GreatVoyage.Navigation
                 Remove(members[members.Count - 1]);
         }
 
+        internal int ForceStateAll(ForceSource owner, ActorStateType state, SimulationZone zone = null,
+            Vector3 goal = default, Grid.FurniturePlacement item = null, WorkingType type = WorkingType.None)
+        {
+            int accepted = 0;
+            foreach (var member in members)
+            {
+                if (member.StateMachine.ForceState(owner, state, zone, goal, item, type))
+                    accepted++;
+            }
+            return accepted;
+        }
+
+        internal int ReleaseForcedStateAll(ForceSource owner)
+        {
+            int released = 0;
+            foreach (var member in members)
+            {
+                if (member.StateMachine.ReleaseForcedState(owner))
+                    released++;
+            }
+            return released;
+        }
+
         internal void Tick(float deltaTime)
         {
             if (deltaTime <= 0 || GameTime.IsPaused(PauseTarget.Crew))
@@ -108,14 +133,12 @@ namespace GreatVoyage.Navigation
 
             foreach (var member in members)
             {
-                member.Work.Prepare(deltaTime);
-                member.Movement.Prepare(deltaTime);
+                member.StateMachine.Prepare(deltaTime);
             }
 
             foreach (var member in members)
             {
-                member.Movement.Commit();
-                member.Work.Commit(deltaTime);
+                member.StateMachine.Commit(deltaTime);
                 member.Visual.enabled = member.Movement.Zone.IsVisible;
             }
         }

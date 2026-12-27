@@ -173,7 +173,7 @@ namespace GreatVoyage.Items
             Population?.Commit();
             foreach (var member in crew.Values)
             {
-                member.Work.Cancel();
+                member.StateMachine.CancelWork();
             }
             foreach (var pair in personal)
             {
@@ -198,7 +198,7 @@ namespace GreatVoyage.Items
             {
                 ship.Grid.TryGetFurniture(order.target, out var box);
                 drops.TryGetValue(order.target, out var drop);
-                crew[order.crew].Work.RestoreDelivery(order, box, drop);
+                crew[order.crew].StateMachine.RestoreDelivery(order, box, drop);
             }
         }
 

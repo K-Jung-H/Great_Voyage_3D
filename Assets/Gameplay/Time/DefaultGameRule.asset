@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.GameRule
   time: {fileID: 11400000, guid: eb75b830e44898e4993fb9364d477ef8, type: 2}
   humans: {fileID: 11400000, guid: bbec666450b885c4b846655504e6b7ea, type: 2}
+  personality: {fileID: 11400000, guid: 9ce4b91591944ea4a87782977ca2dfb7, type: 2}

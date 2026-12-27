@@ -12,6 +12,7 @@ namespace GreatVoyage.Navigation
         private readonly ShipInstance ship;
         private readonly PlanarActor actor;
         private readonly Dictionary<LocalNavigation, int> dependencies = new();
+        private readonly List<Connection> inactiveLinks = new();
         private int segment;
         private int corner;
         private float bestDistance;
@@ -33,6 +34,7 @@ namespace GreatVoyage.Navigation
         internal SimulationZone Destination { get; private set; }
         internal Vector3 Goal { get; private set; }
         internal bool Active { get; private set; }
+        internal bool Arrived => Path != null && segment >= Path.Segments.Count;
         internal bool Running => Active && Path != null;
 
         internal float RemainingDistance()
@@ -68,6 +70,7 @@ namespace GreatVoyage.Navigation
             Path = null;
             Destination = null;
             dependencies.Clear();
+            inactiveLinks.Clear();
             actor.RemainingTransfers = 0;
             actor.RemainingCorners = 0;
             pendingTransfer = null;
@@ -90,6 +93,7 @@ namespace GreatVoyage.Navigation
 
         internal void Recalculate()
         {
+            inactiveLinks.Clear();
             var result = ship.PlanRoute(Zone, Position, Destination, Goal, out var path, dependencies);
             Path = path;
             actor.RemainingTransfers = 0;
@@ -124,7 +128,7 @@ namespace GreatVoyage.Navigation
 
         internal void Resume()
         {
-            if (!Destination || Running || (Path != null && segment >= Path.Segments.Count))
+            if (!Destination || Running || Arrived)
                 return;
 
             Active = true;
@@ -140,6 +144,11 @@ namespace GreatVoyage.Navigation
 
         private void WaitForChange(string reason)
         {
+            // Portal availability can change without rebuilding the navigation mesh.
+            inactiveLinks.Clear();
+            foreach (var link in ship.Connections)
+                if (link != null && !link.IsCurrent)
+                    inactiveLinks.Add(link);
             Path = null;
             actor.RemainingTransfers = 0;
             actor.RemainingCorners = 0;
@@ -149,6 +158,10 @@ namespace GreatVoyage.Navigation
 
         private bool CanRetry()
         {
+            foreach (var link in inactiveLinks)
+                if (link.IsCurrent)
+                    return true;
+
             foreach (var entry in dependencies)
             {
                 var space = entry.Key;

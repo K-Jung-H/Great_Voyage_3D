@@ -224,7 +224,7 @@ namespace GreatVoyage.Grid
 
         internal Transform GetAnchor(PlanarActor actor) => Find(actor)?.anchor;
 
-        private Vector3 LocalSlot(Transform anchor)
+        internal Vector3 LocalSlot(Transform anchor)
         {
             // 직속 자식은 선박의 월드 이동·회전에 따른 왕복 변환 오차를 피한다.
             return anchor.parent == Item.transform ? anchor.localPosition :
@@ -406,7 +406,8 @@ namespace GreatVoyage.Grid
                 (actor.IsPlayer ? Item.Definition.PlayerInteractable : Item.Definition.CrewInteractable);
         }
 
-        public bool TryAssign(PlanarActor actor, WorkingType state, out Transform anchor)
+        public bool TryAssign(PlanarActor actor, WorkingType state, out Transform anchor, HashSet<Transform> excluded = null,
+            Vector3? preferredSlot = null)
         {
             anchor = null;
             if (!CanAssign(actor) || Available(state) == 0)
@@ -420,8 +421,14 @@ namespace GreatVoyage.Grid
                     continue;
 
                 designated = true;
-                if (!slot.anchor || assignments.Exists(entry => entry.anchor == slot.anchor))
+                if (!slot.anchor || excluded != null && excluded.Contains(slot.anchor) || assignments.Exists(entry => entry.anchor == slot.anchor))
                     continue;
+
+                if (preferredSlot.HasValue && (LocalSlot(slot.anchor) - preferredSlot.Value).sqrMagnitude < 1e-6f)
+                {
+                    anchor = slot.anchor;
+                    break;
+                }
 
                 float distance = (slot.anchor.position - actor.transform.position).sqrMagnitude;
                 if (distance < nearest)

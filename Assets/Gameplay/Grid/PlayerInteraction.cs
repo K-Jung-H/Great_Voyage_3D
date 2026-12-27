@@ -21,12 +21,12 @@ namespace GreatVoyage.Grid
         private const float BlockedTimeout = 2f;
         private WorkApproach approach;
         private int choice;
-        private CrewWork crewCommand;
+        private CrewStateMachine crewCommand;
         private FurniturePlacement crewTarget;
 
-        internal bool ChooseForCrew(CrewWork command, FurniturePlacement item)
+        internal bool ChooseForCrew(CrewStateMachine command, FurniturePlacement item)
         {
-            if (!item || !item.Definition.CrewInteractable || item.Machine == null || choices.Count != 0)
+            if (!command.CanDirect || !item || !item.Definition.CrewInteractable || item.Machine == null || choices.Count != 0)
                 return false;
 
             foreach (var work in item.Definition.WorkingRequirements)
@@ -53,10 +53,10 @@ namespace GreatVoyage.Grid
             return true;
         }
 
-        private bool IssueCrewWork(CrewWork command, FurniturePlacement item, WorkingType state)
+        private bool IssueCrewWork(CrewStateMachine command, FurniturePlacement item, WorkingType state)
         {
             if (state != WorkingType.Storage)
-                return command.Request(item, state);
+                return command.RequestWork(item, state);
             if (command.Bag == null || item.Storage == null || inventory.IsOpen)
                 return false;
             OpenInventory(item, command);
@@ -302,7 +302,7 @@ namespace GreatVoyage.Grid
             view.Show(zones.PlayerInput.ViewCamera, Target, choices, choice, null, WorkingType.None);
         }
 
-        private void OpenInventory(FurniturePlacement box, CrewWork command = null)
+        private void OpenInventory(FurniturePlacement box, CrewStateMachine command = null)
         {
             view.Hide();
             grid.FurnitureReset += CloseInventory;

@@ -42,7 +42,14 @@ namespace GreatVoyage.People
             {
                 id = person.Id, name = person.Name, origin = person.OriginPortId, gender = person.Gender,
                 age = person.Age, abilities = person.Abilities, health = person.Health, happiness = person.Happiness,
-                personality = person.Personality ? person.Personality.Id : "",
+                // Keep the v1 save keys independent of enum names and ordinal values.
+                personality = person.Personality switch
+                {
+                    PersonalityType.None => "",
+                    PersonalityType.Diligent => "diligent",
+                    PersonalityType.FreeSpirited => "free_spirited",
+                    _ => throw new ArgumentException("Unknown personality type.")
+                },
                 needs = needs == null ? Array.Empty<float>() :
                     new[] { needs.Hunger, needs.Fatigue, needs.Bladder, needs.Hygiene, needs.Recreation },
                 traits = person.Traits.Select(t => t.Id).ToArray(), expertises = person.Expertises.ToArray(),
@@ -69,10 +76,16 @@ namespace GreatVoyage.People
             {
                 Name = name, OriginPortId = origin, Age = age, Gender = gender, Abilities = abilities,
                 PriorVoyages = prior, PrivatePriorVoyages = privatePrior,
-                Personality = rules.Generation.Personality(personality),
+                Personality = personality switch
+                {
+                    null or "" when player => PersonalityType.None,
+                    "diligent" => PersonalityType.Diligent,
+                    "free_spirited" => PersonalityType.FreeSpirited,
+                    _ => throw new ArgumentException("Invalid personality key.")
+                },
                 Likes = likes.Select(Resolve).ToArray(), Dislikes = dislikes.Select(Resolve).ToArray()
             };
-            if (!rules.Generation.Accepts(seed, player) || player && (!string.IsNullOrEmpty(personality) ||
+            if (!rules.Generation.Accepts(seed, player) || player && (
                 !string.IsNullOrEmpty(ship) || abilities.Strength != 50 || abilities.Dexterity != 50 ||
                 abilities.Intelligence != 50 || likes.Length + dislikes.Length > 0))
                 throw new ArgumentException("Invalid character data.");
@@ -136,5 +149,13 @@ namespace GreatVoyage.People
         public Vector3 position, forward, goal;
         public WorkingType work;
         public bool moving;
+        [SerializeField] internal Navigation.CommandType command;
+        public string forceSource, interruptedFurniture, stalledFurniture;
+        public WorkingType interruptedWork, stalledWork;
+        public LivingType interruptedBy;
+        public bool hasSlot;
+        public Vector3 localSlot;
+        public float retryDelay, searchDelay, restTime, wanderRemaining;
+        public int wanderStep;
     }
 }

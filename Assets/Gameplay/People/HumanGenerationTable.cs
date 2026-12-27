@@ -33,7 +33,7 @@ namespace GreatVoyage.People
     {
         [SerializeField] private NameCandidate[] names = Array.Empty<NameCandidate>();
         [SerializeField] private WorkCandidate[] work = Array.Empty<WorkCandidate>();
-        [SerializeField] private Candidate<PersonalityDefinition>[] personalities = Array.Empty<Candidate<PersonalityDefinition>>();
+        [SerializeField] private Candidate<PersonalityType>[] personalities = Array.Empty<Candidate<PersonalityType>>();
         [SerializeField] private Candidate<TraitDefinition>[] traits = Array.Empty<Candidate<TraitDefinition>>();
         [SerializeField] private Candidate<ItemDefinition>[] ingredients = Array.Empty<Candidate<ItemDefinition>>();
 
@@ -54,7 +54,10 @@ namespace GreatVoyage.People
             var catalog = Assets<ItemCatalog>().Single();
             ingredients = Merge(ingredients, Enumerable.Range(0, catalog.Count).Select(i => catalog[i]));
             traits = Merge(traits, Assets<TraitDefinition>());
-            personalities = Merge(personalities, Assets<PersonalityDefinition>());
+            personalities = Enum.GetValues(typeof(PersonalityType)).Cast<PersonalityType>()
+                .Where(type => type != PersonalityType.None)
+                .Select(type => Array.Find(personalities, row => row != null && row.Value == type) ??
+                    new Candidate<PersonalityType> { Value = type }).ToArray();
             work = Enum.GetValues(typeof(WorkingType)).Cast<WorkingType>().Where(type => type != WorkingType.None)
                 .Select(type => Array.Find(work, row => row != null && row.Value == type) ??
                     new WorkCandidate { Value = type }).ToArray();
@@ -85,13 +88,16 @@ namespace GreatVoyage.People
         internal void Validate(ItemCatalog items, HumanDefinition rules)
         {
 #if UNITY_EDITOR
-            if (UnityEditor.AssetDatabase.FindAssets("t:PersonalityDefinition", new[] { "Assets" }).Length != personalities.Length ||
-                UnityEditor.AssetDatabase.FindAssets("t:TraitDefinition", new[] { "Assets" }).Length != traits.Length)
+            if (UnityEditor.AssetDatabase.FindAssets("t:TraitDefinition", new[] { "Assets" }).Length != traits.Length)
                 throw new InvalidOperationException("Incomplete generation table. Run Sync Candidates.");
 #endif
             Check<string>(names, value => value, true);
             Check<WorkingType>(work, value => value.ToString(), rules.ExpertiseChance > 0);
-            Check(personalities, value => value ? value.Id : null, true);
+            Check(personalities, value => value.ToString(), true);
+            if (personalities.Length != Enum.GetValues(typeof(PersonalityType)).Length - 1 ||
+                personalities.Any(row => row.Value == PersonalityType.None ||
+                    !Enum.IsDefined(typeof(PersonalityType), row.Value)))
+                throw new InvalidOperationException("Invalid personality candidates. Run Sync Candidates.");
             Check(traits, value => value ? value.Id : null, rules.TraitChance > 0);
             foreach (var row in traits)
             {
@@ -108,15 +114,13 @@ namespace GreatVoyage.People
         }
 
         internal TraitDefinition Trait(string id) => Array.Find(traits, row => row.Value.Id == id)?.Value;
-        internal PersonalityDefinition Personality(string id) =>
-            Array.Find(personalities, row => row.Value.Id == id)?.Value;
 
         internal bool Accepts(HumanSeed seed, bool player = false)
         {
             if (seed == null || string.IsNullOrWhiteSpace(seed.Name) || string.IsNullOrWhiteSpace(seed.OriginPortId) ||
                 seed.PriorVoyages < 0 || seed.PrivatePriorVoyages < 0 ||
                 seed.Age < 1 || !Enum.IsDefined(typeof(Gender), seed.Gender) || !seed.Abilities.Valid ||
-                (!player && !personalities.Any(row => row.Value == seed.Personality)) ||
+                (player ? seed.Personality != PersonalityType.None : !personalities.Any(row => row.Value == seed.Personality)) ||
                 (seed.Trait && !Contains(seed.Trait)) ||
                 (seed.Expertise != WorkingType.None && !Allows(seed.Expertise)) ||
                 seed.Likes == null || seed.Dislikes == null || seed.Likes.Length > 2 || seed.Dislikes.Length > 2)

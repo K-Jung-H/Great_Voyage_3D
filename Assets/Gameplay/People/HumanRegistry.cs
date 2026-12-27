@@ -24,6 +24,7 @@ namespace GreatVoyage.People
     public sealed partial class HumanRegistry : MonoBehaviour
     {
         [SerializeField] private GameRule gameRule;
+        internal GameRule Rules => gameRule;
         private Dictionary<string, Human> people = new();
         private Dictionary<string, string> presets = new();
         private Dictionary<Human, CrewAffiliation> affiliations = new();
@@ -49,6 +50,9 @@ namespace GreatVoyage.People
 
             if (!gameRule || !gameRule.Humans)
                 throw new InvalidOperationException("Missing human definition.");
+            if (!gameRule.Personality)
+                throw new InvalidOperationException("Missing personality rules.");
+            gameRule.Personality.Validate();
             rules = gameRule.Humans;
             rules.Validate(catalog);
             items = catalog;

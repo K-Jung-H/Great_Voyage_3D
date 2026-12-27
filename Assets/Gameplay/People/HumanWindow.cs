@@ -15,6 +15,8 @@ namespace GreatVoyage.People
         private readonly HumanView view;
         private System.IDisposable pause;
         private int index, page, offset;
+        private readonly Dictionary<CrewAffiliation, WorkingType> changes = new();
+        private static readonly WorkingType[] duties = (WorkingType[])System.Enum.GetValues(typeof(WorkingType));
 
         internal bool IsOpen => pause != null;
 
@@ -38,6 +40,12 @@ namespace GreatVoyage.People
         {
             if (!IsOpen)
                 return;
+            foreach (var change in changes)
+            {
+                if (population.AffiliationOf(change.Key.Human) == change.Key)
+                    change.Key.MainWork = change.Value;
+            }
+            changes.Clear();
             pause.Dispose();
             pause = null;
             roster.Clear();
@@ -61,6 +69,16 @@ namespace GreatVoyage.People
                     return false;
                 offset = 0;
             }
+            else if (index > 0 && page == 0 &&
+                (keys.leftBracketKey.wasPressedThisFrame || keys.rightBracketKey.wasPressedThisFrame ||
+                keys.backspaceKey.wasPressedThisFrame))
+            {
+                var role = population.AffiliationOf(roster[index]);
+                int step = keys.leftBracketKey.wasPressedThisFrame ? -1 : 1;
+                int selected = System.Array.IndexOf(duties, Duty(role));
+                changes[role] = keys.backspaceKey.wasPressedThisFrame ? WorkingType.None :
+                    duties[(selected + step + duties.Length) % duties.Length];
+            }
             else if (keys.upArrowKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame)
             {
                 page = 1 - page;
@@ -76,6 +94,9 @@ namespace GreatVoyage.People
             return true;
         }
 
+        private WorkingType Duty(CrewAffiliation role) =>
+            changes.TryGetValue(role, out var type) ? type : role.MainWork;
+
         private static string Join(IEnumerable<string> items) => string.Join(", ", items.DefaultIfEmpty("없음"));
 
         private static string Work(WorkingType type) => type switch
@@ -90,7 +111,9 @@ namespace GreatVoyage.People
             var person = roster[index];
             var role = population.AffiliationOf(person);
             string rank = role == null ? "선장" : role.RankId ?? "선원";
-            var title = $"{index + 1} / {roster.Count}     {person.Name}    ·    {rank}";
+            var member = ship.Crew.Members.FirstOrDefault(m => m.Human == person);
+            string number = member == null ? "" : $"#{member.Id}  ";
+            var title = $"{index + 1} / {roster.Count}     {number}{person.Name}    ·    {rank}";
             var left = new List<string>();
             var right = new List<string>();
             string leftTitle, rightTitle;
@@ -103,12 +126,15 @@ namespace GreatVoyage.People
                 left.Add($"힘  {stats.Strength}     손재주  {stats.Dexterity}     지능  {stats.Intelligence}");
                 if (role != null)
                 {
-                    string personality = person.Personality.Id switch
+                    string personality = person.Personality switch
                     {
-                        "diligent" => "근면함", "free_spirited" => "자유분방함", _ => person.Personality.name
+                        PersonalityType.Diligent => "근면함",
+                        PersonalityType.FreeSpirited => "자유분방함",
+                        _ => person.Personality.ToString()
                     };
                     left.Add($"성격    {personality}");
-                    left.Add("주 업무    " + Work(role.MainWork));
+                    left.Add("주 업무    " + Work(Duty(role)) + (Duty(role) == role.MainWork ? "" : "  (닫을 때 적용)"));
+                    right.Add("[ / ]  주 업무 변경    Backspace  해제");
                     left.Add("주특기    " + Join(person.Expertises.Select(Work)));
                     left.Add("특성    " + Join(person.Traits.Select(t => t.DisplayName)));
                     left.Add("선호    " + Join(person.IngredientPreferences.Likes.Select(i => i.DisplayName)));
@@ -119,7 +145,7 @@ namespace GreatVoyage.People
                     right.Add($"용변    {needs.Bladder:0.#}      씻기    {needs.Hygiene:0.#}      오락    {needs.Recreation:0.#}");
                     right.Add("욕구가 높을수록 해소가 시급합니다.");
                     right.Add("");
-                    right.Add(population.ShipOf(person).Crew.Members.Any(m => m.Human == person) ? "승선 중" : "하선 중");
+                    right.Add(member != null ? "승선 중" : "하선 중");
                 }
                 else
                     right.Add("플레이어  ·  생활 욕구 없음");

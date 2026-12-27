@@ -24,7 +24,7 @@ MonoBehaviour:
         Strength: 45
         Dexterity: 62
         Intelligence: 55
-      Personality: {fileID: 11400000, guid: 3365b318167c4ff488b1ceca59c9dbf2, type: 2}
+      Personality: 1
       Trait: {fileID: 11400000, guid: 6b7b1099dfc5f80438f599fa35fadae4, type: 2}
       Expertise: 101
       Likes:

@@ -82,11 +82,16 @@ namespace GreatVoyage.People
                 (pages > 1 ? $"      PgUp / PgDn   {offset + 1} / {pages}" : "");
         }
 
-        internal void Hide() => root.gameObject.SetActive(false);
+        internal void Hide()
+        {
+            if (root)
+                root.gameObject.SetActive(false);
+        }
 
         internal void Destroy()
         {
-            Object.Destroy(root.gameObject);
+            if (root)
+                Object.Destroy(root.gameObject);
             Object.Destroy(font);
         }
     }

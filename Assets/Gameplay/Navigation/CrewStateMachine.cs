@@ -1,0 +1,509 @@
+using System.Collections.Generic;
+using GreatVoyage.Grid;
+using GreatVoyage.Items;
+using GreatVoyage.Movement;
+using GreatVoyage.Ships;
+using GreatVoyage.Zones;
+using UnityEngine;
+
+namespace GreatVoyage.Navigation
+{
+    internal enum ForceSource
+    {
+        None,
+        Individual,
+        Group
+    }
+
+    internal enum CommandType
+    {
+        Autonomous,
+        Direct,
+        Forced
+    }
+
+    internal sealed class CrewStateMachine
+    {
+        private readonly GameRule rules;
+        private LivingType interruptedBy;
+        private (string id, WorkingType type, Vector3? slot) interruptedWork;
+        private (string id, WorkingType type) stalledWork;
+        private float retryDelay;
+        internal WorkingType InterruptedType => interruptedWork.type;
+        internal LivingType DesiredLiving { get; private set; }
+        internal bool WaitingForRelief => Command == CommandType.Autonomous && interruptedBy != LivingType.None;
+        private readonly ShipInstance ship;
+        private readonly CrewMovement movement;
+        private readonly CrewWork work;
+        private readonly People.CrewAffiliation role;
+        private readonly List<(FurniturePlacement item, WorkingType type, int priority, int floors, float distance)> candidates = new();
+        private readonly Dictionary<SimulationZone, int> transfers = new();
+        private readonly Queue<SimulationZone> frontier = new();
+        private WorkingType previousDuty;
+        private float searchDelay;
+        private float restTime;
+        private float wanderRemaining;
+        private int wanderStep;
+        internal bool Wandering => Command == CommandType.Autonomous && !work.Active && wanderRemaining > 0 && movement.Active;
+        private ForceSource forceOwner;
+
+        internal static bool TryReadSource(string key, out ForceSource source)
+        {
+            source = ForceSource.None;
+            return !string.IsNullOrEmpty(key) && System.Enum.TryParse(key, true, out source) &&
+                source != ForceSource.None && System.Enum.IsDefined(typeof(ForceSource), source) &&
+                source.ToString().ToLowerInvariant() == key;
+        }
+        private bool detached;
+
+        internal CrewStateMachine(ShipInstance ship, CrewMovement movement, CrewWork work, People.CrewAffiliation role, GameRule rules)
+        {
+            this.ship = ship;
+            this.movement = movement;
+            this.work = work;
+            this.role = role;
+            this.rules = rules;
+            previousDuty = role.MainWork;
+            searchDelay = (movement.Actor.ContactId % 20) * .05f;
+        }
+
+        private PlanarActor Actor => movement.Actor;
+        private bool Ready => !detached && Actor && Actor.MovementReady && Actor.Human != null && ship && ship.Ready;
+        internal Inventory Bag => Ready ? work.Bag : null;
+        internal CommandType Command { get; private set; }
+        internal ActorStateType State => Ready ? Actor.CurrentState : ActorStateType.None;
+        internal bool CanDirect => Ready && forceOwner == ForceSource.None;
+
+        private bool Accepts(CommandType source) => CanDirect && (source == CommandType.Direct ||
+            source == CommandType.Autonomous && Command == CommandType.Autonomous);
+
+        private bool ValidGoal(SimulationZone zone, Vector3 point) => zone &&
+            ship.TryGetZone(zone.Id, out var owned) && owned == zone && zone.LocalBounds.Contains(point);
+
+        private bool ValidWork(FurniturePlacement item, WorkingType type) =>
+            item && item.isActiveAndEnabled && item.Owner == ship.Grid && item.Definition.CrewInteractable &&
+            item.Machine != null && type != WorkingType.Storage && item.Machine.Required(type) > 0;
+
+        internal bool RequestMove(SimulationZone zone, Vector3 point, bool start = false,
+            CommandType source = CommandType.Direct)
+        {
+            if (!Accepts(source) || !ValidGoal(zone, point))
+                return false;
+            work.Cancel();
+            Actor.Assignment?.Release(Actor);
+            movement.MoveTo(zone, point);
+            if (start)
+                movement.Resume();
+            Command = source;
+            return true;
+        }
+
+        internal bool RequestWork(FurniturePlacement item, WorkingType type, CommandType source = CommandType.Direct)
+        {
+            if (!Accepts(source) || !ValidWork(item, type) || !work.Request(item, type))
+                return false;
+            Command = source;
+            return true;
+        }
+
+        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count)
+        {
+            if (!CanDirect || !work.RequestTransfer(box, deliver, slot, stack, count))
+                return false;
+            Command = CommandType.Direct;
+            return true;
+        }
+
+        internal bool Collect(FieldItem item)
+        {
+            if (!CanDirect || !work.Collect(item))
+                return false;
+            Command = CommandType.Direct;
+            return true;
+        }
+
+        internal void Recalculate()
+        {
+            if (CanDirect && !work.Active && movement.Destination)
+                movement.Recalculate();
+        }
+
+        internal void Resume()
+        {
+            if (!CanDirect || work.Active || !movement.Destination)
+                return;
+            movement.Resume();
+            if (movement.Active)
+                Command = CommandType.Direct;
+        }
+
+        internal void Stop()
+        {
+            if (!CanDirect)
+                return;
+            if (work.Active || Actor.Assignment != null)
+                CancelWork();
+            else if (movement.Active)
+                movement.Stop();
+        }
+
+        internal void CancelWork()
+        {
+            if (CanDirect && (work.Active || Actor.Assignment != null))
+                ResetAction();
+        }
+
+        private void RememberAutomaticWork()
+        {
+            var machine = Actor.Assignment;
+            if (Command != CommandType.Autonomous || !work.Active || machine == null ||
+                work.FurnitureId == null || machine.Item.InstanceId != work.FurnitureId)
+                return;
+
+            var anchor = machine.GetAnchor(Actor);
+            interruptedWork = (work.FurnitureId, work.Requested, anchor ? machine.LocalSlot(anchor) : (Vector3?)null);
+        }
+
+        private void ResetAction()
+        {
+            work.Cancel();
+            Actor.Assignment?.Release(Actor);
+            movement.ClearGoal();
+            Command = CommandType.Autonomous;
+        }
+
+        // Only the issuing source can replace or release its command.
+        internal bool ForceState(ForceSource owner, ActorStateType state, SimulationZone zone = null,
+            Vector3 goal = default, FurniturePlacement item = null, WorkingType type = WorkingType.None)
+        {
+            if (owner == ForceSource.None || !System.Enum.IsDefined(typeof(ForceSource), owner) ||
+                !Ready || forceOwner != ForceSource.None && owner != forceOwner)
+                return false;
+
+            bool valid = state switch
+            {
+                ActorStateType.Idle => true,
+                ActorStateType.Move => ValidGoal(zone, goal),
+                ActorStateType.Working => ValidWork(item, type),
+                _ => false
+            };
+            if (!valid)
+                return false;
+
+            RememberAutomaticWork();
+            ResetAction();
+            forceOwner = owner;
+            Command = CommandType.Forced;
+            if (state == ActorStateType.Move)
+            {
+                movement.MoveTo(zone, goal);
+                movement.Resume();
+            }
+            else if (state == ActorStateType.Working)
+                work.Request(item, type);
+            return true;
+        }
+
+        internal bool ReleaseForcedState(ForceSource owner)
+        {
+            if (forceOwner == ForceSource.None || owner != forceOwner)
+                return false;
+            forceOwner = ForceSource.None;
+            ResetAction();
+            searchDelay = 0;
+            return true;
+        }
+
+        internal void Detach()
+        {
+            detached = true;
+            forceOwner = ForceSource.None;
+            ResetAction();
+        }
+
+        private void CountTransfers()
+        {
+            transfers.Clear();
+            transfers.Add(movement.Zone, 0);
+            frontier.Enqueue(movement.Zone);
+            while (frontier.Count > 0)
+            {
+                var from = frontier.Dequeue();
+                foreach (var link in ship.Connections)
+                {
+                    if (link.From == from && link.IsCurrent && transfers.TryAdd(link.To, transfers[from] + 1))
+                        frontier.Enqueue(link.To);
+                }
+            }
+        }
+
+        private bool CanPerform(WorkingType type)
+        {
+            if (type == WorkingType.Repair)
+                return Bag.Catalog.TryGetIndex("repair_tool", out int tool) && Bag.CountOf(tool) > 0;
+            return type == WorkingType.Fishing;
+        }
+
+        private void Search()
+        {
+            // A failed return gets no special priority on subsequent searches.
+            var resume = interruptedWork;
+            interruptedWork = default;
+            candidates.Clear();
+            foreach (var item in ship.Grid.Furniture)
+            {
+                if (!item || !item.isActiveAndEnabled || !item.Definition.CrewInteractable || item.Machine == null)
+                    continue;
+
+                foreach (var requirement in item.Definition.WorkingRequirements)
+                {
+                    var type = requirement.Type;
+                    if (retryDelay > 0 && stalledWork.type == type && stalledWork.id == item.InstanceId)
+                        continue;
+                    if (item.Machine.Available(type) == 0 || !CanPerform(type))
+                        continue;
+                    if (candidates.Count == 0)
+                        CountTransfers();
+                    if (!transfers.TryGetValue(item.Zone, out var floors))
+                        continue;
+
+                    var target = item.InteractionArea ? item.InteractionArea.bounds.center : item.transform.position;
+                    var delta = item.Zone.transform.InverseTransformPoint(target) - movement.Position;
+                    int priority = role.MainWork == type ? 0 : type == WorkingType.Repair ? 1 : 2;
+                    if (type == resume.type && item.InstanceId == resume.id)
+                        priority = -1;
+                    candidates.Add((item, type, priority, floors, delta.x * delta.x + delta.z * delta.z));
+                }
+            }
+
+            candidates.Sort((a, b) =>
+            {
+                int order = a.priority.CompareTo(b.priority);
+                if (order == 0)
+                    order = a.floors.CompareTo(b.floors);
+                if (order == 0)
+                    order = a.distance.CompareTo(b.distance);
+                if (order == 0)
+                    order = string.CompareOrdinal(a.item.InstanceId, b.item.InstanceId);
+                return order != 0 ? order : a.type.CompareTo(b.type);
+            });
+            foreach (var candidate in candidates)
+            {
+                var preferred = candidate.priority == -1 ? resume.slot : null;
+                if (work.TryStartAutomatic(candidate.item, candidate.type, preferred))
+                    break;
+            }
+            candidates.Clear();
+        }
+
+        private void TryWander()
+        {
+            restTime = 0;
+            var zone = movement.Zone;
+            // Rotate the next attempt without consuming the world random sequence.
+            float angle = (Actor.ContactId * 71f + wanderStep++ * 137f) * Mathf.Deg2Rad;
+            var direction = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+            var goal = movement.Position + direction * 1.5f;
+            if (!ValidGoal(zone, goal) || !Actor.TryGetArrival(zone.transform.TransformPoint(goal), out var grounded))
+                return;
+
+            movement.MoveTo(zone, zone.transform.InverseTransformPoint(grounded));
+            if (movement.Path == null || Actor.RemainingTransfers != 0 || movement.RemainingDistance() > 2.5f)
+            {
+                movement.ClearGoal();
+                return;
+            }
+
+            movement.Resume();
+            wanderRemaining = 3f;
+        }
+
+        private static LivingType Strongest(People.Needs needs)
+        {
+            var best = LivingType.None;
+            if (needs.Hunger > 0)
+                best = LivingType.Eating;
+            if (needs.Fatigue > needs.Value(best))
+                best = LivingType.Sleeping;
+            if (needs.Bladder > needs.Value(best))
+                best = LivingType.Toilet;
+            if (needs.Hygiene > needs.Value(best))
+                best = LivingType.Washing;
+            if (needs.Recreation > needs.Value(best))
+                best = LivingType.Resting;
+            return best;
+        }
+
+        private bool PrioritizeNeed()
+        {
+            DesiredLiving = LivingType.None;
+            if (Command != CommandType.Autonomous || Actor.Human.Health <= 0 ||
+                Actor.Human.Personality != People.PersonalityType.FreeSpirited)
+                return false;
+
+            var needs = Actor.Human.Needs;
+            var settings = rules.Personality.FreeSpirited;
+            if (interruptedBy != LivingType.None && needs.Value(interruptedBy) <= settings.ResumeThreshold)
+            {
+                interruptedBy = LivingType.None;
+                searchDelay = 0;
+            }
+
+            if (interruptedBy == LivingType.None)
+            {
+                var strongest = Strongest(needs);
+                if (needs.Value(strongest) < settings.InterruptThreshold)
+                    return false;
+
+                interruptedBy = strongest;
+                RememberAutomaticWork();
+                ResetAction();
+                wanderRemaining = restTime = 0;
+            }
+            DesiredLiving = interruptedBy;
+            return true;
+        }
+
+        private void UpdateDuty(float deltaTime)
+        {
+            if (previousDuty != role.MainWork)
+            {
+                previousDuty = role.MainWork;
+                searchDelay = 0;
+            }
+
+            if (Command != CommandType.Autonomous || work.Active || Actor.Assignment != null ||
+                !ship.Grid.FurnitureReady || Actor.Human.Health <= 0)
+            {
+                if (Wandering)
+                    movement.ClearGoal();
+                wanderRemaining = restTime = 0;
+                return;
+            }
+
+            if (wanderRemaining > 0)
+            {
+                wanderRemaining -= deltaTime;
+                if (!movement.Running || movement.Arrived || wanderRemaining <= 0 ||
+                    Actor.RemainingTransfers != 0 || movement.RemainingDistance() > 2.5f)
+                {
+                    movement.ClearGoal();
+                    wanderRemaining = 0;
+                }
+            }
+            else if (movement.Active)
+                return;
+            else
+                restTime += deltaTime;
+
+            searchDelay -= deltaTime;
+            if (searchDelay > 0)
+                return;
+
+            searchDelay = 1f + (Actor.ContactId % 7) * .05f;
+            Search();
+            if (work.Active)
+                wanderRemaining = restTime = 0;
+            else if (!movement.Active && restTime >= 4f + (Actor.ContactId % 5) * .5f)
+                TryWander();
+        }
+
+        internal void Prepare(float deltaTime)
+        {
+            if (retryDelay > 0)
+                retryDelay -= deltaTime;
+            if (interruptedWork.id != null && ship.Grid.FurnitureReady &&
+                (!ship.Grid.TryGetFurniture(interruptedWork.id, out var target) || !ValidWork(target, interruptedWork.type)))
+                interruptedWork = default;
+
+            if (Actor.Assignment != null && Command == CommandType.Autonomous && !work.Active)
+                Command = CommandType.Direct;
+            if (!PrioritizeNeed())
+            {
+                UpdateDuty(deltaTime);
+                if (Command == CommandType.Autonomous && !work.Active && !movement.Active &&
+                    Actor.Assignment == null && Actor.Human.Health > 0)
+                    DesiredLiving = Strongest(Actor.Human.Needs);
+            }
+            var current = (work.FurnitureId, work.Requested);
+            work.Prepare(deltaTime);
+            if (work.TimedOut && Command == CommandType.Autonomous)
+            {
+                stalledWork = current;
+                retryDelay = 3f;
+                searchDelay = 0;
+            }
+            movement.Prepare(deltaTime);
+        }
+
+        internal void Commit(float deltaTime)
+        {
+            movement.Commit();
+            work.Commit(deltaTime);
+            if (Command == CommandType.Direct && !work.Active && Actor.Assignment == null &&
+                (!movement.Destination || movement.Arrived))
+                Command = CommandType.Autonomous;
+        }
+
+        internal void CaptureBehavior(People.ActorRecord row)
+        {
+            row.command = Command;
+            if (forceOwner != ForceSource.None)
+                row.forceSource = forceOwner.ToString().ToLowerInvariant();
+            row.interruptedBy = interruptedBy;
+            row.interruptedFurniture = interruptedWork.id;
+            row.interruptedWork = interruptedWork.type;
+            row.hasSlot = interruptedWork.slot.HasValue;
+            row.localSlot = interruptedWork.slot.GetValueOrDefault();
+            if (retryDelay > 0)
+            {
+                row.stalledFurniture = stalledWork.id;
+                row.stalledWork = stalledWork.type;
+                row.retryDelay = retryDelay;
+            }
+            row.searchDelay = Mathf.Max(0, searchDelay);
+            row.restTime = restTime;
+            row.wanderRemaining = Wandering ? wanderRemaining : 0;
+            row.wanderStep = wanderStep;
+        }
+
+        internal void RestoreBehavior(People.ActorRecord row, bool legacy)
+        {
+            if (row.work != WorkingType.None && row.work != WorkingType.Storage &&
+                ship.Grid.TryGetFurniture(row.furniture, out var item))
+                work.RestoreAssignment(item, row.work);
+            else if (!string.IsNullOrEmpty(row.destination) && ship.TryGetZone(row.destination, out var zone))
+            {
+                movement.MoveTo(zone, row.goal);
+                if (row.moving)
+                    movement.Resume();
+            }
+
+            if (legacy)
+            {
+                Command = work.Active || movement.Destination ? CommandType.Direct : CommandType.Autonomous;
+                return;
+            }
+
+            Command = row.command;
+            TryReadSource(row.forceSource, out forceOwner);
+            interruptedBy = row.interruptedBy;
+            interruptedWork = (row.interruptedFurniture, row.interruptedWork, row.hasSlot ? row.localSlot : (Vector3?)null);
+            stalledWork = (row.stalledFurniture, row.stalledWork);
+            retryDelay = row.retryDelay;
+            searchDelay = row.searchDelay;
+            restTime = row.restTime;
+            wanderRemaining = row.wanderRemaining;
+            wanderStep = row.wanderStep;
+        }
+
+        internal void RestoreDelivery(DeliveryRecord order, FurniturePlacement box, FieldItem drop)
+        {
+            if (!CanDirect)
+                return;
+            work.RestoreDelivery(order, box, drop);
+            if (work.Active)
+                Command = CommandType.Direct;
+        }
+    }
+}

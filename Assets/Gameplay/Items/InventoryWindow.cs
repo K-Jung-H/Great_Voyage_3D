@@ -13,7 +13,7 @@ namespace GreatVoyage.Items
         private Inventory personal;
         private Inventory storage;
         private FurniturePlacement box;
-        private Navigation.CrewWork command;
+        private Navigation.CrewStateMachine command;
         private InventoryView.Cell selected;
         private ItemStack expected;
         private int amount;
@@ -24,7 +24,7 @@ namespace GreatVoyage.Items
         internal bool IsOpen => pause != null;
         internal bool IsStorage => storage != null && command == null;
 
-        internal void Open(PlanarActor player, FurniturePlacement target = null, Navigation.CrewWork crew = null)
+        internal void Open(PlanarActor player, FurniturePlacement target = null, Navigation.CrewStateMachine crew = null)
         {
             view ??= new InventoryView(player.transform);
             command = crew;

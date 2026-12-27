@@ -21,6 +21,7 @@ namespace GreatVoyage.Navigation
         private SimulationZone zone;
         private float best;
         private float stalled;
+        internal bool TimedOut { get; private set; }
         private float retry;
         private bool closing;
         private bool wasWorking;
@@ -49,7 +50,7 @@ namespace GreatVoyage.Navigation
 
         internal DeliveryRecord CaptureDelivery(string owner)
         {
-            if (pickup && pickup.isActiveAndEnabled)
+            if (pickup && pickup.isActiveAndEnabled && Bag.SpaceFor(pickup.Stack.ItemIndex) > 0)
                 return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true };
             if (source == null || !machine.Item || machine.Item.Machine != machine ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
@@ -61,6 +62,12 @@ namespace GreatVoyage.Navigation
                 crew = owner, target = instanceId, deliver = source == Bag, slot = sourceSlot,
                 item = source.Catalog[expected.ItemIndex].ItemId, expected = expected.Count, count = quantity
             };
+        }
+
+        internal void RestoreAssignment(FurniturePlacement item, WorkingType type)
+        {
+            if (Request(item, type) && Actor.Assignment == machine)
+                approach = new WorkApproach(Actor, machine, machine.GetAnchor(Actor));
         }
 
         internal void RestoreDelivery(DeliveryRecord order, FurniturePlacement box, FieldItem drop)
@@ -143,8 +150,35 @@ namespace GreatVoyage.Navigation
             stalled = retry = 0;
         }
 
+        private readonly System.Collections.Generic.HashSet<Transform> blockedSlots = new();
+
+        internal bool TryStartAutomatic(FurniturePlacement item, WorkingType type, Vector3? preferredSlot = null)
+        {
+            blockedSlots.Clear();
+            while (Request(item, type))
+            {
+                if (!machine.TryAssign(Actor, type, out var anchor, blockedSlots, preferredSlot))
+                {
+                    Cancel();
+                    return false;
+                }
+
+                approach = new WorkApproach(Actor, machine, anchor);
+                Prepare(0);
+                if (Working || closing || movement.Path != null)
+                    return true;
+
+                // Return unreachable seats before another crew member is evaluated.
+                Cancel();
+                if (!anchor || !blockedSlots.Add(anchor))
+                    break;
+            }
+            return false;
+        }
+
         internal void Prepare(float deltaTime)
         {
+            TimedOut = false;
             if (Collecting)
             {
                 if (!pickup || !pickup.isActiveAndEnabled || !Actor.MovementReady ||
@@ -233,6 +267,7 @@ namespace GreatVoyage.Navigation
                 stalled += deltaTime;
                 if (stalled >= Timeout)
                 {
+                    TimedOut = true;
                     Cancel();
                 }
             }

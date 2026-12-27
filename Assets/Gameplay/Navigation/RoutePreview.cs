@@ -16,6 +16,7 @@ namespace GreatVoyage.Navigation
         private ShipInstance ship;
         private SpaceNavigation navigation;
         private CrewGroup group;
+
         private PlayerInteraction interaction;
         private FurnitureSelection selection;
         private FurniturePlacement inspected;
@@ -83,8 +84,7 @@ namespace GreatVoyage.Navigation
                 var member = pair.Key;
                 if (!member.Movement.Actor || !pair.Value.zone)
                     continue;
-                member.Work.Cancel();
-                member.Movement.MoveTo(pair.Value.zone, pair.Value.goal);
+                member.StateMachine.RequestMove(pair.Value.zone, pair.Value.goal);
             }
             pending.Clear();
         }
@@ -114,12 +114,26 @@ namespace GreatVoyage.Navigation
             Select(member);
         }
 
+        private void RefreshSelection()
+        {
+            if (selected == null || actor && actor.Human == selected.Human && selected.Visual)
+                return;
+
+            pending.Remove(selected);
+            foreach (var member in group.Members)
+            {
+                if (member.Human.Id == selected.Human.Id && member.Movement.Actor && member.Visual)
+                {
+                    Select(member);
+                    return;
+                }
+            }
+            Select(null);
+        }
+
         private void LateUpdate()
         {
-            if (crew != null && !actor)
-            {
-                Select(group.Members.Count > 0 ? group.Members[0] : null);
-            }
+            RefreshSelection();
             if (crew == null || !loader || !loader.Ready)
                 return;
 
@@ -169,9 +183,13 @@ namespace GreatVoyage.Navigation
             if (!loader || !loader.Ready)
                 return;
 
+            RefreshSelection();
             var keys = Keyboard.current;
             if (keys == null)
                 return;
+
+            if (keys.backquoteKey.wasPressedThisFrame)
+                showGuide = !showGuide;
 
             if (loader.PlayerInput.InventoryOpen)
                 return;
@@ -180,6 +198,9 @@ namespace GreatVoyage.Navigation
                 HandleDebugMoves(keys);
             if (keys.digit0Key.wasPressedThisFrame && !GameTime.IsPaused(PauseTarget.Crew))
             {
+                foreach (var person in loader.Population.People)
+                    if (loader.Population.ShipOf(person) == loader.Ship)
+                        loader.Population.Dismiss(person);
                 Clear();
                 return;
             }
@@ -188,6 +209,9 @@ namespace GreatVoyage.Navigation
                 vectors = !vectors;
 
             if (GameTime.IsPaused(PauseTarget.Crew) || loader.PlayerInput.TransitionLocked)
+                return;
+
+            if (Debug.isDebugBuild && selected != null && AdjustNeeds(keys))
                 return;
 
             // Temporary sample supplies until R23 purchases provide a source of goods.
@@ -204,10 +228,13 @@ namespace GreatVoyage.Navigation
                 return;
             }
 
+            if (keys.shiftKey.isPressed && HandleForcedState(keys))
+                return;
+
             if (keys.gKey.wasPressedThisFrame && selected != null)
             {
                 interaction?.CloseCrewMenu();
-                selected.Work.Cancel();
+                selected.StateMachine.CancelWork();
                 hint = status = null;
                 return;
             }
@@ -234,18 +261,10 @@ namespace GreatVoyage.Navigation
             {
                 foreach (var member in group.Members)
                 {
-                    if (member.Work.Active)
-                    {
-                        if (keys.digit9Key.wasPressedThisFrame)
-                        {
-                            member.Work.Cancel();
-                        }
-                        continue;
-                    }
                     if (keys.digit8Key.wasPressedThisFrame)
-                        member.Movement.Resume();
-                    else if (member.Movement.Active)
-                        member.Movement.Stop();
+                        member.StateMachine.Resume();
+                    else
+                        member.StateMachine.Stop();
                 }
             }
             else if (keys.digit1Key.wasPressedThisFrame)
@@ -265,16 +284,17 @@ namespace GreatVoyage.Navigation
 
                 if (TryPick(out var point))
                 {
-                    selected.Work.Cancel();
-                    crew.MoveTo(loader.CurrentZone, point);
-                    ShowPlan();
+                    if (selected.StateMachine.RequestMove(loader.CurrentZone, point))
+                        ShowPlan();
+                    else
+                        hint = "Goal rejected";
                 }
             }
             else if (selected != null && selected.Work.Active)
             {
                 if (keys.digit5Key.wasPressedThisFrame)
                 {
-                    selected.Work.Cancel();
+                    selected.StateMachine.CancelWork();
                 }
             }
             else if (keys.digit3Key.wasPressedThisFrame)
@@ -286,12 +306,30 @@ namespace GreatVoyage.Navigation
                 if (!crew.Destination)
                     hint = "Select a goal with 2";
                 else
-                    crew.Resume();
+                    selected.StateMachine.Resume();
             }
             else if (keys.digit5Key.wasPressedThisFrame && crew != null && crew.Active)
             {
-                crew.Stop();
+                selected.StateMachine.Stop();
             }
+        }
+
+        private bool HandleForcedState(Keyboard keys)
+        {
+            if (keys.digit9Key.wasPressedThisFrame)
+                hint = $"Forced idle: {group.ForceStateAll(ForceSource.Group, ActorStateType.Idle)}";
+            else if (keys.digit8Key.wasPressedThisFrame)
+                hint = $"Released: {group.ReleaseForcedStateAll(ForceSource.Group)}";
+            else if (selected != null && keys.digit5Key.wasPressedThisFrame)
+                hint = selected.StateMachine.ForceState(ForceSource.Individual, ActorStateType.Idle)
+                    ? "Forced idle" : "Another command owns this crew";
+            else if (selected != null && keys.digit4Key.wasPressedThisFrame)
+                hint = selected.StateMachine.ReleaseForcedState(ForceSource.Individual)
+                    ? "Released" : "No individual hold";
+            else
+                return false;
+            interaction?.CloseCrewMenu();
+            return true;
         }
 
         private FurniturePlacement PickFurniture()
@@ -353,13 +391,13 @@ namespace GreatVoyage.Navigation
             }
             if (pickup)
             {
-                hint = selected.Work.Collect(pickup) ? null : "No room for this item";
+                hint = selected.StateMachine.Collect(pickup) ? null : "No room for this item";
                 status = null;
                 return;
             }
 
             var item = PickFurniture();
-            if (interaction.ChooseForCrew(selected.Work, item))
+            if (interaction.ChooseForCrew(selected.StateMachine, item))
             {
                 inspected = item;
                 hint = status = null;
@@ -411,7 +449,7 @@ namespace GreatVoyage.Navigation
                 return;
             }
 
-            crew.Recalculate();
+            selected.StateMachine.Recalculate();
             ShowPlan();
         }
 
@@ -456,6 +494,12 @@ namespace GreatVoyage.Navigation
                 return $"{job.Requested} {job.Seconds:F1}s";
             if (job.Active)
                 return (job.Waiting ? "Waiting " : "Move > ") + job.Requested;
+            if (member.StateMachine.WaitingForRelief)
+                return "Need: " + member.StateMachine.DesiredLiving;
+            if (member.StateMachine.Wandering)
+                return "Wander";
+            if (member.StateMachine.Command == CommandType.Autonomous && !member.Movement.Active)
+                return "Rest";
             return member.Movement.Active ? "Move" : "Idle";
         }
 
@@ -485,10 +529,78 @@ namespace GreatVoyage.Navigation
             Badge(rect, title);
         }
 
+        private static readonly LivingType[] needTypes =
+        {
+            LivingType.Eating, LivingType.Sleeping, LivingType.Toilet, LivingType.Washing, LivingType.Resting
+        };
+        private static readonly string[] needNames = { "Hunger", "Fatigue", "Bladder", "Hygiene", "Recreation" };
+        private int needIndex;
+
+        private bool AdjustNeeds(Keyboard keys)
+        {
+            if (keys.f5Key.wasPressedThisFrame)
+            {
+                needIndex = (needIndex + 1) % needTypes.Length;
+                return true;
+            }
+
+            int step = keys.f7Key.wasPressedThisFrame ? 1 : keys.f6Key.wasPressedThisFrame ? -1 : 0;
+            if (step == 0)
+                return false;
+
+            int change = step * (keys.shiftKey.isPressed ? 1 : 10);
+            var needs = selected.Human.Needs;
+            switch (needTypes[needIndex])
+            {
+                case LivingType.Eating: needs.Hunger += change; break;
+                case LivingType.Sleeping: needs.Fatigue += change; break;
+                case LivingType.Toilet: needs.Bladder += change; break;
+                case LivingType.Washing: needs.Hygiene += change; break;
+                case LivingType.Resting: needs.Recreation += change; break;
+            }
+            return true;
+        }
+
+        private bool showGuide;
+        private GUIStyle guideStyle;
+
         private void OnGUI()
+        {
+            DrawPreview();
+            if (!showGuide || !loader || !loader.Ready || Event.current.type != EventType.Repaint)
+                return;
+
+            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 600f, 1.25f);
+            var previous = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(Screen.width / 2f, Screen.height / 2f), Quaternion.identity, Vector3.one * scale);
+            guideStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 20, richText = true };
+            guideStyle.normal.textColor = Color.white;
+            GUI.DrawTexture(new Rect(-480, -260, 960, 520), Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                true, 0, new Color(.02f, .06f, .11f, .68f), 0, 14);
+            GUI.Label(new Rect(-448, -236, 900, 44), "<size=26><b>COMMANDS</b></size>      ~   Toggle guide", guideStyle);
+            GUI.Label(new Rect(-448, -174, 450, 425),
+                "<color=#80E4FF><b>CREW</b></color>    Point with mouse\n" +
+                "1   Add          6   Select          7   Dismiss\n0   Dismiss all crew\n" +
+                "2   Goal        3   Retry           V   Vectors\n4   Move       5   Stop\n8   Move all   9   Stop all\n\n" +
+                "<color=#80E4FF><b>ORDERS</b></color>\nF   Work / carry       G   Cancel\n" +
+                "Shift + 5 / 4    Hold / release\nShift + 9 / 8    Hold all / release all\n\n" +
+                "F5   Next need     F6 / F7   - / + 10\nShift + F6 / F7   - / + 1\n" +
+                "F10   Debug pause       - / =   Speed", guideStyle);
+            GUI.Label(new Rect(20, -174, 450, 425),
+                "<color=#80E4FF><b>PEOPLE</b></color>\nC   Open / apply       Esc   Apply\n" +
+                "Left / Right    Person       Up / Down    Page\n[ / ]   Main duty       Backspace   Clear\n" +
+                "PgUp / PgDn   Scroll\n\n<color=#80E4FF><b>ITEMS & FURNITURE</b></color>\n" +
+                "I   Inventory      X   Drop      R   Pick up\nF8   Sample items    Shift + click   Transfer\n" +
+                "Tab   Edit       Q / E   Type       R   Rotate\nDelete   Remove       Esc   Exit\n" +
+                "H   Damage 10       Shift + H   Damage 1\nJ   Restore       K   Disable / enable", guideStyle);
+            GUI.matrix = previous;
+        }
+
+        private void DrawPreview()
         {
             if (Event.current.type != EventType.Repaint || !loader || !loader.Ready)
                 return;
+            RefreshSelection();
 
             var camera = loader.PlayerInput.ViewCamera;
             var zone = loader.CurrentZone;
@@ -553,16 +665,23 @@ namespace GreatVoyage.Navigation
                 }
             }
 
-            if (vectors && selected != null && selected.Visual.enabled)
+            if (vectors && selected != null && selected.Visual && selected.Visual.enabled)
                 DrawDirections(camera);
 
             DrawGoal(camera, zone);
             var message = stale ? "Route invalidated   /   3 to recalculate" : status;
-            string text = zone.Id + "    |    1 Add   2 Goal   3 Retry   0 Clear\n6 Select   7 Remove   8 All move   9 All stop\n4 Move   5 Stop   V Vectors";
-            text += "   F Work   G Cancel";
+            string text = zone.Id + "    |    ~  Commands";
             if (crew != null)
             {
-                text += $"\n#{selected.Id} {crew.Zone.Id}   {(selected.Work.Active ? Describe(selected) : crew.State)}";
+                text += $"\n#{selected.Id} {crew.Zone.Id}   [{selected.StateMachine.Command}]   {(selected.Work.Active || selected.StateMachine.Command == CommandType.Autonomous ? Describe(selected) : crew.State)}";
+                if (Debug.isDebugBuild)
+                {
+                    var person = selected.Human;
+                    text += $"\n{person.Personality}   {needNames[needIndex]} {person.Needs.Value(needTypes[needIndex]):0.#}" +
+                        $"   Intent: {selected.StateMachine.DesiredLiving}";
+                    if (selected.StateMachine.InterruptedType != WorkingType.None)
+                        text += $"\nResume: {selected.StateMachine.InterruptedType}";
+                }
                 var bag = selected.Work.Bag;
                 if (bag != null && bag.Occupied > 0)
                 {

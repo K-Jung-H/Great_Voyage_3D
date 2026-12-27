@@ -172,11 +172,19 @@ namespace GreatVoyage.Movement
         }
 
         public bool TryGetArrival(Vector3 requested, SimulationZone destination, out Vector3 grounded)
+            => CheckArrival(requested, destination, out grounded, false);
+
+        internal bool TryRestoreGround(Vector3 point, out Vector3 grounded)
+            => CheckArrival(point, space, out grounded, true);
+
+        private bool CheckArrival(Vector3 requested, SimulationZone destination, out Vector3 grounded, bool restoring)
         {
             grounded = requested;
             if (!MovementReady) return false;
             Vector3 up = destination ? destination.transform.up : Vector3.up;
-            if (!Ground(requested, destination, up, out grounded))
+            // Older saves sampled world axes, which could be diagonal to the deck.
+            if (!Ground(requested, destination, up, out grounded) &&
+                !(restoring && Ground(requested, destination, up, out grounded, true)))
                 return false;
             return !queries.CheckCapsule(grounded + up * (radius + .03f), grounded + up * (height - radius), radius * .95f, terrainMask | ActorMovementProfile.EquipmentMask, destination);
         }
@@ -290,18 +298,25 @@ namespace GreatVoyage.Movement
             return terrainHit;
         }
 
-        private bool Ground(Vector3 point, SimulationZone destination, Vector3 up, out Vector3 grounded)
+        private bool Ground(Vector3 point, SimulationZone destination, Vector3 up, out Vector3 grounded, bool diagonal = false)
         {
             grounded = point;
             if (destination && !destination.Contains(point))
                 return false;
             if (!Support(point, destination, up, out RaycastHit center))
                 return false;
-            // The actor's footprint must remain on connected walkable support.
+            // Keep the support samples fixed relative to the deck as the ship turns.
+            var right = destination ? destination.transform.right : Vector3.right;
+            var forward = destination ? destination.transform.forward : Vector3.forward;
+            if (diagonal)
+            {
+                var side = (right + forward).normalized;
+                forward = (forward - right).normalized;
+                right = side;
+            }
             for (int i = 0; i < 4; i++)
             {
-                Vector3 offset = i == 0 ? Vector3.right : i == 1 ? Vector3.left : i == 2 ? Vector3.forward : Vector3.back;
-                offset = Vector3.ProjectOnPlane(offset, up).normalized;
+                Vector3 offset = i == 0 ? right : i == 1 ? -right : i == 2 ? forward : -forward;
                 if (!Support(point + offset * radius, destination, up, out _))
                     return false;
             }

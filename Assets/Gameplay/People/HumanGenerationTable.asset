@@ -52,9 +52,9 @@ MonoBehaviour:
     Allowed: 1
     AbilityBonus: {x: 0, y: 0, z: 0}
   personalities:
-  - Value: {fileID: 11400000, guid: 3365b318167c4ff488b1ceca59c9dbf2, type: 2}
+  - Value: 1
     Weight: 1
-  - Value: {fileID: 11400000, guid: 1981ba5ceabb5fd4e90e26d23cec517e, type: 2}
+  - Value: 2
     Weight: 1
   traits:
   - Value: {fileID: 11400000, guid: 6b7b1099dfc5f80438f599fa35fadae4, type: 2}

@@ -97,10 +97,34 @@ namespace GreatVoyage.People
                     (person == Player || row.work != WorkingType.None ||
                     !spaces.TryGetValue(row.destination, out var end) || !end.LocalBounds.Contains(row.goal)))
                     throw new ArgumentException("Invalid movement target.");
+                if (data.version == 2 && person != Player)
+                    ValidateBehavior(row);
                 poses.Add(row.person, row);
             }
             if (!poses.ContainsKey(data.playerId))
                 throw new ArgumentException("Missing player position.");
+        }
+
+        private static void ValidateBehavior(ActorRecord row)
+        {
+            static bool ValidTask(string id, WorkingType type) => string.IsNullOrEmpty(id)
+                ? type == WorkingType.None : type == WorkingType.Fishing || type == WorkingType.Repair;
+
+            if (!Enum.IsDefined(typeof(CommandType), row.command) ||
+                (row.command == CommandType.Forced ? !CrewStateMachine.TryReadSource(row.forceSource, out _) :
+                    !string.IsNullOrEmpty(row.forceSource)) ||
+                !Enum.IsDefined(typeof(LivingType), row.interruptedBy) ||
+                !ValidTask(row.interruptedFurniture, row.interruptedWork) ||
+                !ValidTask(row.stalledFurniture, row.stalledWork) ||
+                row.hasSlot && (row.interruptedWork == WorkingType.None || !float.IsFinite(row.localSlot.sqrMagnitude)) ||
+                !(row.retryDelay >= 0 && row.retryDelay <= 3) ||
+                (row.retryDelay > 0) != (row.stalledWork != WorkingType.None) ||
+                !(row.searchDelay >= 0 && row.searchDelay <= 1.31f) ||
+                !(row.restTime >= 0 && float.IsFinite(row.restTime)) ||
+                !(row.wanderRemaining >= 0 && row.wanderRemaining <= 3) ||
+                row.wanderRemaining > 0 && (row.command != CommandType.Autonomous || !row.moving || row.destination != row.zone) ||
+                row.moving && string.IsNullOrEmpty(row.destination))
+                throw new ArgumentException("Invalid crew behavior.");
         }
 
         private void Place(PlanarActor actor, ActorRecord row)
@@ -123,7 +147,7 @@ namespace GreatVoyage.People
                     actor.ConfigureMovement(captain.Profile);
                     Place(actor, row);
                     var visual = template.CreateVisual(actor, new Color(.35f, 1f, .85f));
-                    staged.Add(zones.Ship, actor, visual);
+                    staged.Add(zones.Ship, actor, visual, Roles[actor.Human], zones.Population.Rules);
                 }
                 catch
                 {
@@ -148,7 +172,7 @@ namespace GreatVoyage.People
             foreach (var actor in actors.Values)
             {
                 var point = actor.transform.position;
-                if (!actor.TryGetArrival(point, actor.CurrentSpace, out var floor) ||
+                if (!actor.TryRestoreGround(point, out var floor) ||
                     Vector3.Distance(point, floor) > actor.MaxStep + .01f)
                     throw new ArgumentException("Invalid actor placement.");
             }
@@ -178,6 +202,8 @@ namespace GreatVoyage.People
             foreach (var order in data.inventory.deliveries)
             {
                 var row = poses[order.crew];
+                if (data.version == 2 && row.command != CommandType.Direct)
+                    throw new ArgumentException("Delivery requires a direct command.");
                 if (order.field ? row.work != WorkingType.None || !string.IsNullOrEmpty(row.destination) :
                     row.work != WorkingType.Storage || row.furniture != order.target)
                     throw new ArgumentException("Conflicting delivery target.");
@@ -204,15 +230,7 @@ namespace GreatVoyage.People
             foreach (var member in zones.Ship.Crew.Members)
             {
                 var row = poses[member.Human.Id];
-                if (row.work != WorkingType.None && row.work != WorkingType.Storage && member.Movement.Actor.Assignment == null &&
-                    zones.Ship.Grid.TryGetFurniture(row.furniture, out var item))
-                    member.Work.Request(item, row.work);
-                else if (!string.IsNullOrEmpty(row.destination))
-                {
-                    member.Movement.MoveTo(spaces[row.destination], row.goal);
-                    if (row.moving)
-                        member.Movement.Resume();
-                }
+                member.StateMachine.RestoreBehavior(row, data.version == 1);
             }
         }
 
