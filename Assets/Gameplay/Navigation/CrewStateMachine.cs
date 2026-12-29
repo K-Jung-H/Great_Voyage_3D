@@ -56,7 +56,9 @@ namespace GreatVoyage.Navigation
         }
         private bool detached;
         private System.Action deferredCommand;
-        private bool CanInterrupt => Actor.Assignment == null || Actor.Assignment.AllowsInterruption(Actor);
+        private bool CanInterrupt => work.Order?.HasCargo != true &&
+            (Actor.Assignment == null || Actor.Assignment.AllowsInterruption(Actor));
+        internal int CarryLimit => Actor.Human.MaxCarryAmount;
 
         // Keep only the latest direct order. Its normal request path checks the target again.
         private bool Defer(System.Action command)

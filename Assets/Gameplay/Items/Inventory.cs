@@ -84,10 +84,10 @@ namespace GreatVoyage.Items
             return pendingStorage != null && pendingStorage.TryGetValue(index, out long count) ? count : 0;
         }
 
-        internal void MarkForStorage(int index)
+        internal void MarkForStorage(int index, int amount = 1)
         {
             pendingStorage ??= new();
-            pendingStorage[index] = Math.Min(CountOf(index), PendingStorage(index) + 1);
+            pendingStorage[index] = Math.Min(CountOf(index), PendingStorage(index) + amount);
         }
 
         internal Inventory EmptyCopy() => new Inventory(Catalog, Capacity, accepts);

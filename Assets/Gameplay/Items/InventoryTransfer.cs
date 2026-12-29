@@ -81,8 +81,17 @@ namespace GreatVoyage.Items
             return Deposit(source, from, target, expected.ItemIndex, count, allowPartial);
         }
 
+        internal static TransferResult MoveBatch(Inventory source, Inventory target, int index, int count,
+            int slot, Action committed)
+        {
+            if (source == target || source.Catalog != target.Catalog || source.CountOf(index) < count ||
+                slot >= 0 && (source[slot].ItemIndex != index || source[slot].Count < count))
+                return new TransferResult(count, failure: TransferFailure.StaleSlot);
+            return Deposit(source, slot, target, index, count, false, committed);
+        }
+
         private static TransferResult Deposit(Inventory source, int from, Inventory target,
-            int index, int count, bool allowPartial)
+            int index, int count, bool allowPartial, Action committed = null)
         {
             if (target == null || count <= 0)
                 return new TransferResult(count, failure: TransferFailure.InvalidRequest);
@@ -112,15 +121,33 @@ namespace GreatVoyage.Items
                 return new TransferResult(count, failure: TransferFailure.NoSpace);
 
             int moved = count - remaining;
-            if (source != null)
+            List<int> withdrawn = null;
+            if (source != null && from < 0)
             {
-                source.Write(from, new ItemStack(index, source[from].Count - moved));
+                withdrawn = new();
+                int left = moved;
+                for (int i = 0; i < source.Capacity && left > 0; i++)
+                {
+                    if (source[i].IsEmpty || source[i].ItemIndex != index)
+                        continue;
+                    int take = Math.Min(left, source[i].Count);
+                    source.Write(i, new ItemStack(index, source[i].Count - take));
+                    left -= take;
+                    withdrawn.Add(i);
+                }
             }
+            else if (source != null)
+                source.Write(from, new ItemStack(index, source[from].Count - moved));
             foreach (var change in changes)
             {
                 target.Write(change.slot, new ItemStack(index, change.count));
             }
-            source?.Notify(from);
+            committed?.Invoke();
+            if (withdrawn == null)
+                source?.Notify(from);
+            else
+                foreach (int indexChanged in withdrawn)
+                    source.Notify(indexChanged);
             foreach (var change in changes)
             {
                 target.Notify(change.slot);

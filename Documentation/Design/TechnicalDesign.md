@@ -486,7 +486,7 @@ ShipInstance.CaptureInventory()가 돌려주는 InventorySnapshot v1은 Furnitur
 <a id="r11-design"></a>
 ## 14. 선박 물류·생산 (R11 설계)
 
-[게임 규칙 §8.3](GameDesign.md#r11-game)과 [로드맵](../../README.md#r11-plan)을 따른다. R11-0A부터 R11-15C까지 구현했고 이후 물류 단계는 설계 기준이다. §9~13의 Storage는 R10까지의 구현 명칭이다.
+[게임 규칙 §8.3](GameDesign.md#r11-game)과 [로드맵](../../README.md#r11-plan)을 따른다. R11-0A부터 R11-16까지 구현했고 이후 물류 단계는 설계 기준이다. §9~13의 Storage는 R10까지의 구현 명칭이다.
 
 ### 14.1 소유권과 호출 경계
 

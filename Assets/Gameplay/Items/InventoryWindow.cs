@@ -173,7 +173,7 @@ namespace GreatVoyage.Items
                 else if (command != null)
                 {
                     var stack = hover.displayed;
-                    int count = right ? stack.Count - stack.Count / 2 : stack.Count;
+                    int count = Math.Min(command.CarryLimit, right ? stack.Count - stack.Count / 2 : stack.Count);
                     if (food != null && hover.inventory == personal)
                     {
                         ResetSelection();

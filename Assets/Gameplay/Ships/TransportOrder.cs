@@ -146,6 +146,60 @@ namespace GreatVoyage.Ships
             return Reserve(worker, from, to, item, (int)amount, false);
         }
 
+        internal bool Step(TransportOrder order, float delta, float duration, int slot)
+        {
+            if (Current(order.Worker) != order)
+                return false;
+            bool delivering = order.HasCargo;
+            order.Advance(delivering ? TransportStateType.Delivering : TransportStateType.Collecting,
+                order.Elapsed + delta);
+            if (order.Elapsed < duration || delta <= 0)
+                return true;
+
+            var bag = order.Worker.Inventory;
+            var from = delivering ? bag : order.Source;
+            var to = delivering ? order.Destination : bag;
+            int item = order.Item;
+            if (!Usable(order.Target, item, delivering))
+                return false;
+            long amount = order.Quantity;
+            if (!delivering && !order.Direct)
+            {
+                long wanted = int.MaxValue;
+                bool linked = false;
+                foreach (var request in Requests)
+                {
+                    bool supply = request.Type == TransportRequestType.Supply;
+                    var end = supply ? order.Destination : from;
+                    if (request.Item != item || request.Store.Bag != end)
+                        continue;
+                    linked = true;
+                    wanted = Math.Min(wanted, request.Quantity - Reserved(end, item, supply, order));
+                }
+                amount = linked ? Limit(order, wanted) : 0;
+            }
+            if (delivering && !order.Direct)
+                amount = Math.Min(amount, Room(to, item, order));
+            if (amount <= 0)
+                return false;
+            bool completed = delivering || to == order.Destination;
+            var result = InventoryTransfer.MoveBatch(from, to, item, (int)amount, slot, () =>
+            {
+                if (completed)
+                {
+                    if (amount < order.Quantity)
+                        bag.MarkForStorage(item, order.Quantity - (int)amount);
+                    End(order);
+                }
+                else
+                {
+                    order.SetQuantity((int)amount);
+                    order.Advance(TransportStateType.MovingToDestination);
+                }
+            });
+            return result.Moved > 0 && !completed;
+        }
+
         internal void Reconcile(Inventory source)
         {
             for (int i = 0; i < orders.Count; i++)

@@ -25,7 +25,7 @@ namespace GreatVoyage.Navigation
                 actor.ContactId = id;
                 Human = actor.Human;
                 Movement = new CrewMovement(ship, actor);
-                Work = new CrewWork(ship, Movement);
+                Work = new CrewWork(ship, Movement, rules);
                 StateMachine = new CrewStateMachine(ship, Movement, Work, role, rules);
                 Origin = actor.CurrentSpace;
                 Start = actor.SpacePosition;

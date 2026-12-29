@@ -11,6 +11,8 @@ namespace GreatVoyage.Navigation
     {
         private const float Timeout = 10f;
         private readonly ShipInstance ship;
+        private readonly GameRule rules;
+        internal TransportOrder Order { get; private set; }
         private readonly CrewMovement movement;
         private PlanarActor Actor => movement.Actor;
         private string instanceId;
@@ -42,9 +44,10 @@ namespace GreatVoyage.Navigation
         internal bool Waiting => approach == null || !closing && !movement.Running && !Working;
         internal float Seconds => Working ? machine.WorkSeconds(Actor) : 0;
 
-        internal CrewWork(ShipInstance ship, CrewMovement movement)
+        internal CrewWork(ShipInstance ship, CrewMovement movement, GameRule rules)
         {
             this.ship = ship;
+            this.rules = rules;
             this.movement = movement;
         }
 
@@ -52,7 +55,7 @@ namespace GreatVoyage.Navigation
         {
             if (pickup && pickup.isActiveAndEnabled && Bag.SpaceFor(pickup.Stack.ItemIndex) > 0)
                 return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true };
-            if (source == null || !machine.Item || machine.Item.Machine != machine ||
+            if (Order is { Direct: false } || source == null || !machine.Item || machine.Item.Machine != machine ||
                 machine is StorageStateMachine policy && !policy.CanTransfer(expected.ItemIndex, source == Bag) ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
                 destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(WorkingType.Transport) == 0)
@@ -90,7 +93,7 @@ namespace GreatVoyage.Navigation
 
         internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
         {
-            if (!box || box.Storage == null || Bag == null || stack.IsEmpty || count < 1 || count > stack.Count)
+            if (!box || box.Storage == null || Bag == null || stack.IsEmpty || count < 1 || count > Actor.Human.MaxCarryAmount || count > stack.Count)
                 return false;
             var storage = food ? box.FoodStorage : box.Storage;
             if (storage == null)
@@ -104,6 +107,12 @@ namespace GreatVoyage.Navigation
                 !Request(box, WorkingType.Transport))
                 return false;
 
+            Order = ship.Transport.Reserve(Actor.Human, from, to, stack.ItemIndex, count, true);
+            if (Order == null)
+            {
+                Cancel();
+                return false;
+            }
             source = from;
             destination = to;
             sourceSlot = slot;
@@ -141,8 +150,34 @@ namespace GreatVoyage.Navigation
             return true;
         }
 
+        internal bool StartOrder(TransportOrder order)
+        {
+            if (order == null)
+                return false;
+            var target = ship.Inventory.Find(order.Target);
+            if (target == null || !Request(target.Owner, WorkingType.Transport))
+            {
+                ship.Transport.End(order);
+                return false;
+            }
+            Order = order;
+            source = order.HasCargo ? Bag : order.Source;
+            destination = order.HasCargo ? order.Destination : Bag;
+            sourceSlot = -1;
+            quantity = order.Quantity;
+            expected = new ItemStack(order.Item, quantity);
+            return true;
+        }
+
         internal void Cancel()
         {
+            if (Order != null)
+            {
+                if (Order.HasCargo && ship.Transport.Current(Order.Worker) == Order && !Order.Direct)
+                    Bag.MarkForStorage(Order.Item, Order.Quantity);
+                ship.Transport.End(Order);
+                Order = null;
+            }
             if (!Active)
                 return;
             approach?.Release();
@@ -213,10 +248,12 @@ namespace GreatVoyage.Navigation
             }
             if (!Active)
                 return;
-            if (Requested == WorkingType.Transport && (source == null ||
+            if (Requested == WorkingType.Transport && (Order == null || ship.Transport.Current(Actor.Human) != Order ||
+                !ship.Transport.Usable(Order.Target, Order.Item, Order.HasCargo) ||
+                Order.Direct && (source == null ||
                 machine is StorageStateMachine policy && !policy.CanTransfer(expected.ItemIndex, source == Bag) ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
-                destination.SpaceFor(expected.ItemIndex) < quantity))
+                destination.SpaceFor(expected.ItemIndex) < quantity)))
             {
                 Cancel();
                 return;
@@ -331,16 +368,22 @@ namespace GreatVoyage.Navigation
                 }
                 TryStart();
             }
-            if (Working && source != null)
+            if (!Working || Order == null)
+                return;
+            var order = Order;
+            bool carrying = order.HasCargo;
+            if (!approach.Item.CanAccessStorage(Actor) ||
+                !ship.Transport.Step(order, deltaTime, rules.TransferSeconds, sourceSlot))
             {
-                var box = approach.Item;
-                if (box && box.CanAccessStorage(Actor) && (box.Storage == (source == Bag ? destination : source) ||
-                    box.FoodStorage == (source == Bag ? destination : source)) &&
-                    (box.Machine is not StorageStateMachine policy || policy.CanTransfer(expected.ItemIndex, source == Bag)))
-                {
-                    InventoryTransfer.MoveToFreeSpace(source, sourceSlot, expected, destination, quantity);
-                }
                 Cancel();
+                return;
+            }
+            if (!carrying && order.HasCargo)
+            {
+                Order = null;
+                Cancel();
+                if (!StartOrder(order))
+                    Bag.MarkForStorage(order.Item, order.Quantity);
             }
         }
 

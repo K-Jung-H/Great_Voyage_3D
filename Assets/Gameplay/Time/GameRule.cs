@@ -24,6 +24,8 @@ namespace GreatVoyage
         internal Items.KnownRecipes CreateKnownRecipes() => new Items.KnownRecipes(startingRecipes);
         public Items.RecipeTable Recipes => recipes;
         public TimeDefinition Time => time;
+        [SerializeField, Min(0)] private float transferSeconds = .5f;
+        internal float TransferSeconds => transferSeconds;
 
         [SerializeField] private WorkingRule[] workingRules;
         private bool?[] requirements;
