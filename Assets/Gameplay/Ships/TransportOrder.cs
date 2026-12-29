@@ -187,7 +187,9 @@ namespace GreatVoyage.Ships
             {
                 if (completed)
                 {
-                    if (amount < order.Quantity)
+                    if (delivering && order.Source == bag)
+                        bag.Stored(item, (int)amount);
+                    if (order.Source != bag && amount < order.Quantity)
                         bag.MarkForStorage(item, order.Quantity - (int)amount);
                     End(order);
                 }

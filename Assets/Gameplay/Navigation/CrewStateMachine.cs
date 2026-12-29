@@ -296,6 +296,7 @@ namespace GreatVoyage.Navigation
                 return false;
             var manager = ship.Transport;
             var requests = manager.Requests;
+            for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < requests.Count; i++)
             {
                 var request = requests[i];
@@ -305,7 +306,7 @@ namespace GreatVoyage.Navigation
                 foreach (var source in ship.Inventory.Sources(request.Item))
                 {
                     var owner = ship.Inventory.Find(source).Owner;
-                    if (owner.Machine is not StorageStateMachine)
+                    if (pass == 0 ? owner.Machine is not FishingStateMachine : owner.Machine is not StorageStateMachine)
                         continue;
                     var order = manager.TryCreateOrder(Actor.Human, source, request.Store.Bag, request.Item);
                     if (order == null)
@@ -313,6 +314,91 @@ namespace GreatVoyage.Navigation
                     if (work.CanReach(owner, request.Store.Owner) && work.StartOrder(order))
                         return true;
                     manager.End(order);
+                }
+            }
+            return false;
+        }
+
+        private readonly List<(Inventory bag, int category, int floors, float distance, int number)> destinations = new();
+
+        private bool StoreCargo(Inventory from, int item, long quantity)
+        {
+            var manager = ship.Transport;
+            var source = ship.Inventory.Find(from)?.Owner;
+            destinations.Clear();
+            CountTransfers();
+            foreach (var store in ship.Inventory.Stores)
+            {
+                var owner = store.Owner;
+                if (owner == source || !transfers.TryGetValue(owner.Zone, out int floors))
+                    continue;
+                var box = owner.Machine as StorageStateMachine;
+                if (box == null && (store.Key != "food" || !from.Catalog[item].FoodStorage))
+                    continue;
+                if (!manager.Usable(store.Bag, item, true) || manager.Room(store.Bag, item) <= 0)
+                    continue;
+                int category = box == null || box.Filtered ? 0 : 2;
+                if (store.Bag.SpaceFor(item) == (long)(store.Bag.Capacity - store.Bag.Occupied) * from.Catalog[item].MaxStack)
+                    category++;
+                var origin = source ? source.transform.position : Actor.transform.position;
+                destinations.Add((store.Bag, category, floors, (owner.transform.position - origin).sqrMagnitude, box?.Number ?? 0));
+            }
+            destinations.Sort((a, b) => (a.category, a.floors, a.distance, a.number)
+                .CompareTo((b.category, b.floors, b.distance, b.number)));
+            foreach (var option in destinations)
+            {
+                var order = from == Bag
+                    ? manager.Reserve(Actor.Human, from, option.bag, item, (int)System.Math.Min(quantity, int.MaxValue), false)
+                    : manager.TryCreateOrder(Actor.Human, from, option.bag, item);
+                if (order == null)
+                    continue;
+                if (work.CanReach(source, ship.Inventory.Find(option.bag).Owner) && work.StartOrder(order))
+                    return true;
+                manager.End(order);
+            }
+            return false;
+        }
+
+        private bool TryStorePending()
+        {
+            for (int i = 0; i < Bag.Capacity; i++)
+            {
+                if (Bag[i].IsEmpty)
+                    continue;
+                int item = Bag[i].ItemIndex;
+                long count = Bag.PendingStorage(item);
+                if (count > 0 && StoreCargo(Bag, item, count))
+                    return true;
+            }
+            return false;
+        }
+
+        private bool TryExport()
+        {
+            if (retryDelay > 0 && stalledWork.type == WorkingType.Transport)
+                return false;
+            var manager = ship.Transport;
+            var requests = manager.Requests;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                if (pass == 1)
+                {
+                    foreach (var zone in ship.Zones)
+                        foreach (var drop in zone.FieldItems)
+                            if (drop && drop.Available && work.Collect(drop, true))
+                                return true;
+                    continue;
+                }
+                foreach (var request in requests)
+                {
+                    var from = request.Store.Bag;
+                    int rank = request.Type == TransportRequestType.Organize ? 3 :
+                        from.Occupied == from.Capacity ? 0 : 2;
+                    if (request.Type == TransportRequestType.Supply || rank != pass ||
+                        request.Quantity <= manager.Reserved(from, request.Item, false))
+                        continue;
+                    if (StoreCargo(from, request.Item, request.Quantity))
+                        return true;
                 }
             }
             return false;
@@ -365,8 +451,15 @@ namespace GreatVoyage.Navigation
                 return order != 0 ? order : a.type.CompareTo(b.type);
             });
             bool checkedSupply = continuing;
+            bool checkedExport = continuing;
             foreach (var candidate in candidates)
             {
+                if (!checkedExport && role.MainWork == WorkingType.Transport && candidate.priority >= 0)
+                {
+                    checkedSupply = checkedExport = true;
+                    if (TrySupply() || TryExport())
+                        break;
+                }
                 if (!checkedSupply && candidate.priority > 0)
                 {
                     checkedSupply = true;
@@ -379,6 +472,8 @@ namespace GreatVoyage.Navigation
             }
             if (!checkedSupply && !work.Active)
                 TrySupply();
+            if (!checkedExport && !work.Active)
+                TryExport();
             candidates.Clear();
         }
 
@@ -501,7 +596,8 @@ namespace GreatVoyage.Navigation
                 return;
 
             searchDelay = 1f + (Actor.ContactId % 7) * .05f;
-            Search();
+            if (!TryStorePending())
+                Search();
             if (work.Active)
                 wanderRemaining = restTime = 0;
             else if (!movement.Active && restTime >= 4f + (Actor.ContactId % 5) * .5f)

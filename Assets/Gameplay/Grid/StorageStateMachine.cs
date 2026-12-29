@@ -15,6 +15,7 @@ namespace GreatVoyage.Grid
         internal int Number { get; private set; }
         internal string Name { get; private set; } = "상자";
         internal bool Locked { get; private set; }
+        internal bool Filtered => excluded != 0;
         internal bool Usable => Required(WorkingType.Transport) > 0;
         internal string Label => $"#{Number:000} {Name}";
         internal bool Allows(StorageType type) =>

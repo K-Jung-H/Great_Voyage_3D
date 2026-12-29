@@ -73,6 +73,7 @@ namespace GreatVoyage.Items
                 return false;
             }
             item = drop;
+            drop.grace = actor.IsPlayer ? 5 : 0;
             obj.SetActive(true);
             return true;
         }
@@ -94,6 +95,16 @@ namespace GreatVoyage.Items
             drop.view = obj.AddComponent<FieldItemView>();
             drop.view.Build(camera, sprite, count);
             return drop;
+        }
+
+        private float grace;
+        internal PlanarActor Collector { get; set; }
+        internal bool Available => isActiveAndEnabled && grace <= 0 && !Collector && !Stack.IsEmpty;
+
+        private void Update()
+        {
+            if (grace > 0)
+                grace -= GameTime.DeltaFor(PauseTarget.Crew);
         }
 
         private void OnEnable()
@@ -149,7 +160,7 @@ namespace GreatVoyage.Items
             if (GameTime.IsPaused(PauseTarget.Interaction) || !InRange(actor) || actor.Inventory == null)
                 return 0;
 
-            var result = InventoryTransfer.MoveToFreeSpace(contents, 0, Stack, actor.Inventory, Stack.Count, true);
+            var result = InventoryTransfer.MoveToFreeSpace(contents, 0, Stack, actor.Inventory, actor.IsPlayer ? Stack.Count : Mathf.Min(Stack.Count, actor.Human.MaxCarryAmount), true);
             if (Stack.IsEmpty)
             {
                 gameObject.SetActive(false);

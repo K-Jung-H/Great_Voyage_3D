@@ -30,6 +30,8 @@ namespace GreatVoyage.Navigation
         internal string FurnitureId => instanceId;
         internal WorkingType Requested { get; private set; }
         private FieldItem pickup;
+        private float pickupTime;
+        private bool storePickup;
         private Inventory source;
         private Inventory destination;
         private ItemStack expected;
@@ -121,13 +123,16 @@ namespace GreatVoyage.Navigation
             return true;
         }
 
-        internal bool Collect(FieldItem item)
+        internal bool Collect(FieldItem item, bool store = false)
         {
             if (!item || !item.isActiveAndEnabled || Bag == null || Bag.SpaceFor(item.Stack.ItemIndex) == 0)
                 return false;
             Cancel();
             movement.ClearGoal();
             pickup = item;
+            pickup.Collector = Actor;
+            pickupTime = 0;
+            storePickup = store;
             best = float.PositiveInfinity;
             movement.MoveTo(item.Zone, item.LocalPosition);
             movement.Resume();
@@ -184,6 +189,8 @@ namespace GreatVoyage.Navigation
             movement.ClearGoal();
             approach = null;
             machine = null;
+            if (pickup && pickup.Collector == Actor)
+                pickup.Collector = null;
             pickup = null;
             source = destination = null;
             instanceId = null;
@@ -231,7 +238,13 @@ namespace GreatVoyage.Navigation
                 }
                 else if (pickup.InRange(Actor))
                 {
-                    pickup.TryCollect(Actor);
+                    pickupTime += deltaTime;
+                    if (pickupTime < rules.TransferSeconds)
+                        return;
+                    int itemIndex = pickup.Stack.ItemIndex;
+                    int moved = pickup.TryCollect(Actor);
+                    if (storePickup && moved > 0)
+                        Bag.MarkForStorage(itemIndex, moved);
                     Cancel();
                 }
                 else

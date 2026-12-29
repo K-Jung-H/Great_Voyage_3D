@@ -90,6 +90,16 @@ namespace GreatVoyage.Items
             pendingStorage[index] = Math.Min(CountOf(index), PendingStorage(index) + amount);
         }
 
+        internal void Stored(int index, int amount)
+        {
+            if (pendingStorage == null || !pendingStorage.TryGetValue(index, out long count))
+                return;
+            if (count <= amount)
+                pendingStorage.Remove(index);
+            else
+                pendingStorage[index] = count - amount;
+        }
+
         internal Inventory EmptyCopy() => new Inventory(Catalog, Capacity, accepts);
 
         internal void Restore(Inventory saved)
