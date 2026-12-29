@@ -39,6 +39,8 @@ namespace GreatVoyage.Grid
         public FurnitureCatalog Catalog => catalog;
         public bool FurnitureReady { get; private set; }
 
+        internal Ships.ShipInventory Stock { get; } = new();
+
         public IEnumerable<FurniturePlacement> Furniture => objects.Items;
         public event Action FurnitureReset;
         public event Action<FurniturePlacement> FurnitureRemoved;
@@ -293,6 +295,7 @@ namespace GreatVoyage.Grid
                     Physics.SyncTransforms();
                     return Fail(PlacementFailureCode.ObjectPreparationFailed, exception.Message, out failure);
                 }
+                Stock.Register(item);
                 var kind = previous == null ? FurnitureChangeKind.Create : FurnitureChangeKind.Move;
                 if (previous != null && previous.ZoneId != next.ZoneId)
                 {
@@ -336,6 +339,7 @@ namespace GreatVoyage.Grid
             changing = true;
             try
             {
+                Stock.Unregister(item);
                 state.Remove(id);
                 objects.Unbind(id);
                 if (item)
@@ -366,6 +370,7 @@ namespace GreatVoyage.Grid
             try
             {
                 FurnitureReady = false;
+                Stock.Clear();
                 objects.Release();
                 state = new FurnitureState();
                 loadedZones.Clear();
@@ -805,6 +810,10 @@ namespace GreatVoyage.Grid
                     error = "Furniture replacement failed; existing layout retained: " + exception.Message;
                     return false;
                 }
+                Stock.Clear();
+                Stock.Manager ??= new Ships.TransportManager(Stock);
+                foreach (var prepared in plan)
+                    Stock.Register(prepared.Item);
                 previousObjects.Release();
                 if (replaceExisting)
                 {

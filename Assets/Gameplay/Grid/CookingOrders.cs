@@ -55,6 +55,7 @@ namespace GreatVoyage.Grid
         {
             inputRevision = outputRevision = -1;
             revision++;
+            facility.Item.Owner.Stock.Manager?.Changed(facility.Item);
         }
 
         internal bool CanRun(int seat)
@@ -101,6 +102,7 @@ namespace GreatVoyage.Grid
             order.Target = target;
             Update(order);
             revision++;
+            facility.Item.Owner.Stock.Manager?.Changed(facility.Item);
             return true;
         }
 
@@ -116,6 +118,7 @@ namespace GreatVoyage.Grid
             slot.Waiting = count;
             slot.Edited = slot.Current != null;
             revision++;
+            facility.Item.Owner.Stock.Manager?.Changed(facility.Item);
             return true;
         }
 
@@ -165,6 +168,7 @@ namespace GreatVoyage.Grid
             outputRevision = Output.Revision;
             inputRevision = Input.Revision;
             revision++;
+            facility.Item.Owner.Stock.Manager?.Changed(facility.Item);
         }
 
         // Different products cannot both claim the same empty output slot.
@@ -267,6 +271,7 @@ namespace GreatVoyage.Grid
             }
             Reserve(order, 1);
             revision++;
+            facility.Item.Owner.Stock.Manager?.Changed(facility.Item);
             return true;
         }
 
@@ -295,6 +300,7 @@ namespace GreatVoyage.Grid
             slot.Current = null;
             Update(order);
             revision++;
+            facility.Item.Owner.Stock.Manager?.Changed(facility.Item);
         }
 
         internal IReadOnlyList<long> Supply()

@@ -286,11 +286,12 @@ namespace GreatVoyage.Grid
             long count = LocalIngredients(index);
             if (playerBag != null)
                 return count + playerBag.CountOf(index);
-            foreach (var source in Item.Owner.Furniture)
+            foreach (var bag in Item.Owner.Stock.Sources(index))
             {
+                var source = Item.Owner.Stock.Find(bag).Owner;
                 if (source.Machine is StorageStateMachine box && box.CanTransfer(index, false) ||
                     source.Machine is FishingStateMachine fishing && fishing.Required(WorkingType.Transport) > 0)
-                    count += source.Storage.CountOf(index);
+                    count += bag.CountOf(index);
             }
             return count;
         }

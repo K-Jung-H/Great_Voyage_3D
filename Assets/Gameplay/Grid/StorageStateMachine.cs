@@ -63,11 +63,16 @@ namespace GreatVoyage.Grid
             Name = string.IsNullOrEmpty(value) ? "상자" : value.Substring(0, Math.Min(16, value.Length));
         }
 
-        internal void ToggleLock() => Locked = !Locked;
+        internal void ToggleLock()
+        {
+            Locked = !Locked;
+            Item.Owner.Stock.Manager?.Changed(Item);
+        }
 
         internal void Toggle(StorageType type)
         {
             excluded ^= type;
+            Item.Owner.Stock.Manager?.Changed(Item);
             Review();
         }
 

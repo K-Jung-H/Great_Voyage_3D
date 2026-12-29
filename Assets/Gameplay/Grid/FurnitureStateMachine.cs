@@ -100,6 +100,7 @@ namespace GreatVoyage.Grid
                 ReleaseExcess(work.Type, excess, true);
             }
             UpdateState();
+            Item.Owner.Stock.Manager?.Changed(Item);
         }
 
         private int ReleaseExcess(WorkingType state, int excess, bool active)
@@ -293,6 +294,7 @@ namespace GreatVoyage.Grid
                     designations.Remove(anchor);
                 else
                     designations[anchor] = (humanId, locked);
+                Item.Owner.Stock.Manager?.Changed(Item);
                 return true;
             }
             return false;

@@ -27,6 +27,8 @@ namespace GreatVoyage.Ships
 
         public Transform Carrier => carrier;
         internal ShipCellGrid Grid => grid;
+        internal ShipInventory Inventory => grid.Stock;
+        internal TransportManager Transport => Inventory.Manager;
         internal CrewGroup Crew { get; } = new();
         public ShipDefinition Definition => definition;
         internal IReadOnlyList<Connection> Connections => runtime.Connections;
