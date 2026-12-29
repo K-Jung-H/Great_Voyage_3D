@@ -44,6 +44,7 @@ namespace GreatVoyage.Ships
         {
             dirty.Clear();
             requests.Clear();
+            orders.Clear();
         }
 
         internal void Forget(FurniturePlacement owner)

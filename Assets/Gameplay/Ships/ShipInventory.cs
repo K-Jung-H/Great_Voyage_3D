@@ -44,6 +44,7 @@ namespace GreatVoyage.Ships
                     }
                     previous[at] = item;
                 }
+                index.Manager?.Reconcile(Bag);
                 index.Manager?.Changed(Owner);
             }
 
