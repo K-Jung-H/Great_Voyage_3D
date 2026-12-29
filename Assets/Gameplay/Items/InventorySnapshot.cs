@@ -24,7 +24,7 @@ namespace GreatVoyage.Items
 
             var saved = new InventorySnapshot
             {
-                version = 3,
+                version = 4,
                 layout = ship.Grid.CaptureLayout(),
                 containers = new(),
                 drops = new(),
@@ -73,6 +73,7 @@ namespace GreatVoyage.Items
             foreach (var item in saved.layout.furniture)
                 item.work.RemoveAll(w => w.state == Movement.WorkingType.Transport &&
                     !string.IsNullOrEmpty(w.actorId) && !storageWorkers.Contains(w.actorId));
+            saved.deliveries.Sort((a, b) => ship.Transport.Position(a.crew).CompareTo(ship.Transport.Position(b.crew)));
             saved.dropCount = saved.drops.Count;
             saved.deliveryCount = saved.deliveries.Count;
             saved.containers.Sort((a, b) => string.CompareOrdinal(a.owner, b.owner));
@@ -87,6 +88,7 @@ namespace GreatVoyage.Items
                 kind = kind, owner = owner, key = key,
                 capacity = inventory.Capacity, occupied = inventory.Occupied, slots = new()
             };
+            var marked = new HashSet<int>();
             for (int i = 0; i < inventory.Capacity; i++)
             {
                 var stack = inventory[i];
@@ -94,7 +96,8 @@ namespace GreatVoyage.Items
                 {
                     container.slots.Add(new SlotRecord
                     {
-                        slot = i, item = inventory.Catalog[stack.ItemIndex].ItemId, count = stack.Count
+                        slot = i, item = inventory.Catalog[stack.ItemIndex].ItemId, count = stack.Count,
+                        pending = marked.Add(stack.ItemIndex) ? inventory.PendingStorage(stack.ItemIndex) : 0
                     });
                 }
             }
@@ -117,6 +120,7 @@ namespace GreatVoyage.Items
     public sealed class SlotRecord
     {
         public int slot;
+        public long pending;
         public string item;
         public int count;
     }
@@ -134,12 +138,17 @@ namespace GreatVoyage.Items
     [Serializable]
     public sealed class DeliveryRecord
     {
+        public bool automatic;
+        public string destination, destinationKey;
+        public int phase;
+        public float elapsed, blocked;
         public string crew;
         public string target;
         public bool field;
         public bool deliver;
         public string storageKey;
         public int slot;
+        public long pending;
         public string item;
         public int expected;
         public int count;

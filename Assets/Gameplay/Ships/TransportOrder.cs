@@ -45,6 +45,38 @@ namespace GreatVoyage.Ships
         private readonly List<TransportOrder> orders = new();
         private readonly Dictionary<int, long> incoming = new();
 
+        internal int Position(string person) => orders.FindIndex(order => order.Worker.Id == person);
+
+        internal TransportOrder Restore(Human worker, DeliveryRecord record, Inventory target)
+        {
+            if (!worker.Inventory.Catalog.TryGetIndex(record.item, out int item))
+                return null;
+            var bag = worker.Inventory;
+            TransportOrder order;
+            if (record.deliver)
+            {
+                if (Current(worker) != null || !Usable(target, item, true) || Room(target, item) < record.count)
+                {
+                    bag.MarkForStorage(item, record.count);
+                    return null;
+                }
+                order = new TransportOrder(worker, bag, target, item, false);
+                order.SetQuantity(record.count);
+                orders.Add(order);
+            }
+            else
+            {
+                if (!stock.Find(target).Owner.Owner.TryGetFurniture(record.destination, out var destination))
+                    return null;
+                var to = record.destinationKey == "food" ? destination.FoodStorage : destination.Storage;
+                order = Reserve(worker, target, to, item, record.count, false);
+                if (order == null)
+                    return null;
+            }
+            order.Advance((TransportStateType)record.phase, record.elapsed);
+            return order;
+        }
+
         internal TransportOrder Current(Human person)
         {
             foreach (var order in orders)

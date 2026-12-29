@@ -55,13 +55,13 @@ namespace GreatVoyage.Navigation
                 source.ToString().ToLowerInvariant() == key;
         }
         private bool detached;
-        private System.Action deferredCommand;
+        private People.PendingCommand deferredCommand;
         private bool CanInterrupt => work.Order?.HasCargo != true &&
             (Actor.Assignment == null || Actor.Assignment.AllowsInterruption(Actor));
         internal int CarryLimit => Actor.Human.MaxCarryAmount;
 
         // Keep only the latest direct order. Its normal request path checks the target again.
-        private bool Defer(System.Action command)
+        private bool Defer(People.PendingCommand command)
         {
             deferredCommand = command;
             return true;
@@ -112,7 +112,7 @@ namespace GreatVoyage.Navigation
             if (!Accepts(source) || !ValidGoal(zone, point))
                 return false;
             if (!CanInterrupt)
-                return source == CommandType.Direct && Defer(() => RequestMove(zone, point, start));
+                return source == CommandType.Direct && Defer(new() { kind = "move", target = zone.Id, point = point, start = start });
             work.Cancel();
             Actor.Assignment?.Release(Actor);
             movement.MoveTo(zone, point);
@@ -128,7 +128,7 @@ namespace GreatVoyage.Navigation
             if (!Accepts(source) || !ValidWork(item, type))
                 return false;
             if (!CanInterrupt)
-                return source == CommandType.Direct && Defer(() => RequestWork(item, type));
+                return source == CommandType.Direct && Defer(new() { kind = "work", target = item.InstanceId, work = type });
             if (!work.Request(item, type))
                 return false;
             deferredCommand = null;
@@ -141,7 +141,11 @@ namespace GreatVoyage.Navigation
             if (!CanDirect || !work.CanTransfer(box, deliver, slot, stack, count, food))
                 return false;
             if (!CanInterrupt)
-                return Defer(() => RequestTransfer(box, deliver, slot, stack, count, food));
+                return Defer(new()
+                {
+                    kind = "transfer", target = box.InstanceId, deliver = deliver, slot = slot,
+                    item = Actor.Inventory.Catalog[stack.ItemIndex].ItemId, expected = stack.Count, count = count, food = food
+                });
             if (!work.RequestTransfer(box, deliver, slot, stack, count, food))
                 return false;
             deferredCommand = null;
@@ -154,7 +158,7 @@ namespace GreatVoyage.Navigation
             if (!CanDirect || !item || !item.isActiveAndEnabled || Bag.SpaceFor(item.Stack.ItemIndex) <= 0)
                 return false;
             if (!CanInterrupt)
-                return Defer(() => Collect(item));
+                return Defer(new() { kind = "collect", target = item.InstanceId, item = item.Zone.Id });
             if (!work.Collect(item))
                 return false;
             deferredCommand = null;
@@ -192,7 +196,7 @@ namespace GreatVoyage.Navigation
             if (!CanDirect)
                 return;
             if (!CanInterrupt)
-                Defer(CancelWork);
+                Defer(new() { kind = "cancel" });
             else if (work.Active || Actor.Assignment != null)
                 ResetAction();
         }
@@ -621,7 +625,7 @@ namespace GreatVoyage.Navigation
                 var command = deferredCommand;
                 deferredCommand = null;
                 if (CanDirect && Actor.Human.Health > 0)
-                    command();
+                    ResumeCommand(command);
             }
             bool completed = Actor.Assignment?.ConsumeCompletion(Actor) == true;
             bool checkNeeds = completed || CanInterrupt;
@@ -652,9 +656,41 @@ namespace GreatVoyage.Navigation
                 Command = CommandType.Autonomous;
         }
 
+        private void ResumeCommand(People.PendingCommand command)
+        {
+            switch (command.kind)
+            {
+                case "move" when ship.TryGetZone(command.target, out var zone):
+                    RequestMove(zone, command.point, command.start);
+                    break;
+                case "work" when ship.Grid.TryGetFurniture(command.target, out var item):
+                    RequestWork(item, command.work);
+                    break;
+                case "transfer" when ship.Grid.TryGetFurniture(command.target, out var box) &&
+                    Actor.Inventory.Catalog.TryGetIndex(command.item, out var index):
+                    RequestTransfer(box, command.deliver, command.slot, new ItemStack(index, command.expected),
+                        command.count, command.food);
+                    break;
+                case "collect" when ship.TryGetZone(command.item, out var space):
+                    foreach (var drop in space.FieldItems)
+                        if (drop && drop.InstanceId == command.target)
+                        {
+                            Collect(drop);
+                            break;
+                        }
+                    break;
+                case "cancel":
+                    CancelWork();
+                    break;
+            }
+        }
+
         internal void CaptureBehavior(People.ActorRecord row)
         {
             row.command = Command;
+            row.pending = deferredCommand;
+            if (Actor.Assignment is FishingStateMachine fishing)
+                fishing.Capture(Actor, row);
             if (forceOwner != ForceSource.None)
                 row.forceSource = forceOwner.ToString().ToLowerInvariant();
             row.interruptedBy = interruptedBy;
@@ -693,6 +729,10 @@ namespace GreatVoyage.Navigation
             }
 
             Command = row.command;
+            if (!string.IsNullOrEmpty(row.pending?.kind))
+                deferredCommand = row.pending;
+            if (Actor.Assignment is FishingStateMachine fishing)
+                fishing.Restore(Actor, row);
             TryReadSource(row.forceSource, out forceOwner);
             interruptedBy = row.interruptedBy;
             interruptedWork = (row.interruptedFurniture, row.interruptedWork, row.hasSlot ? row.localSlot : (Vector3?)null);
@@ -710,7 +750,9 @@ namespace GreatVoyage.Navigation
                 return;
             work.RestoreDelivery(order, box, drop);
             if (work.Active)
-                Command = CommandType.Direct;
+                Command = order.automatic ? CommandType.Autonomous : CommandType.Direct;
+            else
+                Actor.Assignment?.Release(Actor);
         }
     }
 }

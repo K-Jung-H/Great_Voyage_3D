@@ -143,6 +143,16 @@ namespace GreatVoyage.People
     }
 
     [Serializable]
+    public sealed class PendingCommand
+    {
+        public string kind, target, item;
+        public Vector3 point;
+        public bool start, deliver, food;
+        public WorkingType work;
+        public int slot, expected, count;
+    }
+
+    [System.Serializable]
     public sealed class ActorRecord
     {
         public string person, zone, destination, furniture;
@@ -157,5 +167,9 @@ namespace GreatVoyage.People
         public Vector3 localSlot;
         public float retryDelay, searchDelay, restTime, wanderRemaining;
         public int wanderStep;
+        public PendingCommand pending;
+        public string fishingPhase, fish;
+        public float fishingTime;
+        public long previousCatch;
     }
 }

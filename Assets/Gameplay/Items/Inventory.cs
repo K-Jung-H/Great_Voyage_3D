@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GreatVoyage.Items
 {
@@ -84,7 +85,7 @@ namespace GreatVoyage.Items
             return pendingStorage != null && pendingStorage.TryGetValue(index, out long count) ? count : 0;
         }
 
-        internal void MarkForStorage(int index, int amount = 1)
+        internal void MarkForStorage(int index, long amount = 1)
         {
             pendingStorage ??= new();
             pendingStorage[index] = Math.Min(CountOf(index), PendingStorage(index) + amount);
@@ -107,7 +108,7 @@ namespace GreatVoyage.Items
             Array.Copy(saved.slots, slots, Capacity);
             Occupied = saved.Occupied;
             Revision++;
-            pendingStorage?.Clear();
+            pendingStorage = saved.pendingStorage == null ? null : new Dictionary<int, long>(saved.pendingStorage);
         }
 
         internal void Write(int slot, ItemStack stack)

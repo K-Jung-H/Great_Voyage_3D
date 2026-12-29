@@ -58,8 +58,22 @@ namespace GreatVoyage.Navigation
         internal DeliveryRecord CaptureDelivery(string owner)
         {
             if (pickup && pickup.isActiveAndEnabled && Bag.SpaceFor(pickup.Stack.ItemIndex) > 0)
-                return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true };
-            if (Order is { Direct: false } || source == null || !machine.Item || machine.Item.Machine != machine ||
+                return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true, automatic = storePickup, elapsed = pickupTime };
+            if (Order is { Direct: false } order && ship.Transport.Current(Actor.Human) == order)
+            {
+                var target = ship.Inventory.Find(order.Target);
+                var end = ship.Inventory.Find(order.Destination);
+                if (target == null || end == null)
+                    return null;
+                return new DeliveryRecord
+                {
+                    crew = owner, automatic = true, target = target.Owner.InstanceId, storageKey = target.Key,
+                    destination = end.Owner.InstanceId, destinationKey = end.Key, deliver = order.HasCargo,
+                    phase = (int)order.State, elapsed = order.Elapsed, blocked = stalled,
+                    item = Bag.Catalog[order.Item].ItemId, count = order.Quantity
+                };
+            }
+            if (Order == null || source == null || !machine.Item || machine.Item.Machine != machine ||
                 machine is StorageStateMachine policy && !policy.CanTransfer(expected.ItemIndex, source == Bag) ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
                 destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(WorkingType.Transport) == 0)
@@ -68,6 +82,7 @@ namespace GreatVoyage.Navigation
             return new DeliveryRecord
             {
                 crew = owner, target = instanceId, deliver = source == Bag, slot = sourceSlot,
+                elapsed = Order.Elapsed, phase = (int)Order.State,
                 storageKey = (source == Bag ? destination : source) == machine.Item.FoodStorage ? "food" : machine.Item.PrimaryKey,
                 item = source.Catalog[expected.ItemIndex].ItemId, expected = expected.Count, count = quantity
             };
@@ -83,15 +98,29 @@ namespace GreatVoyage.Navigation
         {
             if (order.field)
             {
-                Collect(drop);
+                Collect(drop, order.automatic);
+                pickupTime = order.elapsed;
                 return;
             }
             bool food = order.storageKey == "food";
+            if (order.automatic)
+            {
+                var restored = ship.Transport.Restore(Actor.Human, order, food ? box.FoodStorage : box.Storage);
+                if (StartOrder(restored))
+                {
+                    stalled = order.blocked;
+                    if (Actor.Assignment == machine)
+                        approach = new WorkApproach(Actor, machine, machine.GetAnchor(Actor));
+                }
+                return;
+            }
             var from = order.deliver ? Bag : food ? box.FoodStorage : box.Storage;
             if (RequestTransfer(box, order.deliver, order.slot, from[order.slot], order.count, food) &&
                 Actor.Assignment == machine)
             {
                 approach = new WorkApproach(Actor, machine, machine.GetAnchor(Actor));
+                if (order.elapsed > 0)
+                    Order.Advance(order.deliver ? TransportStateType.Delivering : TransportStateType.Collecting, order.elapsed);
             }
         }
 

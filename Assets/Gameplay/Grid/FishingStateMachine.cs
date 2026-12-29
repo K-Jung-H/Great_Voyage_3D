@@ -59,6 +59,40 @@ namespace GreatVoyage.Grid
             }
         }
 
+        internal void Capture(PlanarActor actor, People.ActorRecord row)
+        {
+            if (!cycles.TryGetValue(actor, out var cycle))
+                return;
+            row.fishingPhase = cycle.phase.ToString();
+            row.fishingTime = cycle.remaining;
+            row.fish = cycle.fish?.ItemId;
+            row.previousCatch = cycle.previous;
+        }
+
+        internal void Restore(PlanarActor actor, People.ActorRecord row)
+        {
+            if (!System.Enum.TryParse<FishingStateType>(row.fishingPhase, out var phase) ||
+                !System.Enum.IsDefined(typeof(FishingStateType), phase) || !float.IsFinite(row.fishingTime))
+                return;
+            var cycle = new Cycle { phase = phase, remaining = row.fishingTime, previous = row.previousCatch };
+            if (phase >= FishingStateType.Hooked)
+            {
+                var catalog = actor.Inventory.Catalog;
+                if (!catalog.TryGetIndex(row.fish, out cycle.index) || catalog[cycle.index] is not FishDefinition fish)
+                    return;
+                cycle.fish = fish;
+                if (phase == FishingStateType.Storing)
+                {
+                    if (cycle.previous < 0 || actor.Inventory.CountOf(cycle.index) <= cycle.previous)
+                        return;
+                    foreach (var slot in Item.Footprint.Slots)
+                        if (slot.state == WorkingType.Transport && Redirect(actor, slot.anchor))
+                            break;
+                }
+            }
+            cycles[actor] = cycle;
+        }
+
         internal string Describe(PlanarActor actor)
         {
             return cycles.TryGetValue(actor, out var cycle)

@@ -108,7 +108,7 @@ namespace GreatVoyage.People
         private static void ValidateBehavior(ActorRecord row)
         {
             static bool ValidTask(string id, WorkingType type) => string.IsNullOrEmpty(id)
-                ? type == WorkingType.None : type is WorkingType.Fishing or WorkingType.Repair or WorkingType.Cooking;
+                ? type == WorkingType.None : type is WorkingType.Fishing or WorkingType.Repair or WorkingType.Cooking or WorkingType.Transport;
 
             if (!Enum.IsDefined(typeof(CommandType), row.command) ||
                 (row.command == CommandType.Forced ? !CrewStateMachine.TryReadSource(row.forceSource, out _) :
@@ -202,8 +202,8 @@ namespace GreatVoyage.People
             foreach (var order in data.inventory.deliveries)
             {
                 var row = poses[order.crew];
-                if (data.version == 2 && row.command != CommandType.Direct)
-                    throw new ArgumentException("Delivery requires a direct command.");
+                if (data.version == 2 && row.command != (order.automatic ? CommandType.Autonomous : CommandType.Direct))
+                    throw new ArgumentException("Delivery command mismatch.");
                 if (order.field ? row.work != WorkingType.None || !string.IsNullOrEmpty(row.destination) :
                     row.work != WorkingType.Transport || row.furniture != order.target)
                     throw new ArgumentException("Conflicting delivery target.");

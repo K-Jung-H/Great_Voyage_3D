@@ -34,7 +34,7 @@ namespace GreatVoyage.Items
 
         internal void Prepare()
         {
-            if (snapshot.version is not (1 or 2 or 3) || Layout.version != 2 || snapshot.containers == null ||
+            if (snapshot.version is not (1 or 2 or 3 or 4) || Layout.version != 2 || snapshot.containers == null ||
                 snapshot.drops == null || snapshot.dropCount != snapshot.drops.Count ||
                 snapshot.deliveries == null || snapshot.deliveryCount != snapshot.deliveries.Count)
                 throw new ArgumentException("Incomplete inventory snapshot or unsupported version.");
@@ -130,6 +130,15 @@ namespace GreatVoyage.Items
                         throw new ArgumentException("Item not allowed in inventory.");
                     target.Write(slot.slot, stack);
                 }
+                foreach (var slot in record.slots)
+                {
+                    int index = target[slot.slot].ItemIndex;
+                    if (slot.pending < 0 || slot.pending > target.CountOf(index) ||
+                        slot.pending > 0 && target.PendingStorage(index) > 0)
+                        throw new ArgumentException("Invalid pending storage quantity.");
+                    if (slot.pending > 0)
+                        target.MarkForStorage(index, slot.pending);
+                }
             }
             if (missing.Count > 0)
                 throw new ArgumentException("Missing inventory data.");
@@ -172,6 +181,16 @@ namespace GreatVoyage.Items
                     throw new ArgumentException("Unknown delivery storage.");
                 var source = order.deliver ? bag : box;
                 var target = order.deliver ? box : bag;
+                if (order.automatic)
+                {
+                    if (!catalog.TryGetIndex(order.item, out int index) || order.count < 1 ||
+                        order.phase is < 0 or > 3 || order.deliver != (order.phase >= 2) ||
+                        !float.IsFinite(order.elapsed) || order.elapsed < 0 || !float.IsFinite(order.blocked) ||
+                        order.blocked < 0 || source.CountOf(index) < order.count ||
+                        !order.deliver && !containers.ContainsKey(("storage", order.destination, order.destinationKey)))
+                        throw new ArgumentException("Invalid automatic transport.");
+                    continue;
+                }
                 var stack = ReadStack(order.item, order.expected);
                 if (order.slot < 0 || order.slot >= source.Capacity || order.count < 1 ||
                     order.count > stack.Count || source[order.slot].Count != stack.Count ||
