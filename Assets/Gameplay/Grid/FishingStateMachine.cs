@@ -7,6 +7,8 @@ namespace GreatVoyage.Grid
 {
     internal sealed class FishingStateMachine : FurnitureStateMachine
     {
+        private const float StorageWaitSeconds = 10f;
+
         private enum FishingStateType
         {
             Preparing,
@@ -53,8 +55,7 @@ namespace GreatVoyage.Grid
         {
             if (type == WorkingType.Fishing && !actor.IsPlayer)
             {
-                if (cycles.Remove(actor, out var cycle) && cycle.phase == FishingStateType.Storing)
-                    PreserveCatch(actor.Inventory, cycle);
+                FinishCycle(actor);
                 ResetProgress(type, anchor);
             }
         }
@@ -85,9 +86,8 @@ namespace GreatVoyage.Grid
                 {
                     if (cycle.previous < 0 || actor.Inventory.CountOf(cycle.index) <= cycle.previous)
                         return;
-                    foreach (var slot in Item.Footprint.Slots)
-                        if (slot.state == WorkingType.Transport && Redirect(actor, slot.anchor))
-                            break;
+                    if (TryRedirectToStorage(actor) && cycle.remaining <= 0)
+                        cycle.remaining = rules.Stowing;
                 }
             }
             cycles[actor] = cycle;
@@ -160,16 +160,12 @@ namespace GreatVoyage.Grid
                 case FishingStateType.Storing:
                     if (WorkTarget(actor) == anchor)
                     {
-                        foreach (var slot in Item.Footprint.Slots)
+                        if (TryRedirectToStorage(actor))
                         {
-                            if (slot.state == WorkingType.Transport && Redirect(actor, slot.anchor))
-                            {
-                                cycle.remaining = rules.Stowing;
-                                return false;
-                            }
+                            cycle.remaining = rules.Stowing;
+                            return false;
                         }
-                        // A blocked station must not hold the worker indefinitely.
-                        if (cycle.remaining > -10)
+                        if (cycle.remaining > -StorageWaitSeconds)
                             return false;
                     }
                     else
@@ -177,17 +173,26 @@ namespace GreatVoyage.Grid
                         Deposit(actor.Inventory, cycle);
                         Redirect(actor, null);
                     }
-                    PreserveCatch(actor.Inventory, cycle);
-                    cycles.Remove(actor);
+                    FinishCycle(actor);
                     return true;
             }
             return false;
         }
 
-        private static void PreserveCatch(Inventory bag, Cycle cycle)
+        private bool TryRedirectToStorage(PlanarActor actor)
         {
-            if (bag != null && bag.CountOf(cycle.index) > cycle.previous)
-                bag.MarkForStorage(cycle.index);
+            foreach (var slot in Item.Footprint.Slots)
+                if (slot.state == WorkingType.Transport && Redirect(actor, slot.anchor))
+                    return true;
+            return false;
+        }
+
+        // Removing the cycle consumes the right to hand off this catch exactly once.
+        private void FinishCycle(PlanarActor actor)
+        {
+            if (cycles.Remove(actor, out var cycle) && cycle.phase == FishingStateType.Storing &&
+                actor.Inventory != null && actor.Inventory.CountOf(cycle.index) > cycle.previous)
+                actor.Inventory.MarkForStorage(cycle.index);
         }
 
         private void Deposit(Inventory bag, Cycle cycle)

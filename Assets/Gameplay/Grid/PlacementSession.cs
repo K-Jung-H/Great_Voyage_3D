@@ -12,8 +12,10 @@ namespace GreatVoyage.Grid
         [SerializeField] private SpaceNavigation navigation;
         private IDisposable pause;
         private bool changesPending;
+        private bool waitingForNavigation;
         public bool IsEditing { get; private set; }
         public string LastError { get; private set; }
+        internal bool CanRetry => isActiveAndEnabled && !IsEditing && changesPending && LastError != null;
 
         private void OnEnable()
         {
@@ -30,6 +32,7 @@ namespace GreatVoyage.Grid
         {
             // Hold the pause from commit until all affected spaces have been refreshed.
             changesPending = true;
+            LastError = null;
             pause ??= GameTime.Pause(PauseType.ShipEditor);
         }
 
@@ -58,58 +61,53 @@ namespace GreatVoyage.Grid
             return true;
         }
 
-        public bool TryEnd(out string error)
+        public bool TryEnd(out string error) => Finish(false, out error);
+
+        public void DetachEditor() => Finish(true, out _);
+
+        private bool Finish(bool detached, out string error)
         {
-            if (!TryApplyChanges(out error))
-                return false;
-            IsEditing = false;
-            ReleasePause();
-            return true;
+            bool success = TryApplyChanges(out error);
+            if (success || detached)
+                IsEditing = false;
+            if (success)
+                ReleasePause();
+            return success;
         }
 
         private bool TryApplyChanges(out string error)
         {
             error = null;
-            if (!grid || !grid.FurnitureReady)
-                return true;
-
-            if (!navigation || !navigation.Ready)
+            waitingForNavigation = false;
+            if (changesPending && grid && grid.FurnitureReady)
             {
-                LastError = error = "Space navigation is not ready.";
-                return false;
-            }
-            if (!navigation.RefreshPending(out error))
-            {
-                LastError = error;
-                return false;
+                if (!navigation || !navigation.Ready)
+                {
+                    waitingForNavigation = true;
+                    LastError = error = "Space navigation is not ready.";
+                    return false;
+                }
+                if (!navigation.RefreshPending(out error))
+                {
+                    LastError = error;
+                    return false;
+                }
             }
             changesPending = false;
             LastError = null;
             return true;
         }
 
-        public void DetachEditor()
-        {
-            IsEditing = false;
-            RetryPendingChanges(out _);
-        }
-
-        public bool RetryPendingChanges(out string error)
-        {
-            bool success = TryApplyChanges(out error);
-            if (success && !IsEditing)
-            {
-                ReleasePause();
-            }
-
-            return success;
-        }
+        public bool RetryPendingChanges(out string error) =>
+            IsEditing ? TryApplyChanges(out error) : Finish(true, out error);
 
         private void LateUpdate()
         {
-            if (!changesPending || IsEditing || LastError != null || !grid || !grid.FurnitureReady)
+            if (!changesPending || IsEditing || !grid || !grid.FurnitureReady)
                 return;
-
+            // A failed rebuild needs an edit or explicit retry. Readiness can recover without input.
+            if (LastError != null && !(waitingForNavigation && navigation && navigation.Ready))
+                return;
             RetryPendingChanges(out _);
         }
 

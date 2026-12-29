@@ -169,10 +169,9 @@ namespace GreatVoyage.Grid
                 }
                 else
                 {
-                    PendingDelivery = true;
-                    lastOutput = -1;
+                    QueueDelivery();
                     Deliver();
-                    if (PendingDelivery && slot.Phase == CookingPhase.Completed)
+                    if (slot.Phase == CookingPhase.Completed)
                         Release(actor);
                 }
                 return true;
@@ -220,6 +219,12 @@ namespace GreatVoyage.Grid
             return true;
         }
 
+        private void QueueDelivery()
+        {
+            lastOutput = -1;
+            PendingDelivery = true;
+        }
+
         internal void Deliver()
         {
             if (delivering || lastOutput == Item.FoodStorage.Revision || Required(WorkingType.Cooking) == 0)
@@ -249,8 +254,7 @@ namespace GreatVoyage.Grid
             delivering = true;
             try
             {
-                slot.Clear();
-                return InventoryTransfer.Add(bag, index, count).Moved == count;
+                return InventoryTransfer.Produce(bag, index, count, slot.Clear).Moved == count;
             }
             finally { delivering = false; }
         }

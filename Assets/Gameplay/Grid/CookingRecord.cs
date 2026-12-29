@@ -103,6 +103,8 @@ namespace GreatVoyage.Grid
                     slot.Player = row.player;
                     slot.Current = Recipes.Find(row.current);
                     slot.Phase = (CookingPhase)row.phase;
+                    if (!slot.Player && slot.Phase == CookingPhase.Completed)
+                        QueueDelivery();
                     if (slot.Player && slot.Phase == CookingPhase.Idle)
                     {
                         slot.Selection = new ItemDefinition[3];
@@ -114,7 +116,6 @@ namespace GreatVoyage.Grid
                             slot.Selection[i] = Item.Storage.Catalog[index];
                         }
                     }
-                    PendingDelivery |= !slot.Player && slot.Phase == CookingPhase.Completed;
                 }
             }
             base.Restore(record, actors);

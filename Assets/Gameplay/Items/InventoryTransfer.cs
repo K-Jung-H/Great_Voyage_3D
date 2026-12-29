@@ -81,6 +81,9 @@ namespace GreatVoyage.Items
             return Deposit(source, from, target, expected.ItemIndex, count, allowPartial);
         }
 
+        internal static TransferResult Produce(Inventory target, int index, int count, Action committed) =>
+            Deposit(null, -1, target, index, count, false, committed);
+
         internal static TransferResult MoveBatch(Inventory source, Inventory target, int index, int count,
             int slot, Action committed)
         {

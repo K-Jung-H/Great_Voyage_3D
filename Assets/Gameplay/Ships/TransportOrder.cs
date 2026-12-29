@@ -9,6 +9,8 @@ namespace GreatVoyage.Ships
 {
     internal enum TransportStateType { MovingToSource, Collecting, MovingToDestination, Delivering }
 
+    internal enum TransportResult { Running, Redirect, Completed, Failed }
+
     internal sealed class TransportOrder
     {
         internal readonly Human Worker;
@@ -33,10 +35,18 @@ namespace GreatVoyage.Ships
 
         internal void SetQuantity(int count) => Quantity = count;
 
-        internal void Advance(TransportStateType state, float elapsed = 0)
+        internal void TickTransfer(float delta)
         {
-            State = state;
-            Elapsed = elapsed;
+            State = HasCargo ? TransportStateType.Delivering : TransportStateType.Collecting;
+            Elapsed += delta;
+        }
+
+        internal void PickedUp(int amount)
+        {
+            Worker.Inventory.MarkForStorage(Item, amount);
+            Quantity = amount;
+            State = TransportStateType.MovingToDestination;
+            Elapsed = 0;
         }
     }
 
@@ -51,30 +61,29 @@ namespace GreatVoyage.Ships
         {
             if (!worker.Inventory.Catalog.TryGetIndex(record.item, out int item))
                 return null;
-            var bag = worker.Inventory;
-            TransportOrder order;
-            if (record.deliver)
-            {
-                if (Current(worker) != null || !Usable(target, item, true) || Room(target, item) < record.count)
-                {
-                    bag.MarkForStorage(item, record.count);
-                    return null;
-                }
-                order = new TransportOrder(worker, bag, target, item, false);
-                order.SetQuantity(record.count);
-                orders.Add(order);
-            }
-            else
+            var from = record.deliver ? worker.Inventory : target;
+            var to = target;
+            if (!record.deliver)
             {
                 if (!stock.Find(target).Owner.Owner.TryGetFurniture(record.destination, out var destination))
                     return null;
-                var to = record.destinationKey == "food" ? destination.FoodStorage : destination.Storage;
-                order = Reserve(worker, target, to, item, record.count, false);
-                if (order == null)
-                    return null;
+                to = record.destinationKey == "food" ? destination.FoodStorage : destination.Storage;
             }
-            order.Advance((TransportStateType)record.phase, record.elapsed);
+            var order = Reserve(worker, from, to, item, record.count, false);
+            if (record.phase is (int)TransportStateType.Collecting or (int)TransportStateType.Delivering)
+                order?.TickTransfer(record.elapsed);
             return order;
+        }
+
+        internal bool Valid(TransportOrder order)
+        {
+            if (order == null || Current(order.Worker) != order || !Usable(order.Target, order.Item, order.HasCargo))
+                return false;
+            if (order.Direct)
+                return true;
+            return order.HasCargo
+                ? order.Worker.Inventory.PendingStorage(order.Item) >= order.Quantity
+                : Usable(order.Destination, order.Item, true);
         }
 
         internal TransportOrder Current(Human person)
@@ -178,26 +187,23 @@ namespace GreatVoyage.Ships
             return Reserve(worker, from, to, item, (int)amount, false);
         }
 
-        internal bool Step(TransportOrder order, float delta, float duration, int slot)
+        internal TransportResult Step(TransportOrder order, float delta, float duration, int slot)
         {
-            if (Current(order.Worker) != order)
-                return false;
+            if (!Valid(order))
+                return TransportResult.Failed;
             bool delivering = order.HasCargo;
-            order.Advance(delivering ? TransportStateType.Delivering : TransportStateType.Collecting,
-                order.Elapsed + delta);
+            order.TickTransfer(delta);
             if (order.Elapsed < duration || delta <= 0)
-                return true;
+                return TransportResult.Running;
 
             var bag = order.Worker.Inventory;
             var from = delivering ? bag : order.Source;
             var to = delivering ? order.Destination : bag;
             int item = order.Item;
-            if (!Usable(order.Target, item, delivering))
-                return false;
             long amount = order.Quantity;
             if (!delivering && !order.Direct)
             {
-                long wanted = int.MaxValue;
+                long wanted = order.Quantity;
                 bool linked = false;
                 foreach (var request in Requests)
                 {
@@ -213,25 +219,24 @@ namespace GreatVoyage.Ships
             if (delivering && !order.Direct)
                 amount = Math.Min(amount, Room(to, item, order));
             if (amount <= 0)
-                return false;
+                return TransportResult.Failed;
             bool completed = delivering || to == order.Destination;
             var result = InventoryTransfer.MoveBatch(from, to, item, (int)amount, slot, () =>
             {
                 if (completed)
                 {
-                    if (delivering && order.Source == bag)
+                    if (delivering)
                         bag.Stored(item, (int)amount);
-                    if (order.Source != bag && amount < order.Quantity)
-                        bag.MarkForStorage(item, order.Quantity - (int)amount);
                     End(order);
                 }
                 else
                 {
-                    order.SetQuantity((int)amount);
-                    order.Advance(TransportStateType.MovingToDestination);
+                    order.PickedUp((int)amount);
                 }
             });
-            return result.Moved > 0 && !completed;
+            if (result.Moved == 0)
+                return TransportResult.Failed;
+            return completed ? TransportResult.Completed : TransportResult.Redirect;
         }
 
         internal void Reconcile(Inventory source)

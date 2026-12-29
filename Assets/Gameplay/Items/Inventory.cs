@@ -18,7 +18,8 @@ namespace GreatVoyage.Items
 
     public sealed class Inventory
     {
-        private System.Collections.Generic.Dictionary<int, long> pendingStorage;
+        private Dictionary<int, long> pendingStorage;
+        private HashSet<int> reducedItems;
         private readonly ItemStack[] slots;
         private readonly Predicate<ItemDefinition> accepts;
         public ItemCatalog Catalog { get; }
@@ -108,12 +109,17 @@ namespace GreatVoyage.Items
             Array.Copy(saved.slots, slots, Capacity);
             Occupied = saved.Occupied;
             Revision++;
+            reducedItems?.Clear();
             pendingStorage = saved.pendingStorage == null ? null : new Dictionary<int, long>(saved.pendingStorage);
         }
 
         internal void Write(int slot, ItemStack stack)
         {
-            if (slots[slot].IsEmpty != stack.IsEmpty)
+            var previous = slots[slot];
+            if (!previous.IsEmpty && (stack.ItemIndex != previous.ItemIndex || stack.Count < previous.Count) &&
+                PendingStorage(previous.ItemIndex) > 0)
+                (reducedItems ??= new()).Add(previous.ItemIndex);
+            if (previous.IsEmpty != stack.IsEmpty)
             {
                 Occupied += stack.IsEmpty ? -1 : 1;
             }
@@ -124,9 +130,9 @@ namespace GreatVoyage.Items
         internal void Notify(int slot)
         {
             // Reconcile after all slot writes, including moves inside the same bag.
-            if (pendingStorage != null)
+            if (reducedItems is { Count: > 0 })
             {
-                for (int i = 0; i < Catalog.Count; i++)
+                foreach (int i in reducedItems)
                 {
                     if (!pendingStorage.TryGetValue(i, out long pending))
                         continue;
@@ -136,6 +142,7 @@ namespace GreatVoyage.Items
                     else if (count < pending)
                         pendingStorage[i] = count;
                 }
+                reducedItems.Clear();
             }
             SlotChanged?.Invoke(slot);
         }

@@ -70,13 +70,11 @@ namespace GreatVoyage.Grid
         public void Toggle()
         {
             if (editing)
-            {
                 Exit();
-            }
+            else if (session.CanRetry)
+                session.RetryPendingChanges(out _);
             else
-            {
                 Enter();
-            }
         }
 
         private void Enter()
@@ -87,9 +85,9 @@ namespace GreatVoyage.Grid
                 return;
             try
             {
+                editing = true;
                 zones.CurrentZone.Follow(grid.transform);
                 Physics.SyncTransforms();
-                editing = true;
                 movingId = null;
                 turns = 0;
                 slice = grid.WorldToCell(zones.Player.position + grid.transform.up * .05f).y;
@@ -106,9 +104,7 @@ namespace GreatVoyage.Grid
         {
             if (editing && !session.TryEnd(out operationError))
                 return;
-            editing = false;
-            movingId = null;
-            view?.Hide();
+            HideEditor();
         }
 
         private void Close()
@@ -118,6 +114,11 @@ namespace GreatVoyage.Grid
                 session.DetachEditor();
             }
 
+            HideEditor();
+        }
+
+        private void HideEditor()
+        {
             editing = false;
             movingId = null;
             operationError = null;
@@ -133,7 +134,7 @@ namespace GreatVoyage.Grid
                 Close();
             }
 
-            toggle.interactable = zones.Ready && (editing || !zones.PlayerInput.TransitionLocked);
+            toggle.interactable = session.CanRetry || zones.Ready && (editing || !zones.PlayerInput.TransitionLocked);
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
@@ -157,7 +158,9 @@ namespace GreatVoyage.Grid
                     CycleFurniture(1);
                 }
             }
-            status.text = operationError ?? session.LastError ?? (editing
+            status.text = operationError ?? (session.CanRetry
+                ? $"{session.LastError}  Tab: retry navigation refresh"
+                : session.LastError) ?? (editing
                 ? $"Q/E: furniture [{furniture.TypeId}]   Click: place / pick up   R: rotate   Delete: remove   Esc: exit"
                 : "Tab or button: enter ship edit");
             var mouse = Mouse.current;

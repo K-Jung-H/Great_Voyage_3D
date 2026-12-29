@@ -24,7 +24,7 @@ namespace GreatVoyage.Items
 
             var saved = new InventorySnapshot
             {
-                version = 4,
+                version = 5,
                 layout = ship.Grid.CaptureLayout(),
                 containers = new(),
                 drops = new(),
@@ -148,7 +148,6 @@ namespace GreatVoyage.Items
         public bool deliver;
         public string storageKey;
         public int slot;
-        public long pending;
         public string item;
         public int expected;
         public int count;

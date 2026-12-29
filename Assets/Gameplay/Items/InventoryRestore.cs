@@ -34,7 +34,7 @@ namespace GreatVoyage.Items
 
         internal void Prepare()
         {
-            if (snapshot.version is not (1 or 2 or 3 or 4) || Layout.version != 2 || snapshot.containers == null ||
+            if (snapshot.version is not (1 or 2 or 3 or 4 or 5) || Layout.version != 2 || snapshot.containers == null ||
                 snapshot.drops == null || snapshot.dropCount != snapshot.drops.Count ||
                 snapshot.deliveries == null || snapshot.deliveryCount != snapshot.deliveries.Count)
                 throw new ArgumentException("Incomplete inventory snapshot or unsupported version.");
@@ -171,6 +171,8 @@ namespace GreatVoyage.Items
                     !assigned.Add(order.crew) || string.IsNullOrEmpty(order.target))
                     throw new ArgumentException("Invalid delivery owner or target.");
                 var bag = containers[("crew", order.crew, "bag")];
+                if (!float.IsFinite(order.elapsed) || order.elapsed < 0 || !float.IsFinite(order.blocked) || order.blocked < 0)
+                    throw new ArgumentException("Invalid transport time.");
                 if (order.field)
                 {
                     if (!drops.TryGetValue(order.target, out var drop) || bag.SpaceFor(drop.Stack.ItemIndex) == 0)
@@ -185,10 +187,16 @@ namespace GreatVoyage.Items
                 {
                     if (!catalog.TryGetIndex(order.item, out int index) || order.count < 1 ||
                         order.phase is < 0 or > 3 || order.deliver != (order.phase >= 2) ||
-                        !float.IsFinite(order.elapsed) || order.elapsed < 0 || !float.IsFinite(order.blocked) ||
-                        order.blocked < 0 || source.CountOf(index) < order.count ||
+                        source.CountOf(index) < order.count ||
                         !order.deliver && !containers.ContainsKey(("storage", order.destination, order.destinationKey)))
                         throw new ArgumentException("Invalid automatic transport.");
+                    if (order.deliver && bag.PendingStorage(index) < order.count)
+                    {
+                        // v4 tagged retries but not the first trip from a production facility.
+                        if (snapshot.version >= 5)
+                            throw new ArgumentException("Missing carried quantity.");
+                        bag.MarkForStorage(index, order.count - bag.PendingStorage(index));
+                    }
                     continue;
                 }
                 var stack = ReadStack(order.item, order.expected);

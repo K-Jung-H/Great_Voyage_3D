@@ -98,8 +98,26 @@ namespace GreatVoyage.Items
         }
 
         private float grace;
-        internal PlanarActor Collector { get; set; }
-        internal bool Available => isActiveAndEnabled && grace <= 0 && !Collector && !Stack.IsEmpty;
+        private PlanarActor collector;
+
+        internal bool CanClaim(PlanarActor actor) =>
+            actor && isActiveAndEnabled && !Stack.IsEmpty && (!collector || collector == actor);
+
+        internal bool TryClaim(PlanarActor actor)
+        {
+            if (!CanClaim(actor))
+                return false;
+            collector = actor;
+            return true;
+        }
+
+        internal void ReleaseClaim(PlanarActor actor)
+        {
+            if (collector == actor)
+                collector = null;
+        }
+
+        internal bool Available => isActiveAndEnabled && grace <= 0 && !collector && !Stack.IsEmpty;
 
         private void Update()
         {

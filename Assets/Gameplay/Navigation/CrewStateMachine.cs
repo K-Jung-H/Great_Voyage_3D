@@ -60,13 +60,6 @@ namespace GreatVoyage.Navigation
             (Actor.Assignment == null || Actor.Assignment.AllowsInterruption(Actor));
         internal int CarryLimit => Actor.Human.MaxCarryAmount;
 
-        // Keep only the latest direct order. Its normal request path checks the target again.
-        private bool Defer(People.PendingCommand command)
-        {
-            deferredCommand = command;
-            return true;
-        }
-
         internal CrewStateMachine(ShipInstance ship, CrewMovement movement, CrewWork work, People.CrewAffiliation role, GameRule rules)
         {
             this.ship = ship;
@@ -85,8 +78,30 @@ namespace GreatVoyage.Navigation
         internal ActorStateType State => Ready ? Actor.CurrentState : ActorStateType.None;
         internal bool CanDirect => Ready && forceOwner == ForceSource.None;
 
-        private bool Accepts(CommandType source) => CanDirect && (source == CommandType.Direct ||
-            source == CommandType.Autonomous && Command == CommandType.Autonomous);
+        private enum CommandDecision { Reject, Defer, Execute }
+
+        private CommandDecision Decide(CommandType source)
+        {
+            if (!CanDirect)
+                return CommandDecision.Reject;
+            if (source == CommandType.Direct)
+                return CanInterrupt ? CommandDecision.Execute : CommandDecision.Defer;
+            return source == CommandType.Autonomous && Command == CommandType.Autonomous && CanInterrupt
+                ? CommandDecision.Execute : CommandDecision.Reject;
+        }
+
+        private bool Defer(People.PendingCommand command)
+        {
+            deferredCommand = command;
+            return true;
+        }
+
+        private bool Accept(CommandType source)
+        {
+            deferredCommand = null;
+            Command = source;
+            return true;
+        }
 
         private bool ValidGoal(SimulationZone zone, Vector3 point) => zone &&
             ship.TryGetZone(zone.Id, out var owned) && owned == zone && zone.LocalBounds.Contains(point);
@@ -109,61 +124,64 @@ namespace GreatVoyage.Navigation
         internal bool RequestMove(SimulationZone zone, Vector3 point, bool start = false,
             CommandType source = CommandType.Direct)
         {
-            if (!Accepts(source) || !ValidGoal(zone, point))
+            var decision = Decide(source);
+            if (decision == CommandDecision.Reject || !ValidGoal(zone, point))
                 return false;
-            if (!CanInterrupt)
-                return source == CommandType.Direct && Defer(new() { kind = "move", target = zone.Id, point = point, start = start });
+            if (decision == CommandDecision.Defer)
+                return Defer(new() { kind = "move", target = zone.Id, point = point, start = start });
+
             work.Cancel();
             Actor.Assignment?.Release(Actor);
             movement.MoveTo(zone, point);
             if (start)
                 movement.Resume();
-            deferredCommand = null;
-            Command = source;
-            return true;
+            return Accept(source);
         }
 
         internal bool RequestWork(FurniturePlacement item, WorkingType type, CommandType source = CommandType.Direct)
         {
-            if (!Accepts(source) || !ValidWork(item, type))
+            var decision = Decide(source);
+            if (decision == CommandDecision.Reject || !ValidWork(item, type))
                 return false;
-            if (!CanInterrupt)
-                return source == CommandType.Direct && Defer(new() { kind = "work", target = item.InstanceId, work = type });
-            if (!work.Request(item, type))
-                return false;
-            deferredCommand = null;
-            Command = source;
-            return true;
+            if (decision == CommandDecision.Defer)
+                return Defer(new() { kind = "work", target = item.InstanceId, work = type });
+            return work.Request(item, type) && Accept(source);
         }
 
         internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
         {
-            if (!CanDirect || !work.CanTransfer(box, deliver, slot, stack, count, food))
+            var decision = Decide(CommandType.Direct);
+            if (decision == CommandDecision.Reject)
                 return false;
-            if (!CanInterrupt)
-                return Defer(new()
+            if (decision == CommandDecision.Defer)
+                return work.CanTransfer(box, deliver, slot, stack, count, food) && Defer(new()
                 {
-                    kind = "transfer", target = box.InstanceId, deliver = deliver, slot = slot,
-                    item = Actor.Inventory.Catalog[stack.ItemIndex].ItemId, expected = stack.Count, count = count, food = food
+                    kind = "transfer", target = box.InstanceId, deliver = deliver, slot = slot, food = food,
+                    item = Bag.Catalog[stack.ItemIndex].ItemId, expected = stack.Count, count = count
                 });
-            if (!work.RequestTransfer(box, deliver, slot, stack, count, food))
-                return false;
-            deferredCommand = null;
-            Command = CommandType.Direct;
-            return true;
+            return work.RequestTransfer(box, deliver, slot, stack, count, food) && Accept(CommandType.Direct);
         }
 
         internal bool Collect(FieldItem item)
         {
-            if (!CanDirect || !item || !item.isActiveAndEnabled || Bag.SpaceFor(item.Stack.ItemIndex) <= 0)
+            var decision = Decide(CommandType.Direct);
+            if (decision == CommandDecision.Reject || !item || !item.Zone)
                 return false;
-            if (!CanInterrupt)
-                return Defer(new() { kind = "collect", target = item.InstanceId, item = item.Zone.Id });
-            if (!work.Collect(item))
-                return false;
-            deferredCommand = null;
-            Command = CommandType.Direct;
-            return true;
+            if (decision == CommandDecision.Defer)
+                return item.CanClaim(Actor) && Bag.SpaceFor(item.Stack.ItemIndex) > 0 &&
+                    Defer(new() { kind = "collect", target = item.InstanceId, item = item.Zone.Id });
+            return work.Collect(item) && Accept(CommandType.Direct);
+        }
+
+        internal void CancelWork()
+        {
+            var decision = Decide(CommandType.Direct);
+            if (decision == CommandDecision.Reject || !work.Active && Actor.Assignment == null)
+                return;
+            if (decision == CommandDecision.Defer)
+                Defer(new() { kind = "cancel" });
+            else
+                ResetAction();
         }
 
         internal void Recalculate()
@@ -189,16 +207,6 @@ namespace GreatVoyage.Navigation
                 CancelWork();
             else if (movement.Active)
                 movement.Stop();
-        }
-
-        internal void CancelWork()
-        {
-            if (!CanDirect)
-                return;
-            if (!CanInterrupt)
-                Defer(new() { kind = "cancel" });
-            else if (work.Active || Actor.Assignment != null)
-                ResetAction();
         }
 
         private void RememberAutomaticWork()
@@ -656,6 +664,7 @@ namespace GreatVoyage.Navigation
                 Command = CommandType.Autonomous;
         }
 
+        // Decode the saved identifier only when replaying a deferred command.
         private void ResumeCommand(People.PendingCommand command)
         {
             switch (command.kind)
@@ -667,7 +676,7 @@ namespace GreatVoyage.Navigation
                     RequestWork(item, command.work);
                     break;
                 case "transfer" when ship.Grid.TryGetFurniture(command.target, out var box) &&
-                    Actor.Inventory.Catalog.TryGetIndex(command.item, out var index):
+                    Bag.Catalog.TryGetIndex(command.item, out int index):
                     RequestTransfer(box, command.deliver, command.slot, new ItemStack(index, command.expected),
                         command.count, command.food);
                     break;
