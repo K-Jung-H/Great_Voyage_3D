@@ -490,6 +490,9 @@ namespace GreatVoyage.Navigation
             var job = member.Work;
             if (job.Delivery != null)
                 return job.Delivery;
+            var actor = member.Movement.Actor;
+            if (actor.Assignment is Grid.FishingStateMachine fishing && fishing.Describe(actor) is string phase)
+                return phase;
             if (job.Working)
                 return $"{job.Requested} {job.Seconds:F1}s";
             if (job.Active)
@@ -590,7 +593,7 @@ namespace GreatVoyage.Navigation
                 "<color=#80E4FF><b>PEOPLE</b></color>\nC   Open / apply       Esc   Apply\n" +
                 "Left / Right    Person       Up / Down    Page\n[ / ]   Main duty       Backspace   Clear\n" +
                 "PgUp / PgDn   Scroll\n\n<color=#80E4FF><b>ITEMS & FURNITURE</b></color>\n" +
-                "I   Inventory      X   Drop      R   Pick up\nF8   Sample items    Shift + click   Transfer\n" +
+                "I  Inventory   B  Storage   X  Drop   R  Pick up\nF8   Sample items    Shift + click   Transfer\n" +
                 "Tab   Edit       Q / E   Type       R   Rotate\nDelete   Remove       Esc   Exit\n" +
                 "H   Damage 10       Shift + H   Damage 1\nJ   Restore       K   Disable / enable", guideStyle);
             GUI.matrix = previous;
@@ -686,6 +689,11 @@ namespace GreatVoyage.Navigation
                 if (bag != null && bag.Occupied > 0)
                 {
                     text += "\nBag";
+                    for (int index = 0; index < bag.Catalog.Count; index++)
+                    {
+                        if (bag.PendingStorage(index) > 0)
+                            text += $" [Store {bag.Catalog[index].ItemId} x{bag.PendingStorage(index)}]";
+                    }
                     for (int i = 0; i < bag.Capacity; i++)
                     {
                         var stack = bag[i];

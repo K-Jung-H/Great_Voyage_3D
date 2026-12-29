@@ -41,13 +41,13 @@ namespace GreatVoyage.Items
             var other = target[to];
             if (!Matches(stack, expectedSource) || !Matches(other, expectedTarget))
                 return new TransferResult(count, failure: TransferFailure.StaleSlot);
-            if (!target.Allows(stack.ItemIndex))
+            if (source != target && !target.CanReceive(stack.ItemIndex))
                 return new TransferResult(count, failure: TransferFailure.RejectedItem);
 
             int moved = count;
             if (!other.IsEmpty && other.ItemIndex != stack.ItemIndex)
             {
-                if (count != stack.Count || !source.Allows(other.ItemIndex))
+                if (count != stack.Count || source != target && !source.CanReceive(other.ItemIndex))
                     return new TransferResult(count, failure: TransferFailure.RejectedItem);
                 source.Write(from, other);
                 target.Write(to, stack);
@@ -86,7 +86,7 @@ namespace GreatVoyage.Items
         {
             if (target == null || count <= 0)
                 return new TransferResult(count, failure: TransferFailure.InvalidRequest);
-            if (!target.Allows(index))
+            if (!target.CanReceive(index))
                 return new TransferResult(count, failure: TransferFailure.RejectedItem);
 
             int limit = target.Catalog[index].MaxStack;

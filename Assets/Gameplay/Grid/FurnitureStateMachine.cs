@@ -23,7 +23,9 @@ namespace GreatVoyage.Grid
             public WorkingType work;
             public LivingType living;
             public Transform anchor;
+            public Transform destination;
             public bool active;
+            public bool unitCompleted;
         }
 
         private readonly List<Assignment> assignments = new();
@@ -67,6 +69,7 @@ namespace GreatVoyage.Grid
                 if (Item.CurrentHp == 0)
                 {
                     progress.Clear();
+                    OnDestroyed();
                 }
                 else
                 {
@@ -140,7 +143,7 @@ namespace GreatVoyage.Grid
             return count;
         }
 
-        public int Available(WorkingType state)
+        public virtual int Available(WorkingType state)
         {
             return Mathf.Max(0, Required(state) - Assigned(state));
         }
@@ -207,12 +210,12 @@ namespace GreatVoyage.Grid
 
         private static (WorkingType, Transform) ProgressKey(Assignment entry)
         {
-            return (entry.work, entry.work == WorkingType.Fishing ? entry.anchor : null);
+            return (entry.work, entry.work is WorkingType.Fishing or WorkingType.Cooking ? entry.anchor : null);
         }
 
         public float WorkSeconds(WorkingType state, Transform anchor = null)
         {
-            return progress.TryGetValue((state, state == WorkingType.Fishing ? anchor : null), out var value)
+            return progress.TryGetValue((state, state is WorkingType.Fishing or WorkingType.Cooking ? anchor : null), out var value)
                 ? value.seconds : 0;
         }
 
@@ -222,7 +225,182 @@ namespace GreatVoyage.Grid
             return entry == null ? 0 : WorkSeconds(entry.work, entry.anchor);
         }
 
+        private readonly Dictionary<Transform, (string humanId, bool locked)> designations = new();
+
+        internal string WorkerId(Transform anchor)
+        {
+            foreach (var entry in assignments)
+                if (entry.anchor == anchor && !entry.actor.IsPlayer)
+                    return entry.actor.Human.Id;
+            return null;
+        }
+
+        internal bool SetSeat(Transform anchor, string humanId, bool locked)
+        {
+            if (closed || !anchor || !Item.Owner)
+                return false;
+            bool found = false;
+            foreach (var seat in Item.Footprint.Slots)
+                if (seat.anchor == anchor)
+                    found = true;
+            if (!found)
+                return false;
+
+            if (locked || string.IsNullOrEmpty(humanId))
+            {
+                if (!string.IsNullOrEmpty(humanId))
+                    foreach (var furniture in Item.Owner.Furniture)
+                        furniture.Machine?.Unpin(humanId, anchor);
+                for (int i = assignments.Count - 1; i >= 0; i--)
+                    if (assignments[i].anchor == anchor && assignments[i].actor.Human.Id != humanId)
+                        Remove(i);
+            }
+            return Designate(anchor, humanId, locked);
+        }
+
+        private void Unpin(string humanId, Transform except)
+        {
+            foreach (var slot in Item.Footprint.Slots)
+            {
+                var seat = Designation(slot.anchor);
+                if (slot.anchor == except || !seat.locked || seat.humanId != humanId)
+                    continue;
+                designations.Remove(slot.anchor);
+                for (int i = assignments.Count - 1; i >= 0; i--)
+                    if (assignments[i].anchor == slot.anchor)
+                        Remove(i);
+            }
+        }
+
+        internal bool Designate(Transform anchor, string humanId, bool locked)
+        {
+            if (!anchor || closed || !string.IsNullOrEmpty(humanId) && string.IsNullOrWhiteSpace(humanId))
+                return false;
+            foreach (var slot in Item.Footprint.Slots)
+            {
+                if (slot.anchor != anchor)
+                    continue;
+                if (locked && !string.IsNullOrEmpty(humanId))
+                    foreach (var other in designations)
+                        if (other.Key != anchor && other.Value.locked && other.Value.humanId == humanId)
+                            return false;
+                if (locked)
+                    foreach (var entry in assignments)
+                        if ((entry.anchor == anchor || entry.destination == anchor) &&
+                            (string.IsNullOrEmpty(humanId) || entry.actor.Human.Id != humanId))
+                            return false;
+                if (!locked && string.IsNullOrEmpty(humanId))
+                    designations.Remove(anchor);
+                else
+                    designations[anchor] = (humanId, locked);
+                return true;
+            }
+            return false;
+        }
+
+        internal (string humanId, bool locked) Designation(Transform anchor)
+            => anchor && designations.TryGetValue(anchor, out var value) ? value : default;
+
+        protected virtual bool Permitted(Transform anchor, PlanarActor actor)
+        {
+            var seat = Designation(anchor);
+            return !seat.locked || !actor.IsPlayer && !string.IsNullOrEmpty(seat.humanId) && seat.humanId == actor.Human.Id;
+        }
+
+        internal bool HasFixedSeat(PlanarActor actor, WorkingType work)
+        {
+            if (designations.Count == 0 || actor.IsPlayer)
+                return false;
+            foreach (var slot in Item.Footprint.Slots)
+            {
+                var seat = Designation(slot.anchor);
+                if (slot.state == work && seat.locked && seat.humanId == actor.Human.Id)
+                    return true;
+            }
+            return false;
+        }
+
+        internal bool HasCrew(Transform anchor)
+        {
+            foreach (var entry in assignments)
+                if (entry.anchor == anchor && !entry.actor.IsPlayer)
+                    return true;
+            return false;
+        }
+
         internal Transform GetAnchor(PlanarActor actor) => Find(actor)?.anchor;
+
+        internal Transform WorkTarget(PlanarActor actor)
+        {
+            var entry = Find(actor);
+            return entry?.destination ?? entry?.anchor;
+        }
+
+        protected virtual bool AllowsPlayerWork(WorkingType type) => Item.Definition.PlayerInteractable;
+
+        internal virtual bool OffersPlayerWork(PlanarActor player, WorkingType type)
+        {
+            return Available(type) > 0 && CanStart(player, type);
+        }
+
+        internal bool PlayerChoices(PlanarActor player, List<WorkingType> choices = null)
+        {
+            choices?.Clear();
+            var requirements = Item.Definition.WorkingRequirements;
+            for (int i = 0; i < requirements.Count; i++)
+            {
+                var type = requirements[i].Type;
+                if (!OffersPlayerWork(player, type))
+                    continue;
+                if (choices == null)
+                    return true;
+                choices.Add(type);
+            }
+            return choices != null && choices.Count > 0;
+        }
+
+        internal virtual bool CanStart(PlanarActor actor, WorkingType type)
+        {
+            if (actor.IsPlayer && !AllowsPlayerWork(type))
+                return false;
+            if (designations.Count == 0)
+                return true;
+            bool designated = false;
+            bool fixedSeat = HasFixedSeat(actor, type);
+            foreach (var slot in Item.Footprint.Slots)
+            {
+                if (slot.state != type)
+                    continue;
+                designated = true;
+                if (Permitted(slot.anchor, actor) && (!fixedSeat || Designation(slot.anchor).locked) &&
+                    (!Occupied(slot.anchor) || GetAnchor(actor) == slot.anchor))
+                    return true;
+            }
+            return !designated;
+        }
+
+        protected bool Occupied(Transform point)
+        {
+            foreach (var entry in assignments)
+                if (entry.anchor == point || entry.destination == point)
+                    return true;
+            return false;
+        }
+
+        protected bool Redirect(PlanarActor actor, Transform destination)
+        {
+            var entry = Find(actor);
+            if (entry == null || destination && (Occupied(destination) || !Permitted(destination, actor)))
+                return false;
+            entry.destination = destination;
+            entry.active = false;
+            UpdateState();
+            return true;
+        }
+
+        protected virtual void OnReleased(PlanarActor actor, WorkingType type, Transform anchor) { }
+
+        protected void ResetProgress(WorkingType type, Transform anchor) => progress.Remove((type, anchor));
 
         internal Vector3 LocalSlot(Transform anchor)
         {
@@ -241,8 +419,14 @@ namespace GreatVoyage.Grid
             };
         }
 
-        internal void Capture(FurnitureRecord record)
+        internal virtual void Capture(FurnitureRecord record)
         {
+            foreach (var slot in Item.Footprint.Slots)
+                if (slot.anchor && designations.TryGetValue(slot.anchor, out var seat))
+                    record.seats.Add(new SeatRecord
+                    {
+                        type = slot.state, point = LocalSlot(slot.anchor), humanId = seat.humanId, locked = seat.locked
+                    });
             record.hp = Item.CurrentHp;
             record.disabled = disabled;
             record.repairRequested = repairRequested;
@@ -268,7 +452,7 @@ namespace GreatVoyage.Grid
         private bool ResolveSlot(WorkRecord work, out Transform anchor)
         {
             anchor = null;
-            if (string.IsNullOrEmpty(work.actorId) && work.state != WorkingType.Fishing)
+            if (string.IsNullOrEmpty(work.actorId) && work.state is not (WorkingType.Fishing or WorkingType.Cooking))
                 return !work.hasSlot;
 
             bool designated = false;
@@ -286,8 +470,13 @@ namespace GreatVoyage.Grid
             return !designated && !work.hasSlot;
         }
 
-        internal void Restore(FurnitureRecord record, Dictionary<string, PlanarActor> actors)
+        internal virtual void Restore(FurnitureRecord record, Dictionary<string, PlanarActor> actors)
         {
+            if (record.seats != null)
+                foreach (var seat in record.seats)
+                    foreach (var slot in Item.Footprint.Slots)
+                        if (slot.anchor && seat.type == slot.state && (seat.point - LocalSlot(slot.anchor)).sqrMagnitude < 1e-6f)
+                            Designate(slot.anchor, seat.humanId, seat.locked);
             disabled = record.disabled;
             repairRequested = record.repairRequested;
             repairFraction = record.repairFraction;
@@ -307,7 +496,7 @@ namespace GreatVoyage.Grid
                         throw new System.ArgumentException("Duplicate work progress.");
                     continue;
                 }
-                if (!actors.TryGetValue(work.actorId, out var actor) || Available(work.state) == 0 ||
+                if (!actors.TryGetValue(work.actorId, out var actor) || Available(work.state) == 0 || !Permitted(anchor, actor) ||
                     anchor && assignments.Exists(entry => entry.anchor == anchor))
                     continue;
                 if (actor.IsPlayer ? !Item.Definition.PlayerInteractable || !Item.InRange(actor) :
@@ -327,8 +516,15 @@ namespace GreatVoyage.Grid
         // Publish only after every replacement succeeded and the old machines released their actors.
         internal void AttachWorkers()
         {
-            foreach (var entry in assignments)
+            for (int i = assignments.Count - 1; i >= 0; i--)
             {
+                var entry = assignments[i];
+                // Validate legacy workers before retiring obsolete player interactions.
+                if (entry.actor.IsPlayer && !AllowsPlayerWork(entry.work))
+                {
+                    Remove(i);
+                    continue;
+                }
                 entry.actor.Assignment = this;
             }
         }
@@ -349,13 +545,40 @@ namespace GreatVoyage.Grid
             RefreshDemand();
         }
 
+        // Production rules belong to the facility. Repairs and transfers retain their own completion rules.
+        protected virtual bool CanInterrupt(PlanarActor actor, WorkingType work) => true;
+
+        protected virtual void OnDestroyed() { }
+
+        protected virtual float WorkRate(PlanarActor actor, WorkingType work) => 1f;
+
+        protected virtual bool AdvanceProduction(PlanarActor actor, WorkingType work, Transform anchor,
+            float elapsed, float deltaTime) => false;
+
+        internal bool AllowsInterruption(PlanarActor actor)
+        {
+            var entry = Find(actor);
+            return entry == null || entry.unitCompleted || entry.work == WorkingType.None ||
+                entry.work == WorkingType.Repair || entry.work == WorkingType.Transport ||
+                CanInterrupt(actor, entry.work);
+        }
+
+        internal bool ConsumeCompletion(PlanarActor actor)
+        {
+            var entry = Find(actor);
+            if (entry == null || !entry.unitCompleted)
+                return false;
+            entry.unitCompleted = false;
+            return true;
+        }
+
         internal void TickWork(PlanarActor actor, float deltaTime)
         {
             if (closed || GameTime.IsPaused(PauseTarget.Furniture) || deltaTime <= 0)
                 return;
 
             var entry = Find(actor);
-            if (entry == null || !entry.active)
+            if (entry == null || !entry.active || entry.unitCompleted)
                 return;
 
             if (!AtWorkPosition(entry))
@@ -372,14 +595,15 @@ namespace GreatVoyage.Grid
                 return;
             }
 
-            if (entry.living != LivingType.None || entry.work == WorkingType.Storage)
+            if (entry.living != LivingType.None || entry.work == WorkingType.Transport)
                 return;
 
             // Shared work advances once per game frame, independent of participant count.
             var key = ProgressKey(entry);
             if (progress.TryGetValue(key, out var value) && value.frame == Time.frameCount)
                 return;
-            progress[key] = (value.seconds + deltaTime, Time.frameCount);
+            float elapsed = value.seconds + deltaTime * WorkRate(actor, entry.work);
+            progress[key] = (elapsed, Time.frameCount);
             if (entry.work == WorkingType.Repair)
             {
                 repairFraction += (double)deltaTime * Item.Definition.RepairHpPerSecond;
@@ -390,14 +614,24 @@ namespace GreatVoyage.Grid
                     Item.ApplyRepair(amount);
                 }
             }
+            else if (AdvanceProduction(actor, entry.work, entry.anchor, elapsed, deltaTime))
+            {
+                // Keep the frame stamp so another worker cannot advance the next unit this frame.
+                progress[key] = (0, Time.frameCount);
+                foreach (var participant in assignments)
+                    if (!participant.actor.IsPlayer && (participant.active || participant == entry) && ProgressKey(participant) == key)
+                        participant.unitCompleted = true;
+                RefreshDemand();
+            }
         }
 
         private bool AtWorkPosition(Assignment entry)
         {
             var actor = entry.actor;
+            var target = entry.destination ?? entry.anchor;
             return Item.isActiveAndEnabled && Item.InRange(actor) &&
-                (!entry.anchor || Vector3.Distance(entry.anchor.position, actor.transform.position) <= PositionTolerance &&
-                Vector3.Dot(entry.anchor.forward, actor.Facing) >= FacingThreshold);
+                (!target || Vector3.Distance(target.position, actor.transform.position) <= PositionTolerance &&
+                Vector3.Dot(target.forward, actor.Facing) >= FacingThreshold);
         }
 
         private bool CanAssign(PlanarActor actor)
@@ -410,10 +644,11 @@ namespace GreatVoyage.Grid
             Vector3? preferredSlot = null)
         {
             anchor = null;
-            if (!CanAssign(actor) || Available(state) == 0)
+            if (!CanAssign(actor) || Available(state) == 0 || !CanStart(actor, state))
                 return false;
 
             bool designated = false;
+            bool fixedSeat = HasFixedSeat(actor, state);
             float nearest = float.PositiveInfinity;
             foreach (var slot in Item.Footprint.Slots)
             {
@@ -421,7 +656,8 @@ namespace GreatVoyage.Grid
                     continue;
 
                 designated = true;
-                if (!slot.anchor || excluded != null && excluded.Contains(slot.anchor) || assignments.Exists(entry => entry.anchor == slot.anchor))
+                if (!slot.anchor || excluded != null && excluded.Contains(slot.anchor) || Occupied(slot.anchor) ||
+                    !Permitted(slot.anchor, actor) || fixedSeat && !Designation(slot.anchor).locked)
                     continue;
 
                 if (preferredSlot.HasValue && (LocalSlot(slot.anchor) - preferredSlot.Value).sqrMagnitude < 1e-6f)
@@ -430,6 +666,11 @@ namespace GreatVoyage.Grid
                     break;
                 }
 
+                if (!actor.IsPlayer && Designation(slot.anchor).humanId == actor.Human.Id)
+                {
+                    anchor = slot.anchor;
+                    break;
+                }
                 float distance = (slot.anchor.position - actor.transform.position).sqrMagnitude;
                 if (distance < nearest)
                 {
@@ -476,7 +717,9 @@ namespace GreatVoyage.Grid
 
         private void Remove(int index)
         {
-            var actor = assignments[index].actor;
+            var removed = assignments[index];
+            var actor = removed.actor;
+            OnReleased(actor, removed.work, removed.anchor);
             if (actor && actor.Assignment == this)
             {
                 actor.Assignment = null;
@@ -484,7 +727,7 @@ namespace GreatVoyage.Grid
             assignments.RemoveAt(index);
         }
 
-        internal void Close()
+        internal virtual void Close()
         {
             closed = true;
             progress.Clear();

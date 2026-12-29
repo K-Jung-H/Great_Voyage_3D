@@ -71,6 +71,7 @@ namespace GreatVoyage.People
     public sealed class Human
     {
         private readonly HumanDefinition rules;
+        public int MaxCarryAmount => rules.DefaultCarryAmount;
         private readonly bool isPlayer;
         private readonly List<TraitDefinition> traits = new();
         private readonly List<WorkingType> expertises = new();

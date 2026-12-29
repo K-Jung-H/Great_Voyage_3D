@@ -108,7 +108,7 @@ namespace GreatVoyage.People
         private static void ValidateBehavior(ActorRecord row)
         {
             static bool ValidTask(string id, WorkingType type) => string.IsNullOrEmpty(id)
-                ? type == WorkingType.None : type == WorkingType.Fishing || type == WorkingType.Repair;
+                ? type == WorkingType.None : type is WorkingType.Fishing or WorkingType.Repair or WorkingType.Cooking;
 
             if (!Enum.IsDefined(typeof(CommandType), row.command) ||
                 (row.command == CommandType.Forced ? !CrewStateMachine.TryReadSource(row.forceSource, out _) :
@@ -205,13 +205,13 @@ namespace GreatVoyage.People
                 if (data.version == 2 && row.command != CommandType.Direct)
                     throw new ArgumentException("Delivery requires a direct command.");
                 if (order.field ? row.work != WorkingType.None || !string.IsNullOrEmpty(row.destination) :
-                    row.work != WorkingType.Storage || row.furniture != order.target)
+                    row.work != WorkingType.Transport || row.furniture != order.target)
                     throw new ArgumentException("Conflicting delivery target.");
                 orders.Add(order.crew);
             }
             foreach (var row in poses.Values)
             {
-                if (row.work == WorkingType.Storage && !orders.Contains(row.person))
+                if (row.work == WorkingType.Transport && !orders.Contains(row.person))
                     throw new ArgumentException("Missing storage order.");
             }
         }

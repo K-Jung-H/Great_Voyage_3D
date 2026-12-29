@@ -19,7 +19,7 @@ namespace GreatVoyage.Movement
         Cooking = 103,
         Steering = 104,
         Cannon = 105,
-        Storage = 106
+        Transport = 106
     }
 
     public enum LivingType

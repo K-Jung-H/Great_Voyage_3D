@@ -17,6 +17,7 @@ namespace GreatVoyage.Zones
         [SerializeField] private string initialZoneId;
         [SerializeField] private People.HumanRegistry population;
         public People.HumanRegistry Population => population;
+        internal Items.KnownRecipes KnownRecipes { get; private set; }
         private SimulationZone current;
         private ZonePortal[] currentPortals = Array.Empty<ZonePortal>();
         private bool inputCaptured, inputWasEnabled, attached;
@@ -50,6 +51,11 @@ namespace GreatVoyage.Zones
             {
                 Fail("Player space connection requires a ship.");
                 return;
+            }
+            if (population && population.Rules && ship.Grid)
+            {
+                KnownRecipes ??= population.Rules.CreateKnownRecipes();
+                ship.Grid.KnownRecipes = KnownRecipes;
             }
             ship.Prepared += Attach;
             ship.Releasing += Detach;

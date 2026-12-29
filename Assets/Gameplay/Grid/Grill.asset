@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6befb9c9eadff2987a1c9b2f51c8bd92, type: 3}
+  m_Name: Grill
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Grid.CookingDefinition
+  typeId: grill
+  prefab: {fileID: 2920268391136056958, guid: f0e17025324c212add0af68f2e592886, type: 3}
+  maxHp: 100
+  repairPercent: 60
+  repairHpPerSecond: 5
+  playerInteractable: 1
+  crewInteractable: 1
+  requirements:
+  - state: 103
+    maxWorkers: 3
+  - state: 101
+    maxWorkers: 1
+  - state: 106
+    maxWorkers: 3
+  storageSlots: 12
+  foodSlots: 12
+  supplyBatchCount: 3

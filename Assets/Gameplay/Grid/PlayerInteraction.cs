@@ -15,8 +15,11 @@ namespace GreatVoyage.Grid
         [SerializeField] private PlayerInteractionView view;
         private readonly List<WorkingType> choices = new();
         private PlanarActor player;
+        private StorageManagement management;
         private readonly Items.InventoryWindow inventory = new();
         private People.HumanWindow people;
+        private CookingWindow kitchen;
+
         private Items.FieldItem pickup;
         private const float BlockedTimeout = 2f;
         private WorkApproach approach;
@@ -39,7 +42,7 @@ namespace GreatVoyage.Grid
 
             if (choices.Count == 0)
                 return false;
-            if (choices.Count == 1)
+            if (choices.Count == 1 && command.WorkRestriction(choices[0]) == null)
             {
                 var state = choices[0];
                 choices.Clear();
@@ -55,7 +58,7 @@ namespace GreatVoyage.Grid
 
         private bool IssueCrewWork(CrewStateMachine command, FurniturePlacement item, WorkingType state)
         {
-            if (state != WorkingType.Storage)
+            if (state != WorkingType.Transport)
                 return command.RequestWork(item, state);
             if (command.Bag == null || item.Storage == null || inventory.IsOpen)
                 return false;
@@ -90,6 +93,8 @@ namespace GreatVoyage.Grid
 
         private void OnDestroy()
         {
+            kitchen?.Destroy();
+            management?.Destroy();
             inventory.Destroy();
             people?.Destroy();
         }
@@ -141,10 +146,44 @@ namespace GreatVoyage.Grid
 
         private void LateUpdate()
         {
+            if (kitchen != null)
+            {
+                kitchen.UpdateProgress(player);
+                if (kitchen.IsOpen)
+                {
+                    if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady ||
+                        !zones.PlayerInput.isActiveAndEnabled || zones.PlayerInput.TransitionInProgress ||
+                        !kitchen.Continue(inventory, zones.PlayerInput.ViewCamera))
+                        CloseInventory();
+                    return;
+                }
+            }
             bool canPickUp = zones.Ready && player.MovementReady && player.CurrentSpace &&
                 !zones.PlayerInput.TransitionLocked && zones.PlayerInput.isActiveAndEnabled &&
                 choices.Count == 0 && crewCommand == null && approach == null && !zones.AtPortal();
             SetPickup(canPickUp ? Items.FieldItem.Nearest(player) : null);
+            if (management?.IsOpen == true)
+            {
+                if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady || !zones.PlayerInput.isActiveAndEnabled)
+                {
+                    CloseInventory();
+                    return;
+                }
+                if (inventory.IsOpen)
+                {
+                    management.Aim();
+                    if (!inventory.Continue(player, zones.PlayerInput.ViewCamera))
+                    {
+                        inventory.Close();
+                        management.Show();
+                    }
+                }
+                else if (!management.Continue(out var box))
+                    CloseInventory();
+                else if (box)
+                    inventory.Open(player, box, remotely: true);
+                return;
+            }
             if (people?.IsOpen == true)
             {
                 if (!zones.Ready || !grid.FurnitureReady || !player.MovementReady ||
@@ -183,6 +222,16 @@ namespace GreatVoyage.Grid
                 return;
             }
 
+            if (!GameTime.IsPaused(PauseTarget.Interaction) && Keyboard.current != null &&
+                Keyboard.current.bKey.wasPressedThisFrame && choices.Count == 0 && crewCommand == null && approach == null)
+            {
+                view.Hide();
+                management ??= new StorageManagement(zones, grid, view);
+                management.Open();
+                grid.FurnitureReset += CloseInventory;
+                zones.PlayerInput.InventoryOpen = true;
+                return;
+            }
             if (!GameTime.IsPaused(PauseTarget.Interaction) && Keyboard.current != null &&
                 Keyboard.current.cKey.wasPressedThisFrame && choices.Count == 0 && crewCommand == null)
             {
@@ -223,9 +272,11 @@ namespace GreatVoyage.Grid
                     crewTarget.Machine.State != FurnitureStateType.Destroyed)
                 {
                     ChangeChoice(keys);
-                    if (!use)
+                    string restriction = crewCommand.WorkRestriction(choices[choice]);
+                    if (!use || restriction != null)
                     {
-                        view.Show(zones.PlayerInput.ViewCamera, crewTarget, choices, choice, null, WorkingType.None, true);
+                        view.Show(zones.PlayerInput.ViewCamera, crewTarget, choices, choice, null, WorkingType.None, true,
+                            restriction: restriction);
                         return;
                     }
                     IssueCrewWork(crewCommand, crewTarget, choices[choice]);
@@ -272,18 +323,28 @@ namespace GreatVoyage.Grid
                 if (opening)
                 {
                     choice = 0;
-                    foreach (var work in Target.Definition.WorkingRequirements)
+                    if (!Target.Machine.PlayerChoices(player, choices))
                     {
-                        if (Target.Machine.Available(work.Type) > 0)
-                        {
-                            choices.Add(work.Type);
-                        }
+                        Clear();
+                        return;
                     }
                 }
 
                 if (!opening || choices.Count == 1)
                 {
                     var machine = Target.Machine;
+                    if (choices[choice] == WorkingType.Cooking && machine is CookingStateMachine stove)
+                    {
+                        choices.Clear();
+                        zones.PlayerInput.ChoosingWork = false;
+                        view.Hide();
+                        SetPickup(null);
+                        grid.FurnitureReset += CloseInventory;
+                        kitchen ??= new CookingWindow(this, player, zones.Ship.Crew);
+                        kitchen.Open(stove);
+                        zones.PlayerInput.InventoryOpen = true;
+                        return;
+                    }
                     if (!machine.TryAssign(player, choices[choice], out var anchor))
                     {
                         Clear();
@@ -316,6 +377,8 @@ namespace GreatVoyage.Grid
             {
                 grid.FurnitureReset -= CloseInventory;
             }
+            kitchen?.Close();
+            management?.Close();
             people?.Close();
             inventory.Close();
             if (zones && zones.PlayerInput)
@@ -345,9 +408,21 @@ namespace GreatVoyage.Grid
 
             foreach (var state in choices)
             {
-                if (Target.Machine.Available(state) == 0)
+                if (!Target.Machine.OffersPlayerWork(player, state))
                     return false;
             }
+            return true;
+        }
+
+        internal bool StartCooking(FurniturePlacement stove, int seat, params Items.ItemDefinition[] selection)
+        {
+            if (!stove || stove.Machine is not CookingStateMachine cooking || player.Assignment != null ||
+                !cooking.Begin(player, seat, selection))
+                return false;
+            Target = stove;
+            approach = new WorkApproach(player, cooking, cooking.GetAnchor(player));
+            choices.Clear();
+            zones.PlayerInput.ChoosingWork = false;
             return true;
         }
 
@@ -377,7 +452,7 @@ namespace GreatVoyage.Grid
             foreach (var item in grid.Furniture)
             {
                 if (!item || !item.isActiveAndEnabled || item.Zone != zones.CurrentZone || !item.Definition.PlayerInteractable ||
-                    item.Machine == null || area && !item.InteractionArea || !HasWork(item) || !item.TryScore(player, out float score))
+                    item.Machine == null || area && !item.InteractionArea || !item.Machine.PlayerChoices(player) || !item.TryScore(player, out float score))
                     continue;
 
                 bool inside = item.InteractionArea;
@@ -394,17 +469,6 @@ namespace GreatVoyage.Grid
                 }
             }
             return best;
-        }
-
-        private static bool HasWork(FurniturePlacement item)
-        {
-            var requirements = item.Definition.WorkingRequirements;
-            for (int i = 0; i < requirements.Count; i++)
-            {
-                if (item.Machine.Available(requirements[i].Type) > 0)
-                    return true;
-            }
-            return false;
         }
     }
 }

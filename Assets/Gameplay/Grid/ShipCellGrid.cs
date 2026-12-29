@@ -35,6 +35,7 @@ namespace GreatVoyage.Grid
         private readonly List<BoxCollider> placementBoxes = new();
 
         public string OwnerId => ownerId;
+        internal Items.KnownRecipes KnownRecipes { get; set; }
         public FurnitureCatalog Catalog => catalog;
         public bool FurnitureReady { get; private set; }
 
@@ -264,6 +265,14 @@ namespace GreatVoyage.Grid
                 try
                 {
                     objects.Bind(this, item, next, definition, zone);
+                    if (item.Machine is StorageStateMachine box && box.Number == 0)
+                    {
+                        var taken = new HashSet<int>();
+                        foreach (var placed in Furniture)
+                            if (placed.Machine is StorageStateMachine other && other != box)
+                                taken.Add(other.Number);
+                        box.Initialize(taken, null);
+                    }
                     state.Commit(next);
                     if (activate)
                     {
@@ -306,7 +315,7 @@ namespace GreatVoyage.Grid
                 return false;
             if (!objects.TryGet(instanceId, out var item) || !item)
                 return Fail(PlacementFailureCode.UnknownInstance, "Unknown furniture instance.", out failure);
-            if (item.Storage?.Occupied > 0)
+            if (item.HasStock)
                 return Fail(PlacementFailureCode.StorageNotEmpty, "Empty the storage before removal.", out failure);
             var go = item.gameObject;
             RemoveRegistered(instanceId, item);
@@ -432,7 +441,11 @@ namespace GreatVoyage.Grid
                 throw new InvalidOperationException("Furniture is not initialized.");
             }
 
-            var layout = new FurnitureLayout { version = 2, owner_id = ownerId };
+            var layout = new FurnitureLayout
+            {
+                version = 2, owner_id = ownerId, recipeVersion = KnownRecipes == null ? 0 : 1,
+                recipes = KnownRecipes?.Capture()
+            };
             foreach (var entry in state.Entries)
             {
                 var record = new FurnitureRecord
@@ -473,6 +486,13 @@ namespace GreatVoyage.Grid
             if (!catalog.Validate(out error))
                 return false;
             var target = new List<Vector3Int>();
+            if (layout.recipeVersion is < 0 or > 1 || layout.recipeVersion == 1 &&
+                (layout.recipes == null || layout.recipes.Exists(id => !catalog.Recipes.Find(id)) ||
+                new HashSet<string>(layout.recipes).Count != layout.recipes.Count))
+            {
+                error = "Invalid recipe discoveries.";
+                return false;
+            }
             var workers = new HashSet<string>(StringComparer.Ordinal);
             foreach (var record in layout.furniture)
             {
@@ -487,7 +507,8 @@ namespace GreatVoyage.Grid
                     error = "Unknown type_id: " + record.type_id;
                     return false;
                 }
-                if (layout.version == 2 && !record.ValidState(definition, workers))
+                if (layout.version == 2 && (!record.ValidState(definition, workers) ||
+                    !CookingRecord.Validate(record, definition, catalog.Recipes, layout)))
                 {
                     error = "Invalid furniture state: " + record.instance_id;
                     return false;
@@ -521,7 +542,7 @@ namespace GreatVoyage.Grid
             {
                 foreach (var current in Furniture)
                 {
-                    if (current.Storage?.Occupied > 0 &&
+                    if (current.HasStock &&
                         (!candidate.TryGet(current.InstanceId, out var next) || next.TypeId != current.Definition.TypeId))
                     {
                         error = "Cannot replace occupied storage: " + current.InstanceId;
@@ -641,7 +662,7 @@ namespace GreatVoyage.Grid
             {
                 changing = false;
             }
-            bool success = CommitReplacement(plan, candidate, true, out error, restore);
+            bool success = CommitReplacement(plan, candidate, true, out error, restore, layout);
             if (!success)
             {
                 foreach (var prepared in plan)
@@ -658,7 +679,7 @@ namespace GreatVoyage.Grid
         }
 
         private bool CommitReplacement(List<PreparedFurniture> plan, FurnitureState candidate,
-            bool replaceExisting, out string error, Items.InventoryRestore restore = null)
+            bool replaceExisting, out string error, Items.InventoryRestore restore = null, FurnitureLayout layout = null)
         {
             error = null;
             var previousObjects = objects;
@@ -690,15 +711,29 @@ namespace GreatVoyage.Grid
                         replacement.Bind(this, prepared.Item, prepared.Entry, prepared.Definition, prepared.Zone);
                         if (restore != null && prepared.Item.Storage != null)
                         {
-                            prepared.Item.RetainStorage(restore.Storage(prepared.Entry.InstanceId));
+                            prepared.Item.RetainStorage(restore.Storage(prepared.Entry.InstanceId, prepared.Item.PrimaryKey),
+                                prepared.Item.FoodStorage == null ? null : restore.Storage(prepared.Entry.InstanceId, "food"));
                         }
                         else if (replaceExisting && prepared.Item.Storage != null &&
                             previousObjects.TryGet(prepared.Entry.InstanceId, out var prior) &&
                             prior.Definition == prepared.Definition)
                         {
-                            prepared.Item.RetainStorage(prior.Storage);
+                            prepared.Item.RetainStorage(prior.Storage, prior.FoodStorage);
+                            if (prior.Machine is StorageStateMachine oldBox && prepared.Snapshot == null)
+                            {
+                                prepared.Snapshot = new FurnitureRecord();
+                                oldBox.Capture(prepared.Snapshot);
+                            }
                         }
                     }
+
+                    var numbers = new HashSet<int>();
+                    foreach (var prepared in plan)
+                        if (prepared.Item.Machine is StorageStateMachine box && prepared.Snapshot?.storageNumber > 0)
+                            box.Initialize(numbers, prepared.Snapshot);
+                    foreach (var prepared in plan)
+                        if (prepared.Item.Machine is StorageStateMachine box && box.Number == 0)
+                            box.Initialize(numbers, prepared.Snapshot);
 
                     if (replaceExisting)
                     {
@@ -773,6 +808,8 @@ namespace GreatVoyage.Grid
                 previousObjects.Release();
                 if (replaceExisting)
                 {
+                    if (restore != null || layout.recipeVersion == 1)
+                        KnownRecipes?.Restore(layout.recipeVersion == 1 ? layout.recipes : null);
                     restore?.Commit();
                     foreach (var prepared in plan)
                     {

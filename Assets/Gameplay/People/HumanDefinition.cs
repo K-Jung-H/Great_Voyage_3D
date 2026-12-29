@@ -20,6 +20,8 @@ namespace GreatVoyage.People
         public float ExpertiseChance => expertiseChance;
         public float TraitChance => traitChance;
         public int MaxExpertises => 1;
+        [SerializeField, Min(1)] private int defaultCarryAmount = 10;
+        internal int DefaultCarryAmount => defaultCarryAmount;
         public int MaxTraits => 2;
 
         internal void Validate(Items.ItemCatalog items)

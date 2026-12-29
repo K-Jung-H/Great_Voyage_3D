@@ -40,8 +40,8 @@ namespace GreatVoyage.People
                 var motion = member.Movement;
                 var row = Pose(motion.Actor);
                 member.StateMachine.CaptureBehavior(row);
-                if ((member.Work.Collecting || member.Work.Requested == WorkingType.Storage ||
-                    motion.Actor.AssignedWork == WorkingType.Storage) && !deliveries.Contains(row.person))
+                if ((member.Work.Collecting || member.Work.Requested == WorkingType.Transport ||
+                    motion.Actor.AssignedWork == WorkingType.Transport) && !deliveries.Contains(row.person))
                 {
                     row.command = CommandType.Autonomous;
                     continue;

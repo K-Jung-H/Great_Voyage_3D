@@ -24,7 +24,7 @@ namespace GreatVoyage.Items
 
             var saved = new InventorySnapshot
             {
-                version = 1,
+                version = 3,
                 layout = ship.Grid.CaptureLayout(),
                 containers = new(),
                 drops = new(),
@@ -34,7 +34,9 @@ namespace GreatVoyage.Items
             {
                 if (item.Storage != null)
                 {
-                    saved.Add("storage", item.InstanceId, item.Storage);
+                    saved.Add("storage", item.InstanceId, item.Storage, item.PrimaryKey);
+                    if (item.FoodStorage != null)
+                        saved.Add("storage", item.InstanceId, item.FoodStorage, "food");
                 }
             }
             foreach (var zone in ship.Zones)
@@ -69,7 +71,7 @@ namespace GreatVoyage.Items
             }
             // A stack can change between the last crew tick and capture.
             foreach (var item in saved.layout.furniture)
-                item.work.RemoveAll(w => w.state == Movement.WorkingType.Storage &&
+                item.work.RemoveAll(w => w.state == Movement.WorkingType.Transport &&
                     !string.IsNullOrEmpty(w.actorId) && !storageWorkers.Contains(w.actorId));
             saved.dropCount = saved.drops.Count;
             saved.deliveryCount = saved.deliveries.Count;
@@ -78,11 +80,11 @@ namespace GreatVoyage.Items
             return saved;
         }
 
-        internal void Add(string kind, string owner, Inventory inventory)
+        internal void Add(string kind, string owner, Inventory inventory, string key = "bag")
         {
             var container = new ContainerRecord
             {
-                kind = kind, owner = owner, key = kind == "storage" ? "main" : "bag",
+                kind = kind, owner = owner, key = key,
                 capacity = inventory.Capacity, occupied = inventory.Occupied, slots = new()
             };
             for (int i = 0; i < inventory.Capacity; i++)
@@ -136,6 +138,7 @@ namespace GreatVoyage.Items
         public string target;
         public bool field;
         public bool deliver;
+        public string storageKey;
         public int slot;
         public string item;
         public int expected;

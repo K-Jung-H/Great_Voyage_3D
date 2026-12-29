@@ -13,7 +13,7 @@ namespace GreatVoyage.Items
         private readonly ShipInstance ship;
         private readonly InventorySnapshot snapshot;
         private readonly ItemCatalog catalog;
-        private readonly Dictionary<(string kind, string owner), Inventory> containers = new();
+        private readonly Dictionary<(string kind, string owner, string key), Inventory> containers = new();
         private readonly Dictionary<Inventory, Inventory> personal = new();
         private readonly Dictionary<string, CrewGroup.Member> crew = new();
         private readonly Dictionary<string, FieldItem> drops = new();
@@ -30,11 +30,11 @@ namespace GreatVoyage.Items
             catalog = ship.Grid.Catalog.Items;
         }
 
-        internal Inventory Storage(string id) => containers[("storage", id)];
+        internal Inventory Storage(string id, string key) => containers[("storage", id, key)];
 
         internal void Prepare()
         {
-            if (snapshot.version != 1 || Layout.version != 2 || snapshot.containers == null ||
+            if (snapshot.version is not (1 or 2 or 3) || Layout.version != 2 || snapshot.containers == null ||
                 snapshot.drops == null || snapshot.dropCount != snapshot.drops.Count ||
                 snapshot.deliveries == null || snapshot.deliveryCount != snapshot.deliveries.Count)
                 throw new ArgumentException("Incomplete inventory snapshot or unsupported version.");
@@ -70,7 +70,15 @@ namespace GreatVoyage.Items
             {
                 if (ship.Grid.Catalog.TryGet(record.type_id, out var type) && type.StorageSlots > 0)
                 {
-                    containers.Add(("storage", record.instance_id), new Inventory(catalog, type.StorageSlots));
+                    if (type is CookingDefinition cooking)
+                    {
+                        containers.Add(("storage", record.instance_id, "ingredient"),
+                            new Inventory(catalog, type.StorageSlots) { DepositFilter = ship.Grid.Catalog.Recipes.Accepts });
+                        containers.Add(("storage", record.instance_id, "food"),
+                            new Inventory(catalog, cooking.FoodSlots, item => item.FoodStorage));
+                    }
+                    else
+                        containers.Add(("storage", record.instance_id, "main"), new Inventory(catalog, type.StorageSlots));
                 }
             }
             ReadContainers();
@@ -84,7 +92,7 @@ namespace GreatVoyage.Items
         private void AddBag(string kind, string id, Inventory current)
         {
             var saved = current.EmptyCopy();
-            containers.Add((kind, id), saved);
+            containers.Add((kind, id, "bag"), saved);
             personal.Add(current, saved);
         }
 
@@ -97,15 +105,20 @@ namespace GreatVoyage.Items
 
         private void ReadContainers()
         {
-            var missing = new HashSet<(string, string)>(containers.Keys);
+            var missing = new HashSet<(string, string, string)>(containers.Keys);
+            // v1 fishing spots predate onboard catch storage.
+            if (snapshot.version == 1)
+                foreach (var furniture in Layout.furniture)
+                    if (ship.Grid.Catalog.TryGet(furniture.type_id, out var type) && type is FishingDefinition &&
+                        !snapshot.containers.Exists(row => row != null && row.kind == "storage" && row.owner == furniture.instance_id))
+                        missing.Remove(("storage", furniture.instance_id, "main"));
             foreach (var record in snapshot.containers)
             {
                 if (record == null || record.slots == null || record.occupied != record.slots.Count ||
-                    record.key != (record.kind == "storage" ? "main" : "bag") ||
-                    !missing.Remove((record.kind, record.owner)))
+                    !missing.Remove((record.kind, record.owner, record.key)))
                     throw new ArgumentException("Missing, unknown or duplicate inventory owner.");
 
-                var target = containers[(record.kind, record.owner)];
+                var target = containers[(record.kind, record.owner, record.key)];
                 if (target.Capacity != record.capacity)
                     throw new ArgumentException("Inventory capacity mismatch.");
                 foreach (var slot in record.slots)
@@ -148,14 +161,14 @@ namespace GreatVoyage.Items
                 if (order == null || string.IsNullOrEmpty(order.crew) || !crew.ContainsKey(order.crew) ||
                     !assigned.Add(order.crew) || string.IsNullOrEmpty(order.target))
                     throw new ArgumentException("Invalid delivery owner or target.");
-                var bag = containers[("crew", order.crew)];
+                var bag = containers[("crew", order.crew, "bag")];
                 if (order.field)
                 {
                     if (!drops.TryGetValue(order.target, out var drop) || bag.SpaceFor(drop.Stack.ItemIndex) == 0)
                         throw new ArgumentException("Invalid pickup.");
                     continue;
                 }
-                if (!containers.TryGetValue(("storage", order.target), out var box))
+                if (!containers.TryGetValue(("storage", order.target, string.IsNullOrEmpty(order.storageKey) ? "main" : order.storageKey), out var box))
                     throw new ArgumentException("Unknown delivery storage.");
                 var source = order.deliver ? bag : box;
                 var target = order.deliver ? box : bag;

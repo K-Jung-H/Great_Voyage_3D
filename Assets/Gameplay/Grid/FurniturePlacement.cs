@@ -29,16 +29,20 @@ namespace GreatVoyage.Grid
         public int CurrentHp { get; private set; }
         public FurnitureStateMachine Machine { get; private set; }
         public Items.Inventory Storage { get; private set; }
+        public Items.Inventory FoodStorage { get; private set; }
+        internal bool HasStock => Storage?.Occupied > 0 || FoodStorage?.Occupied > 0;
+        internal string PrimaryKey => FoodStorage == null ? "main" : "ingredient";
 
         public bool CanAccessStorage(Movement.PlanarActor actor)
         {
             return actor && Storage != null && Machine != null && Machine.IsWorking(actor) &&
-                Machine.GetWork(actor) == Movement.WorkingType.Storage && InRange(actor);
+                Machine.GetWork(actor) == Movement.WorkingType.Transport && InRange(actor);
         }
 
-        internal void RetainStorage(Items.Inventory storage)
+        internal void RetainStorage(Items.Inventory storage, Items.Inventory food)
         {
             Storage = storage;
+            FoodStorage = food;
         }
         public Collider InteractionArea { get; private set; }
         public FurnitureFootprint Footprint { get; private set; }
@@ -175,7 +179,13 @@ namespace GreatVoyage.Grid
             CurrentHp = type.MaxHp;
             if (type.StorageSlots > 0)
             {
-                Storage = new Items.Inventory(owner.Catalog.Items, type.StorageSlots);
+                if (type is CookingDefinition cooking)
+                {
+                    Storage = new Items.Inventory(owner.Catalog.Items, type.StorageSlots) { DepositFilter = owner.Catalog.Recipes.Accepts };
+                    FoodStorage = new Items.Inventory(owner.Catalog.Items, cooking.FoodSlots, item => item.FoodStorage);
+                }
+                else
+                    Storage = new Items.Inventory(owner.Catalog.Items, type.StorageSlots);
             }
             if (!type.IsDecorative)
             {
@@ -194,13 +204,20 @@ namespace GreatVoyage.Grid
         {
             Machine?.Close();
             Machine = null;
-            Storage = null;
+            Storage = FoodStorage = null;
             InteractionArea = null;
             PickSurfaces = null;
             entry = null;
             boundDefinition = null;
             Owner = null;
             Zone = null;
+        }
+
+        private void LateUpdate()
+        {
+            if (Machine is CookingStateMachine cooking && cooking.PendingDelivery && CurrentHp > 0 &&
+                !GameTime.IsPaused(PauseTarget.Furniture))
+                cooking.Deliver();
         }
 
         private void OnDestroy()

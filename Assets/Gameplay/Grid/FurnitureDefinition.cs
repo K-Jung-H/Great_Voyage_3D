@@ -53,7 +53,7 @@ namespace GreatVoyage.Grid
             return new FurnitureStateMachine(item);
         }
 
-        internal bool ValidateWork(FurnitureFootprint footprint, out string error)
+        internal virtual bool ValidateWork(FurnitureFootprint footprint, Items.ItemCatalog catalog, out string error)
         {
             error = null;
             if (maxHp < 0 || repairPercent < 0 || repairPercent > 100 ||
@@ -77,9 +77,9 @@ namespace GreatVoyage.Grid
                 }
             }
 
-            if (storageSlots < 0 || types.Contains(WorkingType.Storage) != (storageSlots > 0))
+            if (storageSlots < 0 || types.Contains(WorkingType.Transport) != (storageSlots > 0))
             {
-                error = "Storage work requires a positive storage capacity and vice versa.";
+                error = "Transport work requires a positive storage capacity and vice versa.";
                 return false;
             }
             var livingTypes = new HashSet<LivingType>();

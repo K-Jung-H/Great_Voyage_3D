@@ -21,6 +21,7 @@ namespace GreatVoyage.Grid
         private WorkingType lastWork;
         private bool guiding;
         private int lastSecond;
+        private string lastRestriction;
 
         private void Awake()
         {
@@ -44,22 +45,36 @@ namespace GreatVoyage.Grid
             marker.gameObject.SetActive(false);
         }
 
+        internal void Highlight(Camera camera, FurniturePlacement target)
+        {
+            if (!target)
+            {
+                Hide();
+                return;
+            }
+            if (drawn != target || !outline.enabled)
+            {
+                drawn = target;
+                target.GetComponentsInChildren(false, surfaces);
+                outline.enabled = true;
+            }
+            DrawOutline(camera);
+        }
+
         internal void Show(Camera camera, FurniturePlacement target, List<WorkingType> choices, int choice,
-            Transform anchor, WorkingType work, bool crew = false, int second = 0)
+            Transform anchor, WorkingType work, bool crew = false, int second = 0, string restriction = null)
         {
             bool changed = drawn != target || !outline.enabled;
             if (changed)
             {
-                drawn = target;
-                target.GetComponentsInChildren(false, surfaces);
                 prompt.transform.parent.gameObject.SetActive(true);
-                outline.enabled = true;
             }
 
             int selection = choices.Count == 0 ? -1 : choice;
-            if (changed || lastChoice != selection || lastWork != work || guiding != (bool)anchor || lastSecond != second)
+            if (changed || lastChoice != selection || lastWork != work || guiding != (bool)anchor || lastSecond != second || lastRestriction != restriction)
             {
                 lastSecond = second;
+                lastRestriction = restriction;
                 lastChoice = selection;
                 lastWork = work;
                 guiding = anchor;
@@ -67,7 +82,9 @@ namespace GreatVoyage.Grid
                 if (selection >= 0)
                 {
                     string prefix = crew ? "Crew   " : "";
-                    prompt.text = $"<color=#FFD66A>{prefix}{choice + 1} / {choices.Count}    {choices[choice]}</color>     Arrows: choose     E: confirm     Esc: cancel";
+                    prompt.text = restriction != null
+                        ? $"<color=#A6A6A6>{prefix}{choice + 1} / {choices.Count}    {choices[choice]}    {restriction}</color>    Esc: cancel"
+                        : $"<color=#FFD66A>{prefix}{choice + 1} / {choices.Count}    {choices[choice]}</color>     Arrows: choose     E: confirm     Esc: cancel";
                 }
                 else if (work != WorkingType.None)
                 {
@@ -88,7 +105,7 @@ namespace GreatVoyage.Grid
                 marker.position = camera.WorldToScreenPoint(anchor.position);
             }
 
-            DrawOutline(camera);
+            Highlight(camera, target);
         }
 
         private void DrawOutline(Camera camera)

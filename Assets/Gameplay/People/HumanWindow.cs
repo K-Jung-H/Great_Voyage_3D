@@ -103,7 +103,7 @@ namespace GreatVoyage.People
         {
             WorkingType.Fishing => "낚시", WorkingType.Repair => "수리", WorkingType.Cleaning => "청소",
             WorkingType.Cooking => "조리", WorkingType.Steering => "조타", WorkingType.Cannon => "포격",
-            WorkingType.Storage => "보관", WorkingType.None => "미지정", _ => type.ToString()
+            WorkingType.Transport => "운반", WorkingType.None => "미지정", _ => type.ToString()
         };
 
         private void Draw()

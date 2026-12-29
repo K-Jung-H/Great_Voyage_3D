@@ -17,5 +17,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7a035d08f3a38bd4bb2f58ff83dea6ec, type: 2}
   - {fileID: 11400000, guid: 1b434abb53b92084abf707b804af54db, type: 2}
   - {fileID: 11400000, guid: f467640cea3ee6f4ab8965e1deb32def, type: 2}
+  - {fileID: 11400000, guid: 0eade5a3c516459f772a970884ae22f2, type: 2}
+  - {fileID: 11400000, guid: ad219d5e2b9ef6e92e54032b0197f376, type: 2}
+  - {fileID: 11400000, guid: 130d4968f17abbbc1d877f4c908ebdbc, type: 2}
+  - {fileID: 11400000, guid: d127a8ed43d448d85ac21b1e7a4f68e0, type: 2}
+  - {fileID: 11400000, guid: 2eaf4725c5eb3ead24443bd5a6cd6f88, type: 2}
+  - {fileID: 11400000, guid: 50cb8fbe6b59cc169e23d94ef5820ff5, type: 2}
+  - {fileID: 11400000, guid: 27437b026449da6201a56d0ab94059fa, type: 2}
   playerSlots: 12
   crewSlots: 4

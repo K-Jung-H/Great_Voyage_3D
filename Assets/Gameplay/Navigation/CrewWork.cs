@@ -53,13 +53,15 @@ namespace GreatVoyage.Navigation
             if (pickup && pickup.isActiveAndEnabled && Bag.SpaceFor(pickup.Stack.ItemIndex) > 0)
                 return new DeliveryRecord { crew = owner, target = pickup.InstanceId, field = true };
             if (source == null || !machine.Item || machine.Item.Machine != machine ||
+                machine is StorageStateMachine policy && !policy.CanTransfer(expected.ItemIndex, source == Bag) ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
-                destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(WorkingType.Storage) == 0)
+                destination.SpaceFor(expected.ItemIndex) < quantity || machine.Required(WorkingType.Transport) == 0)
                 return null;
 
             return new DeliveryRecord
             {
                 crew = owner, target = instanceId, deliver = source == Bag, slot = sourceSlot,
+                storageKey = (source == Bag ? destination : source) == machine.Item.FoodStorage ? "food" : machine.Item.PrimaryKey,
                 item = source.Catalog[expected.ItemIndex].ItemId, expected = expected.Count, count = quantity
             };
         }
@@ -77,23 +79,29 @@ namespace GreatVoyage.Navigation
                 Collect(drop);
                 return;
             }
-            var from = order.deliver ? Bag : box.Storage;
-            if (RequestTransfer(box, order.deliver, order.slot, from[order.slot], order.count) &&
+            bool food = order.storageKey == "food";
+            var from = order.deliver ? Bag : food ? box.FoodStorage : box.Storage;
+            if (RequestTransfer(box, order.deliver, order.slot, from[order.slot], order.count, food) &&
                 Actor.Assignment == machine)
             {
                 approach = new WorkApproach(Actor, machine, machine.GetAnchor(Actor));
             }
         }
 
-        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count)
+        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
         {
             if (!box || box.Storage == null || Bag == null || stack.IsEmpty || count < 1 || count > stack.Count)
                 return false;
-            var from = deliver ? Bag : box.Storage;
-            var to = deliver ? box.Storage : Bag;
+            var storage = food ? box.FoodStorage : box.Storage;
+            if (storage == null)
+                return false;
+            var from = deliver ? Bag : storage;
+            if (box.Machine is StorageStateMachine policy && !policy.CanTransfer(stack.ItemIndex, deliver))
+                return false;
+            var to = deliver ? storage : Bag;
             if (slot < 0 || slot >= from.Capacity || from[slot].ItemIndex != stack.ItemIndex ||
                 from[slot].Count != stack.Count || to.SpaceFor(stack.ItemIndex) < count ||
-                !Request(box, WorkingType.Storage))
+                !Request(box, WorkingType.Transport))
                 return false;
 
             source = from;
@@ -120,7 +128,7 @@ namespace GreatVoyage.Navigation
         internal bool Request(FurniturePlacement item, WorkingType state)
         {
             if (!item || !Actor || item.Owner != ship.Grid || !item.Definition.CrewInteractable ||
-                item.Machine == null || item.Machine.Required(state) == 0)
+                item.Machine == null || item.Machine.Required(state) == 0 || !item.Machine.CanStart(Actor, state))
                 return false;
             if (item.Machine == machine && state == Requested)
                 return true;
@@ -205,7 +213,8 @@ namespace GreatVoyage.Navigation
             }
             if (!Active)
                 return;
-            if (Requested == WorkingType.Storage && (source == null ||
+            if (Requested == WorkingType.Transport && (source == null ||
+                machine is StorageStateMachine policy && !policy.CanTransfer(expected.ItemIndex, source == Bag) ||
                 source[sourceSlot].ItemIndex != expected.ItemIndex || source[sourceSlot].Count != expected.Count ||
                 destination.SpaceFor(expected.ItemIndex) < quantity))
             {
@@ -222,11 +231,22 @@ namespace GreatVoyage.Navigation
 
             if (approach == null)
             {
+                if (!machine.CanStart(Actor, Requested))
+                {
+                    Cancel();
+                    return;
+                }
                 if (!machine.TryAssign(Actor, Requested, out var anchor))
                     return;
                 approach = new WorkApproach(Actor, machine, anchor);
             }
 
+            var target = machine.WorkTarget(Actor);
+            if (approach.Anchor != target)
+            {
+                approach = new WorkApproach(Actor, machine, target);
+                wasWorking = true;
+            }
             if (Working)
                 return;
 
@@ -314,7 +334,9 @@ namespace GreatVoyage.Navigation
             if (Working && source != null)
             {
                 var box = approach.Item;
-                if (box && box.CanAccessStorage(Actor) && box.Storage == (source == Bag ? destination : source))
+                if (box && box.CanAccessStorage(Actor) && (box.Storage == (source == Bag ? destination : source) ||
+                    box.FoodStorage == (source == Bag ? destination : source)) &&
+                    (box.Machine is not StorageStateMachine policy || policy.CanTransfer(expected.ItemIndex, source == Bag)))
                 {
                     InventoryTransfer.MoveToFreeSpace(source, sourceSlot, expected, destination, quantity);
                 }

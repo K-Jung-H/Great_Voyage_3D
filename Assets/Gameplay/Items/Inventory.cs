@@ -17,12 +17,14 @@ namespace GreatVoyage.Items
 
     public sealed class Inventory
     {
+        private System.Collections.Generic.Dictionary<int, long> pendingStorage;
         private readonly ItemStack[] slots;
         private readonly Predicate<ItemDefinition> accepts;
         public ItemCatalog Catalog { get; }
         public int Capacity => slots.Length;
         public ItemStack this[int slot] => slots[slot];
         public int Occupied { get; private set; }
+        internal int Revision { get; private set; }
         public event Action<int> SlotChanged;
 
         public Inventory(ItemCatalog catalog, int capacity, Predicate<ItemDefinition> accepts = null)
@@ -34,6 +36,13 @@ namespace GreatVoyage.Items
             Catalog = catalog;
             slots = new ItemStack[capacity];
             this.accepts = accepts;
+        }
+
+        internal Predicate<ItemDefinition> DepositFilter { get; set; }
+
+        internal bool CanReceive(int index)
+        {
+            return Allows(index) && (DepositFilter == null || DepositFilter(Catalog[index]));
         }
 
         internal bool Allows(int index)
@@ -56,7 +65,7 @@ namespace GreatVoyage.Items
 
         public long SpaceFor(int index)
         {
-            if (!Allows(index))
+            if (!CanReceive(index))
                 return 0;
             int limit = Catalog[index].MaxStack;
             long space = 0;
@@ -70,12 +79,25 @@ namespace GreatVoyage.Items
             return space;
         }
 
+        internal long PendingStorage(int index)
+        {
+            return pendingStorage != null && pendingStorage.TryGetValue(index, out long count) ? count : 0;
+        }
+
+        internal void MarkForStorage(int index)
+        {
+            pendingStorage ??= new();
+            pendingStorage[index] = Math.Min(CountOf(index), PendingStorage(index) + 1);
+        }
+
         internal Inventory EmptyCopy() => new Inventory(Catalog, Capacity, accepts);
 
         internal void Restore(Inventory saved)
         {
             Array.Copy(saved.slots, slots, Capacity);
             Occupied = saved.Occupied;
+            Revision++;
+            pendingStorage?.Clear();
         }
 
         internal void Write(int slot, ItemStack stack)
@@ -85,10 +107,25 @@ namespace GreatVoyage.Items
                 Occupied += stack.IsEmpty ? -1 : 1;
             }
             slots[slot] = stack;
+            Revision++;
         }
 
         internal void Notify(int slot)
         {
+            // Reconcile after all slot writes, including moves inside the same bag.
+            if (pendingStorage != null)
+            {
+                for (int i = 0; i < Catalog.Count; i++)
+                {
+                    if (!pendingStorage.TryGetValue(i, out long pending))
+                        continue;
+                    long count = CountOf(i);
+                    if (count == 0)
+                        pendingStorage.Remove(i);
+                    else if (count < pending)
+                        pendingStorage[i] = count;
+                }
+            }
             SlotChanged?.Invoke(slot);
         }
 

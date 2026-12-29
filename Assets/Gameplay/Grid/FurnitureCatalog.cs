@@ -9,6 +9,8 @@ namespace GreatVoyage.Grid
     {
         [SerializeField] private FurnitureDefinition[] definitions = Array.Empty<FurnitureDefinition>();
         [SerializeField] private Items.ItemCatalog items;
+        [SerializeField] private GameRule rules;
+        internal Items.RecipeTable Recipes => rules.Recipes;
         public Items.ItemCatalog Items => items;
         private Dictionary<string, FurnitureDefinition> byId;
         public int Count => definitions.Length;
@@ -28,6 +30,12 @@ namespace GreatVoyage.Grid
             if (!items || !items.Validate(out error))
             {
                 error ??= "Item catalog is missing.";
+                byId = null;
+                return false;
+            }
+            if (!rules || !rules.Recipes || !rules.Recipes.Build(items, out error))
+            {
+                error ??= "Missing recipe rules.";
                 byId = null;
                 return false;
             }
@@ -55,7 +63,7 @@ namespace GreatVoyage.Grid
                         error = "Missing prefab/footprint: " + definition.TypeId;
                         break;
                     }
-                    if (!footprint.Validate(out error) || !definition.ValidateWork(footprint, out error))
+                    if (!footprint.Validate(out error) || !definition.ValidateWork(footprint, items, out error))
                     {
                         error = definition.TypeId + ": " + error;
                         break;

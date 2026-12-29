@@ -16,5 +16,6 @@ MonoBehaviour:
   displayName: "\uCE7C"
   fieldSprite: {fileID: 21300000, guid: d05ce59081e0fd04481cdb1fb2a7df5c, type: 3}
   maxStack: 1
+  storageTypes: 16
   isTradeable: 1
   isLootable: 0

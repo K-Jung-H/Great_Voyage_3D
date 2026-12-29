@@ -55,6 +55,15 @@ namespace GreatVoyage.Navigation
                 source.ToString().ToLowerInvariant() == key;
         }
         private bool detached;
+        private System.Action deferredCommand;
+        private bool CanInterrupt => Actor.Assignment == null || Actor.Assignment.AllowsInterruption(Actor);
+
+        // Keep only the latest direct order. Its normal request path checks the target again.
+        private bool Defer(System.Action command)
+        {
+            deferredCommand = command;
+            return true;
+        }
 
         internal CrewStateMachine(ShipInstance ship, CrewMovement movement, CrewWork work, People.CrewAffiliation role, GameRule rules)
         {
@@ -82,42 +91,71 @@ namespace GreatVoyage.Navigation
 
         private bool ValidWork(FurniturePlacement item, WorkingType type) =>
             item && item.isActiveAndEnabled && item.Owner == ship.Grid && item.Definition.CrewInteractable &&
-            item.Machine != null && type != WorkingType.Storage && item.Machine.Required(type) > 0;
+            item.Machine != null && type != WorkingType.Transport && item.Machine.Required(type) > 0 &&
+            WorkRestriction(type) == null;
+
+        internal string WorkRestriction(WorkingType type)
+        {
+            if (rules.RequiresMainWork(type) && role.MainWork != type)
+                return type == WorkingType.Repair ? "수리 주 업무 필요" : "해당 주 업무 필요";
+            if (type == WorkingType.Repair && (Bag == null || !Bag.Catalog.TryGetIndex("repair_tool", out int tool) ||
+                Bag.CountOf(tool) == 0))
+                return "수리 도구 필요";
+            return null;
+        }
 
         internal bool RequestMove(SimulationZone zone, Vector3 point, bool start = false,
             CommandType source = CommandType.Direct)
         {
             if (!Accepts(source) || !ValidGoal(zone, point))
                 return false;
+            if (!CanInterrupt)
+                return source == CommandType.Direct && Defer(() => RequestMove(zone, point, start));
             work.Cancel();
             Actor.Assignment?.Release(Actor);
             movement.MoveTo(zone, point);
             if (start)
                 movement.Resume();
+            deferredCommand = null;
             Command = source;
             return true;
         }
 
         internal bool RequestWork(FurniturePlacement item, WorkingType type, CommandType source = CommandType.Direct)
         {
-            if (!Accepts(source) || !ValidWork(item, type) || !work.Request(item, type))
+            if (!Accepts(source) || !ValidWork(item, type))
                 return false;
+            if (!CanInterrupt)
+                return source == CommandType.Direct && Defer(() => RequestWork(item, type));
+            if (!work.Request(item, type))
+                return false;
+            deferredCommand = null;
             Command = source;
             return true;
         }
 
-        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count)
+        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
         {
-            if (!CanDirect || !work.RequestTransfer(box, deliver, slot, stack, count))
+            if (!CanDirect || !box)
                 return false;
+            if (!CanInterrupt)
+                return Defer(() => RequestTransfer(box, deliver, slot, stack, count, food));
+            if (!work.RequestTransfer(box, deliver, slot, stack, count, food))
+                return false;
+            deferredCommand = null;
             Command = CommandType.Direct;
             return true;
         }
 
         internal bool Collect(FieldItem item)
         {
-            if (!CanDirect || !work.Collect(item))
+            if (!CanDirect || !item)
                 return false;
+            if (!CanInterrupt)
+                return Defer(() => Collect(item));
+            if (!work.Collect(item))
+                return false;
+            deferredCommand = null;
             Command = CommandType.Direct;
             return true;
         }
@@ -149,7 +187,11 @@ namespace GreatVoyage.Navigation
 
         internal void CancelWork()
         {
-            if (CanDirect && (work.Active || Actor.Assignment != null))
+            if (!CanDirect)
+                return;
+            if (!CanInterrupt)
+                Defer(CancelWork);
+            else if (work.Active || Actor.Assignment != null)
                 ResetAction();
         }
 
@@ -166,6 +208,7 @@ namespace GreatVoyage.Navigation
 
         private void ResetAction()
         {
+            deferredCommand = null;
             work.Cancel();
             Actor.Assignment?.Release(Actor);
             movement.ClearGoal();
@@ -239,12 +282,13 @@ namespace GreatVoyage.Navigation
 
         private bool CanPerform(WorkingType type)
         {
-            if (type == WorkingType.Repair)
-                return Bag.Catalog.TryGetIndex("repair_tool", out int tool) && Bag.CountOf(tool) > 0;
-            return type == WorkingType.Fishing;
+            return type is WorkingType.Fishing or WorkingType.Cooking or WorkingType.Repair &&
+                WorkRestriction(type) == null;
         }
 
-        private void Search()
+        private int Priority(WorkingType type) => role.MainWork == type ? 0 : type == WorkingType.Repair ? 1 : 2;
+
+        private void Search(bool continuing = false)
         {
             // A failed return gets no special priority on subsequent searches.
             var resume = interruptedWork;
@@ -260,7 +304,7 @@ namespace GreatVoyage.Navigation
                     var type = requirement.Type;
                     if (retryDelay > 0 && stalledWork.type == type && stalledWork.id == item.InstanceId)
                         continue;
-                    if (item.Machine.Available(type) == 0 || !CanPerform(type))
+                    if (item.Machine.Available(type) == 0 || !CanPerform(type) || !item.Machine.CanStart(Actor, type))
                         continue;
                     if (candidates.Count == 0)
                         CountTransfers();
@@ -269,8 +313,11 @@ namespace GreatVoyage.Navigation
 
                     var target = item.InteractionArea ? item.InteractionArea.bounds.center : item.transform.position;
                     var delta = item.Zone.transform.InverseTransformPoint(target) - movement.Position;
-                    int priority = role.MainWork == type ? 0 : type == WorkingType.Repair ? 1 : 2;
-                    if (type == resume.type && item.InstanceId == resume.id)
+                    int priority = item.Machine.HasFixedSeat(Actor, type) ? -2 : Priority(type);
+                    if (continuing && (Actor.Assignment?.HasFixedSeat(Actor, work.Requested) == true ||
+                        priority >= Priority(work.Requested)))
+                        continue;
+                    if (priority >= 0 && type == resume.type && item.InstanceId == resume.id)
                         priority = -1;
                     candidates.Add((item, type, priority, floors, delta.x * delta.x + delta.z * delta.z));
                 }
@@ -364,11 +411,25 @@ namespace GreatVoyage.Navigation
             return true;
         }
 
-        private void UpdateDuty(float deltaTime)
+        private void UpdateDuty(float deltaTime, bool completed)
         {
             if (previousDuty != role.MainWork)
             {
                 previousDuty = role.MainWork;
+                searchDelay = 0;
+            }
+
+            if (completed && Command == CommandType.Autonomous && work.Active &&
+                ship.Grid.FurnitureReady && Actor.Human.Health > 0)
+            {
+                if (CanPerform(work.Requested))
+                {
+                    Search(true);
+                    if (work.Active)
+                        return;
+                }
+                else
+                    ResetAction();
                 searchDelay = 0;
             }
 
@@ -418,9 +479,18 @@ namespace GreatVoyage.Navigation
 
             if (Actor.Assignment != null && Command == CommandType.Autonomous && !work.Active)
                 Command = CommandType.Direct;
-            if (!PrioritizeNeed())
+            if (deferredCommand != null && CanInterrupt)
             {
-                UpdateDuty(deltaTime);
+                var command = deferredCommand;
+                deferredCommand = null;
+                if (CanDirect && Actor.Human.Health > 0)
+                    command();
+            }
+            bool completed = Actor.Assignment?.ConsumeCompletion(Actor) == true;
+            bool checkNeeds = completed || CanInterrupt;
+            if (!checkNeeds || !PrioritizeNeed())
+            {
+                UpdateDuty(deltaTime, completed);
                 if (Command == CommandType.Autonomous && !work.Active && !movement.Active &&
                     Actor.Assignment == null && Actor.Human.Health > 0)
                     DesiredLiving = Strongest(Actor.Human.Needs);
@@ -469,7 +539,7 @@ namespace GreatVoyage.Navigation
 
         internal void RestoreBehavior(People.ActorRecord row, bool legacy)
         {
-            if (row.work != WorkingType.None && row.work != WorkingType.Storage &&
+            if (row.work != WorkingType.None && row.work != WorkingType.Transport &&
                 ship.Grid.TryGetFurniture(row.furniture, out var item))
                 work.RestoreAssignment(item, row.work);
             else if (!string.IsNullOrEmpty(row.destination) && ship.TryGetZone(row.destination, out var zone))

@@ -5,7 +5,8 @@ namespace GreatVoyage.People
 {
     public enum ModifierType
     {
-        RepairSpeed = 1
+        RepairSpeed = 1,
+        CookingSpeed = 2
     }
 
     [Serializable]

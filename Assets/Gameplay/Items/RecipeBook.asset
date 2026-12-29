@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a3e3751cd4e3eba4d855dcc310f3ec1, type: 3}
+  m_Name: RecipeBook
+  m_EditorClassIdentifier: Assembly-CSharp::GreatVoyage.Items.RecipeTable
+  recipes:
+  - {fileID: 11400000, guid: aba1d3e1ecb4ca33d080f61ac7b31319, type: 2}
+  - {fileID: 11400000, guid: 7868cb9844610eb5f99c23cea164adf8, type: 2}
+  - {fileID: 11400000, guid: 62201abd84817de394185e505b7b05ba, type: 2}
+  - {fileID: 11400000, guid: 248e1b0a05d27b6d86c9f4b6e8b77910, type: 2}
+  waste: {fileID: 11400000, guid: 27437b026449da6201a56d0ab94059fa, type: 2}
+  failedCookingDuration: 4
