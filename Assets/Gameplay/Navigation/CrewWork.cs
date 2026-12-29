@@ -10,6 +10,7 @@ namespace GreatVoyage.Navigation
     internal sealed class CrewWork
     {
         private const float Timeout = 10f;
+        private readonly float transportTimeout;
         private readonly ShipInstance ship;
         private readonly GameRule rules;
         internal TransportOrder Order { get; private set; }
@@ -50,6 +51,7 @@ namespace GreatVoyage.Navigation
         {
             this.ship = ship;
             this.rules = rules;
+            transportTimeout = (float)(1800 / rules.Time.CreateRules().WorldSecondsPerSecond);
             this.movement = movement;
         }
 
@@ -93,7 +95,7 @@ namespace GreatVoyage.Navigation
             }
         }
 
-        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
+        internal bool CanTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food)
         {
             if (!box || box.Storage == null || Bag == null || stack.IsEmpty || count < 1 || count > Actor.Human.MaxCarryAmount || count > stack.Count)
                 return false;
@@ -106,9 +108,24 @@ namespace GreatVoyage.Navigation
             var to = deliver ? storage : Bag;
             if (slot < 0 || slot >= from.Capacity || from[slot].ItemIndex != stack.ItemIndex ||
                 from[slot].Count != stack.Count || to.SpaceFor(stack.ItemIndex) < count ||
-                !Request(box, WorkingType.Transport))
+                box.Owner != ship.Grid || !box.Machine.CanStart(Actor, WorkingType.Transport) ||
+                !ship.Transport.Usable(storage, stack.ItemIndex, deliver))
                 return false;
+            return ship.Transport.Room(to, stack.ItemIndex, Order) >= count &&
+                from.CountOf(stack.ItemIndex) - ship.Transport.Reserved(from, stack.ItemIndex, false, Order) >= count;
+        }
 
+        internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
+        {
+            if (!CanTransfer(box, deliver, slot, stack, count, food))
+                return false;
+            var storage = food ? box.FoodStorage : box.Storage;
+            var from = deliver ? Bag : storage;
+            var to = deliver ? storage : Bag;
+            if (Order != null)
+                Cancel();
+            if (!Request(box, WorkingType.Transport))
+                return false;
             Order = ship.Transport.Reserve(Actor.Human, from, to, stack.ItemIndex, count, true);
             if (Order == null)
             {
@@ -287,7 +304,11 @@ namespace GreatVoyage.Navigation
                     return;
                 }
                 if (!machine.TryAssign(Actor, Requested, out var anchor))
+                {
+                    if (Order != null)
+                        TrackProgress(float.PositiveInfinity, deltaTime);
                     return;
+                }
                 approach = new WorkApproach(Actor, machine, anchor);
             }
 
@@ -335,7 +356,7 @@ namespace GreatVoyage.Navigation
             else
             {
                 stalled += deltaTime;
-                if (stalled >= Timeout)
+                if (stalled >= (Order != null || Collecting ? transportTimeout : Timeout))
                 {
                     TimedOut = true;
                     Cancel();

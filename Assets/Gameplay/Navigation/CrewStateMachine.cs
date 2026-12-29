@@ -138,7 +138,7 @@ namespace GreatVoyage.Navigation
 
         internal bool RequestTransfer(FurniturePlacement box, bool deliver, int slot, ItemStack stack, int count, bool food = false)
         {
-            if (!CanDirect || !box)
+            if (!CanDirect || !work.CanTransfer(box, deliver, slot, stack, count, food))
                 return false;
             if (!CanInterrupt)
                 return Defer(() => RequestTransfer(box, deliver, slot, stack, count, food));
@@ -151,7 +151,7 @@ namespace GreatVoyage.Navigation
 
         internal bool Collect(FieldItem item)
         {
-            if (!CanDirect || !item)
+            if (!CanDirect || !item || !item.isActiveAndEnabled || Bag.SpaceFor(item.Stack.ItemIndex) <= 0)
                 return false;
             if (!CanInterrupt)
                 return Defer(() => Collect(item));
@@ -200,7 +200,7 @@ namespace GreatVoyage.Navigation
         private void RememberAutomaticWork()
         {
             var machine = Actor.Assignment;
-            if (Command != CommandType.Autonomous || !work.Active || machine == null ||
+            if (Command != CommandType.Autonomous || !work.Active || work.Order != null || machine == null ||
                 work.FurnitureId == null || machine.Item.InstanceId != work.FurnitureId)
                 return;
 
@@ -596,7 +596,7 @@ namespace GreatVoyage.Navigation
                 return;
 
             searchDelay = 1f + (Actor.ContactId % 7) * .05f;
-            if (!TryStorePending())
+            if (!(retryDelay > 0 && stalledWork.type == WorkingType.Transport) && !TryStorePending())
                 Search();
             if (work.Active)
                 wanderRemaining = restTime = 0;
@@ -608,6 +608,8 @@ namespace GreatVoyage.Navigation
         {
             if (retryDelay > 0)
                 retryDelay -= deltaTime;
+            if (work.Order != null && Actor.Human.Health <= 0)
+                ResetAction();
             if (interruptedWork.id != null && ship.Grid.FurnitureReady &&
                 (!ship.Grid.TryGetFurniture(interruptedWork.id, out var target) || !ValidWork(target, interruptedWork.type)))
                 interruptedWork = default;
