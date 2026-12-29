@@ -375,6 +375,12 @@ namespace GreatVoyage.Items
             {
                 inspectedSlot = -1;
             }
+            if (policy != null && hover != null && hover.inventory == box && !hover.displayed.IsEmpty &&
+                policy.Item.Owner.Stock.Manager is { } manager)
+            {
+                int index = hover.displayed.ItemIndex;
+                hint += $"  ·  품목 예약 입고 {manager.Reserved(box, index, true)} / 출고 {manager.Reserved(box, index, false)}";
+            }
             status.text = hint;
             cursor.text = held;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, point, null, out var local);

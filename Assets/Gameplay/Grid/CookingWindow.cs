@@ -397,7 +397,7 @@ namespace GreatVoyage.Grid
 
         private void DrawSettings()
         {
-            const int pageSize = 5;
+            const int pageSize = 4;
             Label(panel, -380, 254, 212, "화덕   /   생산 설정", Gold, 22);
             Label(panel, 20, 254, 510, "이 화덕에 즉시 적용   ·   최소 재고 0은 자동 생산 중지", Color.white);
             Button(420, 254, 130, 40, "뒤로  Esc", () => popup = Popup.None, Tile);
@@ -419,7 +419,7 @@ namespace GreatVoyage.Grid
                 if (row < 0 || row >= pageSize)
                     continue;
 
-                float y = 132 - row * 65;
+                float y = 132 - row * 80;
                 Box(panel, 0, y, 970, 58, new Color32(23, 45, 59, 255));
                 long manual = 0;
                 int running = 0;
@@ -440,6 +440,21 @@ namespace GreatVoyage.Grid
                     order.Minimum == 0 ? Color.gray : Gold);
                 Label(panel, 330, y, 100, $"{manual}회", Color.white);
                 Label(panel, 437, y, 94, $"{running}회", Color.white);
+                var bag = stove.Item.Storage;
+                var manager = stove.Item.Owner.Stock.Manager;
+                string supply = "재료함 보유 / 입고 예약";
+                for (int i = 0; i < recipe.Ingredients.Count; i++)
+                {
+                    var ingredient = recipe.Ingredients[i];
+                    if (!ingredient || !bag.Catalog.TryGetIndex(ingredient.ItemId, out int index))
+                        continue;
+                    bool repeated = false;
+                    for (int j = 0; j < i; j++)
+                        repeated |= recipe.Ingredients[j] == ingredient;
+                    if (!repeated)
+                        supply += $"   ·   {ingredient.DisplayName} {bag.CountOf(index)} / {manager?.Reserved(bag, index, true) ?? 0}";
+                }
+                Label(panel, 0, y - 39, 958, supply, Color.white, 15);
             }
             if (total == 0)
                 Label(panel, 0, 0, 500, "발견한 레시피가 없습니다.", Color.white);
