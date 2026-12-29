@@ -290,6 +290,34 @@ namespace GreatVoyage.Navigation
 
         private int Priority(WorkingType type) => role.MainWork == type ? 0 : type == WorkingType.Repair ? 1 : 2;
 
+        private bool TrySupply()
+        {
+            if (retryDelay > 0 && stalledWork.type == WorkingType.Transport)
+                return false;
+            var manager = ship.Transport;
+            var requests = manager.Requests;
+            for (int i = 0; i < requests.Count; i++)
+            {
+                var request = requests[i];
+                if (request.Type != TransportRequestType.Supply ||
+                    request.Quantity <= manager.Reserved(request.Store.Bag, request.Item, true))
+                    continue;
+                foreach (var source in ship.Inventory.Sources(request.Item))
+                {
+                    var owner = ship.Inventory.Find(source).Owner;
+                    if (owner.Machine is not StorageStateMachine)
+                        continue;
+                    var order = manager.TryCreateOrder(Actor.Human, source, request.Store.Bag, request.Item);
+                    if (order == null)
+                        continue;
+                    if (work.CanReach(owner, request.Store.Owner) && work.StartOrder(order))
+                        return true;
+                    manager.End(order);
+                }
+            }
+            return false;
+        }
+
         private void Search(bool continuing = false)
         {
             // A failed return gets no special priority on subsequent searches.
@@ -336,12 +364,21 @@ namespace GreatVoyage.Navigation
                     order = string.CompareOrdinal(a.item.InstanceId, b.item.InstanceId);
                 return order != 0 ? order : a.type.CompareTo(b.type);
             });
+            bool checkedSupply = continuing;
             foreach (var candidate in candidates)
             {
+                if (!checkedSupply && candidate.priority > 0)
+                {
+                    checkedSupply = true;
+                    if (TrySupply())
+                        break;
+                }
                 var preferred = candidate.priority == -1 ? resume.slot : null;
                 if (work.TryStartAutomatic(candidate.item, candidate.type, preferred))
                     break;
             }
+            if (!checkedSupply && !work.Active)
+                TrySupply();
             candidates.Clear();
         }
 

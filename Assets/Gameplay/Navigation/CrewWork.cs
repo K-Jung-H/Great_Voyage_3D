@@ -344,7 +344,7 @@ namespace GreatVoyage.Navigation
                 var goal = zone.transform.InverseTransformPoint(approach.Anchor.position);
                 movement.MoveTo(zone, goal);
             }
-            else if (TryFindGoal(out var goal))
+            else if (TryFindGoal(approach.Item, movement.Zone, movement.Position, out var goal))
             {
                 movement.MoveTo(zone, goal);
             }
@@ -425,9 +425,23 @@ namespace GreatVoyage.Navigation
             return true;
         }
 
-        private bool TryFindGoal(out Vector3 goal)
+        internal bool CanReach(FurniturePlacement source, FurniturePlacement destination)
         {
-            var item = approach.Item;
+            var origin = movement.Zone;
+            var start = movement.Position;
+            if (source)
+            {
+                if (!TryFindGoal(source, origin, start, out start, true))
+                    return false;
+                origin = source.Zone;
+            }
+            return TryFindGoal(destination, origin, start, out _, true);
+        }
+
+        private bool TryFindGoal(FurniturePlacement item, SimulationZone from, Vector3 start,
+            out Vector3 goal, bool first = false)
+        {
+            var zone = item.Zone;
             var area = item.InteractionArea;
             var origin = area ? area.bounds.center : item.transform.position;
             var frame = zone.transform;
@@ -467,11 +481,16 @@ namespace GreatVoyage.Navigation
                     }
 
                     var local = frame.InverseTransformPoint(feet);
-                    if (movement.Zone == zone && Vector3.Distance(movement.Position, local) >= shortest)
+                    if (from == zone && Vector3.Distance(start, local) >= shortest)
                         continue;
-                    if (ship.PlanRoute(movement.Zone, movement.Position, zone, local, out var route) == RouteStatus.Success &&
+                    if (ship.PlanRoute(from, start, zone, local, out var route) == RouteStatus.Success &&
                         route.TotalLength < shortest)
                     {
+                        if (first)
+                        {
+                            goal = local;
+                            return true;
+                        }
                         shortest = route.TotalLength;
                         bestPoint = local;
                     }
