@@ -10,7 +10,7 @@ namespace GreatVoyage.People
 {
     internal sealed class PopulationRestore : IDisposable
     {
-        private readonly PopulationSnapshot data;
+        private readonly PopulationData data;
         private readonly ZoneSceneLoader zones;
         private readonly CrewGroup staged = new();
         private readonly Dictionary<string, ActorRecord> poses = new();
@@ -28,7 +28,7 @@ namespace GreatVoyage.People
         internal Human Player => People[data.playerId];
         internal IReadOnlyList<CrewGroup.Member> Members => staged.Members;
 
-        internal PopulationRestore(ZoneSceneLoader zones, PopulationSnapshot data)
+        internal PopulationRestore(ZoneSceneLoader zones, PopulationData data)
         {
             this.data = data;
             this.zones = zones;
@@ -81,9 +81,15 @@ namespace GreatVoyage.People
                     !person.Career.Record(voyage, row.rank, row.isPrivate))
                     throw new ArgumentException("Invalid participation.");
             }
+        }
+
+        internal void ReadCrew(CrewSnapshot crew)
+        {
+            if (crew == null || crew.aboard?.Count != crew.count)
+                throw new ArgumentException("Incomplete crew snapshot.");
             foreach (var space in zones.Ship.Zones)
                 spaces.Add(space.Id, space);
-            foreach (var row in data.aboard)
+            foreach (var row in crew.aboard)
             {
                 if (row == null || !People.TryGetValue(row.person, out var person) ||
                     (person != Player && !Roles.ContainsKey(person)) ||
@@ -140,14 +146,12 @@ namespace GreatVoyage.People
             {
                 if (row.person == data.playerId)
                     continue;
-                var actor = new GameObject("Crew").AddComponent<PlanarActor>();
+                var actor = CrewGroup.CreateActor(captain.Profile);
                 try
                 {
                     actor.Human = People[row.person];
-                    actor.ConfigureMovement(captain.Profile);
                     Place(actor, row);
-                    var visual = template.CreateVisual(actor, new Color(.35f, 1f, .85f));
-                    staged.Add(zones.Ship, actor, visual, Roles[actor.Human], zones.Population.Rules);
+                    staged.Add(zones.Ship, actor, template, Roles[actor.Human], zones.Population.Rules);
                 }
                 catch
                 {
@@ -178,10 +182,11 @@ namespace GreatVoyage.People
             }
         }
 
-        internal void ValidateWorkers(Dictionary<string, PlanarActor> remaining)
+        internal void ValidateWorkers(Dictionary<string, PlanarActor> remaining,
+            Grid.FurnitureLayout layout, InventoryData inventory)
         {
             var ship = zones.Ship;
-            foreach (var entry in data.inventory.layout.furniture)
+            foreach (var entry in layout.furniture)
             {
                 foreach (var work in entry.work)
                 {
@@ -199,7 +204,7 @@ namespace GreatVoyage.People
                     throw new ArgumentException("Unavailable work target.");
             }
             var orders = new HashSet<string>();
-            foreach (var order in data.inventory.deliveries)
+            foreach (var order in inventory.deliveries)
             {
                 var row = poses[order.crew];
                 if (data.version == 2 && row.command != (order.automatic ? CommandType.Autonomous : CommandType.Direct))

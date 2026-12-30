@@ -43,31 +43,36 @@ namespace GreatVoyage.Grid
                 !(repairFraction >= 0 && repairFraction < 1))
                 return false;
 
+            var footprint = definition.Prefab.GetComponent<FurnitureFootprint>();
             if (seats != null)
             {
-                var anchors = new HashSet<(WorkingType, Vector3)>();
+                var anchors = new HashSet<Transform>();
                 var fixedWorkers = new HashSet<string>();
                 foreach (var seat in seats)
                 {
                     if (seat == null || seat.type == WorkingType.None || !Enum.IsDefined(typeof(WorkingType), seat.type) ||
-                        !float.IsFinite(seat.point.sqrMagnitude) || !anchors.Add((seat.type, seat.point)) ||
+                        footprint.FindSlot(seat.type, seat.point) is not Transform anchor || !anchors.Add(anchor) ||
                         seat.locked && !string.IsNullOrEmpty(seat.humanId) && !fixedWorkers.Add(seat.humanId))
                         return false;
                 }
             }
 
-            var progress = new HashSet<(WorkingType, Vector3)>();
+            var progress = new HashSet<(WorkingType, Transform)>();
+            var occupied = new HashSet<Transform>();
             foreach (var entry in work)
             {
                 if (entry == null || entry.state == WorkingType.None || !Enum.IsDefined(typeof(WorkingType), entry.state) ||
                     !(entry.seconds >= 0 && entry.seconds < float.PositiveInfinity))
                     return false;
+                var anchor = entry.hasSlot ? footprint.FindSlot(entry.state, entry.localSlot) : null;
+                if (entry.hasSlot && !anchor)
+                    return false;
                 if (string.IsNullOrEmpty(entry.actorId))
                 {
-                    if (!progress.Add((entry.state, entry.hasSlot ? entry.localSlot : default)))
+                    if (!progress.Add((entry.state, anchor)))
                         return false;
                 }
-                else if (!workers.Add(entry.actorId))
+                else if (!workers.Add(entry.actorId) || anchor && !occupied.Add(anchor))
                 {
                     return false;
                 }

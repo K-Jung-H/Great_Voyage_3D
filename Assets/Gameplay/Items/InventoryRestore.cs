@@ -11,7 +11,7 @@ namespace GreatVoyage.Items
     internal sealed class InventoryRestore : IDisposable
     {
         private readonly ShipInstance ship;
-        private readonly InventorySnapshot snapshot;
+        private readonly InventoryData snapshot;
         private readonly ItemCatalog catalog;
         private readonly Dictionary<(string kind, string owner, string key), Inventory> containers = new();
         private readonly Dictionary<Inventory, Inventory> personal = new();
@@ -19,14 +19,15 @@ namespace GreatVoyage.Items
         private readonly Dictionary<string, FieldItem> drops = new();
         private readonly List<GameObject> staged = new();
         private readonly List<FieldItem> previous = new();
-        internal People.PopulationRestore Population { get; }
-        internal FurnitureLayout Layout => snapshot.layout;
+        private readonly People.PopulationRestore population;
+        internal FurnitureLayout Layout { get; }
 
-        internal InventoryRestore(ShipInstance ship, InventorySnapshot snapshot, People.PopulationRestore population = null)
+        internal InventoryRestore(ShipInstance ship, InventoryData snapshot, FurnitureLayout layout, People.PopulationRestore population)
         {
             this.ship = ship;
             this.snapshot = snapshot;
-            Population = population;
+            this.population = population;
+            Layout = layout;
             catalog = ship.Grid.Catalog.Items;
         }
 
@@ -48,21 +49,20 @@ namespace GreatVoyage.Items
                     if (actor.IsPlayer)
                     {
                         camera = actor.GetComponent<PlayerCameraMovement>().ViewCamera;
-                        AddBag("player", "player", Population?.Player.Inventory ?? actor.Inventory);
+                        AddBag("player", "player", population?.Player.Inventory ?? actor.Inventory);
                     }
                 }
             }
-            Population?.Stage();
-            foreach (var member in Population?.Members ?? ship.Crew.Members)
+            foreach (var member in population?.Members ?? ship.Crew.Members)
             {
                 crew.Add(member.Human.Id, member);
                 AddBag("crew", member.Human.Id, member.Human.Inventory);
             }
-            if (Population != null)
+            if (population != null)
             {
-                foreach (var person in Population.People.Values)
+                foreach (var person in population.People.Values)
                 {
-                    if (person != Population.Player && !crew.ContainsKey(person.Id))
+                    if (person != population.Player && !crew.ContainsKey(person.Id))
                         AddBag("crew", person.Id, person.Inventory);
                 }
             }
@@ -70,15 +70,10 @@ namespace GreatVoyage.Items
             {
                 if (ship.Grid.Catalog.TryGet(record.type_id, out var type) && type.StorageSlots > 0)
                 {
-                    if (type is CookingDefinition cooking)
-                    {
-                        containers.Add(("storage", record.instance_id, "ingredient"),
-                            new Inventory(catalog, type.StorageSlots) { DepositFilter = ship.Grid.Catalog.Recipes.Accepts });
-                        containers.Add(("storage", record.instance_id, "food"),
-                            new Inventory(catalog, cooking.FoodSlots, item => item.FoodStorage));
-                    }
-                    else
-                        containers.Add(("storage", record.instance_id, "main"), new Inventory(catalog, type.StorageSlots));
+                    var stores = type.CreateStorage(ship.Grid.Catalog);
+                    containers.Add(("storage", record.instance_id, type.PrimaryKey), stores.storage);
+                    if (stores.food != null)
+                        containers.Add(("storage", record.instance_id, CookingDefinition.FoodKey), stores.food);
                 }
             }
             ReadContainers();
@@ -210,7 +205,6 @@ namespace GreatVoyage.Items
         // All fallible decoding and object creation precede the grid's commit boundary.
         internal void Commit()
         {
-            Population?.Commit();
             foreach (var member in crew.Values)
             {
                 member.StateMachine.CancelWork();
@@ -233,7 +227,6 @@ namespace GreatVoyage.Items
 
         internal void ResumeDeliveries()
         {
-            Population?.Resume();
             foreach (var order in snapshot.deliveries)
             {
                 ship.Grid.TryGetFurniture(order.target, out var box);

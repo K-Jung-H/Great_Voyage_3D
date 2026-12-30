@@ -36,10 +36,12 @@ namespace GreatVoyage.Grid
                 if (stock == null || !table.Find(stock.id) || !ids.Add(stock.id) ||
                     stock.minimum < 0 || stock.target < stock.minimum)
                     return false;
-            var points = new HashSet<Vector3>();
+            var footprint = definition.Prefab.GetComponent<FurnitureFootprint>();
+            var points = new HashSet<Transform>();
             foreach (var row in record.cooking)
             {
-                if (row == null || !points.Add(row.point) || row.phase is < 0 or > 2 || row.waiting < 0 ||
+                if (row == null || footprint.FindSlot(WorkingType.Cooking, row.point) is not Transform anchor ||
+                    !points.Add(anchor) || row.phase is < 0 or > 2 || row.waiting < 0 ||
                     row.waiting > 0 && string.IsNullOrEmpty(row.manual) ||
                     !string.IsNullOrEmpty(row.manual) && !layout.recipes.Contains(row.manual) ||
                     !string.IsNullOrEmpty(row.current) && !table.Find(row.current) ||
@@ -94,7 +96,7 @@ namespace GreatVoyage.Grid
                     throw new ArgumentException("Cooking seat count changed.");
                 foreach (var slot in seats)
                 {
-                    var row = record.cooking.Find(r => (r.point - LocalSlot(slot.Anchor)).sqrMagnitude < 1e-6f)
+                    var row = record.cooking.Find(r => Item.Footprint.Matches(slot.Anchor, r.point))
                         ?? throw new ArgumentException("Missing cooking seat.");
                     slot.Manual = Recipes.Find(row.manual);
                     slot.Waiting = row.waiting;

@@ -14,6 +14,14 @@ namespace GreatVoyage.Grid
         public int FoodSlots => foodSlots;
         public int SupplyBatchCount => supplyBatchCount;
 
+        internal const string FoodKey = "food";
+        internal override string PrimaryKey => "ingredient";
+        internal override (Inventory storage, Inventory food) CreateStorage(FurnitureCatalog catalog)
+        {
+            return (new Inventory(catalog.Items, StorageSlots) { DepositFilter = catalog.Recipes.Accepts },
+                new Inventory(catalog.Items, FoodSlots, item => item.FoodStorage));
+        }
+
         protected internal override FurnitureStateMachine CreateMachine(FurniturePlacement item)
             => new CookingStateMachine(item);
 

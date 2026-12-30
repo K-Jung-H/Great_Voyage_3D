@@ -39,6 +39,10 @@ namespace GreatVoyage.Grid
                 while (!taken.Add(Number))
                     Number++;
             }
+        }
+
+        internal void AttachStorage()
+        {
             contents = Item.Storage;
             contents.DepositFilter = AcceptsDeposit;
             contents.SlotChanged += Check;

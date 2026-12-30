@@ -11,7 +11,7 @@ namespace GreatVoyage.Ships
 {
     [RequireComponent(typeof(SpaceNavigation))]
     [DefaultExecutionOrder(-60), DisallowMultipleComponent]
-    public sealed class ShipInstance : MonoBehaviour
+    public sealed partial class ShipInstance : MonoBehaviour
     {
         public enum LoadState { Disabled, Loading, Ready, Failed }
 
@@ -58,7 +58,7 @@ namespace GreatVoyage.Ships
                 error = "Inventory restore requires a snapshot and an active ship.";
                 return false;
             }
-            return grid.TryRestoreInventory(new Items.InventoryRestore(this, snapshot), out error);
+            return RestoreContents(snapshot.layout, snapshot, null, out error);
         }
 
         public bool TryGetZone(string id, out SimulationZone zone) => runtime.TryGetZone(id, out zone);

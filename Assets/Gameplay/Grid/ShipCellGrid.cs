@@ -259,14 +259,17 @@ namespace GreatVoyage.Grid
                 return true;
             var next = new FurnitureState.Entry(id, definition.TypeId, zone.Id, anchor, turns, placementBuffer);
             var pose = new FurnitureObjects.Pose(item);
-            var oldDefinition = item.Definition;
+            bool committed = false;
             var oldZone = item.Zone;
             changing = true;
             try
             {
                 try
                 {
-                    objects.Bind(this, item, next, definition, zone);
+                    if (previous == null)
+                        objects.Bind(this, item, next, definition, zone);
+                    else
+                        objects.Relocate(this, item, next, zone);
                     if (item.Machine is StorageStateMachine box && box.Number == 0)
                     {
                         var taken = new HashSet<int>();
@@ -274,8 +277,10 @@ namespace GreatVoyage.Grid
                             if (placed.Machine is StorageStateMachine other && other != box)
                                 taken.Add(other.Number);
                         box.Initialize(taken, null);
+                        box.AttachStorage();
                     }
                     state.Commit(next);
+                    committed = true;
                     if (activate)
                     {
                         item.gameObject.SetActive(true);
@@ -284,18 +289,28 @@ namespace GreatVoyage.Grid
                 }
                 catch (Exception exception)
                 {
-                    objects.Unbind(id);
-                    state.Remove(id);
-                    if (previous != null)
+                    if (previous == null)
                     {
-                        state.Commit(previous);
-                        objects.Bind(this, item, previous, oldDefinition, oldZone);
+                        objects.Unbind(id);
+                        state.Remove(id);
+                    }
+                    else
+                    {
+                        if (committed)
+                            state.Commit(previous);
+                        item.SetLocation(previous, oldZone);
                     }
                     pose.Restore(item);
                     Physics.SyncTransforms();
                     return Fail(PlacementFailureCode.ObjectPreparationFailed, exception.Message, out failure);
                 }
-                Stock.Register(item);
+                if (previous == null)
+                    Stock.Register(item);
+                else
+                {
+                    item.Machine?.Relocated();
+                    Stock.Manager?.Changed(item);
+                }
                 var kind = previous == null ? FurnitureChangeKind.Create : FurnitureChangeKind.Move;
                 if (previous != null && previous.ZoneId != next.ZoneId)
                 {
@@ -619,15 +634,7 @@ namespace GreatVoyage.Grid
         public bool TryRestoreLayout(FurnitureLayout layout, out string error) =>
             TryRestoreLayout(layout, null, out error);
 
-        internal bool TryRestoreInventory(Items.InventoryRestore restore, out string error)
-        {
-            using (restore)
-            {
-                return TryRestoreLayout(restore.Layout, restore, out error);
-            }
-        }
-
-        private bool TryRestoreLayout(FurnitureLayout layout, Items.InventoryRestore restore, out string error)
+        internal bool TryRestoreLayout(FurnitureLayout layout, Ships.ShipInstance.RestorePlan restore, out string error)
         {
             error = null;
             if (!Application.isPlaying)
@@ -646,7 +653,6 @@ namespace GreatVoyage.Grid
             changing = true;
             try
             {
-                restore?.Prepare();
                 staging = FurnitureObjects.CreateStaging();
                 foreach (var prepared in plan)
                 {
@@ -684,7 +690,8 @@ namespace GreatVoyage.Grid
         }
 
         private bool CommitReplacement(List<PreparedFurniture> plan, FurnitureState candidate,
-            bool replaceExisting, out string error, Items.InventoryRestore restore = null, FurnitureLayout layout = null)
+            bool replaceExisting, out string error, Ships.ShipInstance.RestorePlan restore = null,
+            FurnitureLayout layout = null)
         {
             error = null;
             var previousObjects = objects;
@@ -713,13 +720,12 @@ namespace GreatVoyage.Grid
                 {
                     foreach (var prepared in plan)
                     {
-                        replacement.Bind(this, prepared.Item, prepared.Entry, prepared.Definition, prepared.Zone);
-                        if (restore != null && prepared.Item.Storage != null)
+                        if (restore != null && prepared.Definition.StorageSlots > 0)
                         {
-                            prepared.Item.RetainStorage(restore.Storage(prepared.Entry.InstanceId, prepared.Item.PrimaryKey),
-                                prepared.Item.FoodStorage == null ? null : restore.Storage(prepared.Entry.InstanceId, "food"));
+                            prepared.Item.RetainStorage(restore.Stores.Storage(prepared.Entry.InstanceId, prepared.Definition.PrimaryKey),
+                                prepared.Definition is not CookingDefinition ? null : restore.Stores.Storage(prepared.Entry.InstanceId, CookingDefinition.FoodKey));
                         }
-                        else if (replaceExisting && prepared.Item.Storage != null &&
+                        else if (replaceExisting && prepared.Definition.StorageSlots > 0 &&
                             previousObjects.TryGet(prepared.Entry.InstanceId, out var prior) &&
                             prior.Definition == prepared.Definition)
                         {
@@ -730,6 +736,7 @@ namespace GreatVoyage.Grid
                                 oldBox.Capture(prepared.Snapshot);
                             }
                         }
+                        replacement.Bind(this, prepared.Item, prepared.Entry, prepared.Definition, prepared.Zone);
                     }
 
                     var numbers = new HashSet<int>();
@@ -763,8 +770,8 @@ namespace GreatVoyage.Grid
                     if (replaceExisting)
                     {
                         var actors = new Dictionary<string, Movement.PlanarActor>();
-                        if (restore?.Population != null)
-                            restore.Population.BindActors(actors);
+                        if (restore?.People != null)
+                            restore.People.BindActors(actors);
                         else
                         {
                             foreach (var space in loadedZones.Values)
@@ -781,7 +788,7 @@ namespace GreatVoyage.Grid
                             if (prepared.Snapshot != null)
                                 prepared.Item.RestoreWork(prepared.Snapshot, actors);
                         }
-                        restore?.Population?.ValidateWorkers(actors);
+                        restore?.ValidateWorkers(actors);
                     }
                 }
                 catch (Exception exception)
@@ -812,19 +819,24 @@ namespace GreatVoyage.Grid
                 }
                 Stock.Clear();
                 Stock.Manager ??= new Ships.TransportManager(Stock);
-                foreach (var prepared in plan)
-                    Stock.Register(prepared.Item);
                 previousObjects.Release();
+                foreach (var prepared in plan)
+                {
+                    if (prepared.Item.Machine is StorageStateMachine box)
+                        box.AttachStorage();
+                    Stock.Register(prepared.Item);
+                }
                 if (replaceExisting)
                 {
-                    if (restore != null || layout.recipeVersion == 1)
-                        KnownRecipes?.Restore(layout.recipeVersion == 1 ? layout.recipes : null);
-                    restore?.Commit();
-                    foreach (var prepared in plan)
+                    if (restore != null)
+                        restore.Commit();
+                    else
                     {
-                        prepared.Item.Machine?.AttachWorkers();
+                        if (layout.recipeVersion == 1)
+                            KnownRecipes?.Restore(layout.recipes);
+                        foreach (var prepared in plan)
+                            prepared.Item.Machine?.AttachWorkers();
                     }
-                    restore?.ResumeDeliveries();
 
                     foreach (var zoneId in previousState.FindChangedZones(candidate))
                     {

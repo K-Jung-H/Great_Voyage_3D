@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GreatVoyage.Items;
-using GreatVoyage.Movement;
-using GreatVoyage.Navigation;
+using GreatVoyage.Ships;
 using GreatVoyage.Zones;
 
 namespace GreatVoyage.People
@@ -13,56 +12,23 @@ namespace GreatVoyage.People
         {
             if (!zones || !zones.Ready || zones.Population != this)
                 throw new InvalidOperationException("Population requires a ready ship.");
-            var ship = zones.Ship;
-            var data = new PopulationSnapshot
-            {
-                version = 2, playerId = Player.Id, inventory = ship.CaptureInventory()
-            };
-            var aboard = new HashSet<string>();
-            ActorRecord Pose(PlanarActor actor)
-            {
-                aboard.Add(actor.Human.Id);
-                var row = new ActorRecord
-                {
-                    person = actor.Human.Id, zone = actor.CurrentSpace.Id, position = actor.SpacePosition,
-                    forward = actor.SpaceFacing
-                };
-                data.aboard.Add(row);
-                return row;
-            }
+            var data = new PopulationSnapshot { inventory = zones.Ship.CaptureInventory() };
+            var crew = zones.Ship.CaptureCrew(zones, data.inventory);
+            data.aboard = crew.aboard;
+            data.aboardCount = crew.count;
+            CapturePeople(zones.Ship, crew, data.inventory, data);
+            return data;
+        }
 
-            Pose(zones.Player.GetComponent<PlanarActor>());
-            var deliveries = new HashSet<string>();
-            foreach (var order in data.inventory.deliveries)
-                deliveries.Add(order.crew);
-            foreach (var member in ship.Crew.Members)
-            {
-                var motion = member.Movement;
-                var row = Pose(motion.Actor);
-                member.StateMachine.CaptureBehavior(row);
-                if ((member.Work.Collecting || member.Work.Requested == WorkingType.Transport ||
-                    motion.Actor.AssignedWork == WorkingType.Transport) && !deliveries.Contains(row.person))
-                {
-                    row.command = CommandType.Autonomous;
-                    continue;
-                }
-                if (member.Work.Active)
-                {
-                    row.furniture = member.Work.FurnitureId;
-                    row.work = member.Work.Requested;
-                }
-                else if (motion.Actor.AssignedWork != WorkingType.None)
-                {
-                    row.furniture = motion.Actor.Assignment.Item.InstanceId;
-                    row.work = motion.Actor.AssignedWork;
-                }
-                else if (motion.Destination && motion.Actor.Assignment == null)
-                {
-                    row.destination = motion.Destination.Id;
-                    row.goal = motion.Goal;
-                    row.moving = motion.Active;
-                }
-            }
+        internal PopulationData CapturePeople(ShipInstance ship, CrewSnapshot crew, InventoryData inventory,
+            PopulationData data = null)
+        {
+            data ??= new PopulationData();
+            data.version = 2;
+            data.playerId = Player.Id;
+            var aboard = new HashSet<string>();
+            foreach (var actor in crew.aboard)
+                aboard.Add(actor.person);
             foreach (var person in People)
             {
                 var role = AffiliationOf(person);
@@ -70,7 +36,7 @@ namespace GreatVoyage.People
                     throw new InvalidOperationException("Multiple ship populations are not supported.");
                 data.people.Add(HumanSnapshot.Capture(person, role));
                 if (!aboard.Contains(person.Id))
-                    data.inventory.Add("crew", person.Id, person.Inventory);
+                    inventory.Add("crew", person.Id, person.Inventory);
                 foreach (var entry in person.Career.History)
                     data.history.Add(new ParticipationRecord { person = person.Id, voyage = entry.Voyage.Id,
                         rank = entry.RankId, isPrivate = entry.IsPrivate });
@@ -83,7 +49,6 @@ namespace GreatVoyage.People
             Relationships.Capture(data.relations);
             data.personCount = data.people.Count;
             data.presetCount = data.presets.Count;
-            data.aboardCount = data.aboard.Count;
             data.relationCount = data.relations.Count;
             data.voyageCount = data.voyages.Count;
             data.participationCount = data.history.Count;
@@ -92,26 +57,22 @@ namespace GreatVoyage.People
 
         public bool TryRestore(ZoneSceneLoader zones, PopulationSnapshot data, out string error)
         {
-            if (!zones || !zones.Ready || zones.Population != this || data?.inventory?.layout == null ||
-                (data.version != 1 && data.version != 2) || data.people?.Count != data.personCount || data.presets?.Count != data.presetCount ||
-                data.relations?.Count != data.relationCount || data.voyages?.Count != data.voyageCount ||
-                data.history?.Count != data.participationCount || data.aboard?.Count != data.aboardCount)
+            if (!zones || !zones.Ready || zones.Population != this || data?.inventory?.layout == null)
             {
-                error = "Incomplete population snapshot or incompatible world.";
+                error = "Missing ship or population.";
                 return false;
             }
+            var crew = new CrewSnapshot { count = data.aboardCount, aboard = data.aboard };
+            return zones.Ship.RestorePeople(zones, data, crew, data.inventory.layout, data.inventory, out error);
+        }
 
-            using var candidate = new PopulationRestore(zones, data);
-            try
-            {
-                candidate.Read(rules, items);
-            }
-            catch (ArgumentException exception)
-            {
-                error = exception.Message;
-                return false;
-            }
-            return zones.Ship.Grid.TryRestoreInventory(new InventoryRestore(zones.Ship, data.inventory, candidate), out error);
+        internal void ReadPeople(PopulationData data, PopulationRestore candidate)
+        {
+            if (data == null || data.version is not (1 or 2) || data.people?.Count != data.personCount ||
+                data.presets?.Count != data.presetCount || data.relations?.Count != data.relationCount ||
+                data.voyages?.Count != data.voyageCount || data.history?.Count != data.participationCount)
+                throw new ArgumentException("Incomplete population snapshot.");
+            candidate.Read(rules, items);
         }
 
         internal void Adopt(PopulationRestore candidate)

@@ -48,6 +48,12 @@ namespace GreatVoyage.Grid
         public IReadOnlyList<WorkingRequirement> WorkingRequirements => workingRequirements;
         public IReadOnlyList<LivingRequirement> LivingRequirements => livingRequirements;
 
+        internal virtual string PrimaryKey => "main";
+        internal virtual (Items.Inventory storage, Items.Inventory food) CreateStorage(FurnitureCatalog catalog)
+        {
+            return (new Items.Inventory(catalog.Items, StorageSlots), null);
+        }
+
         protected internal virtual FurnitureStateMachine CreateMachine(FurniturePlacement item)
         {
             return new FurnitureStateMachine(item);

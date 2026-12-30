@@ -65,6 +65,14 @@ namespace GreatVoyage.Items
             return count;
         }
 
+        internal long RequiredEmptySlots(int index, long units)
+        {
+            int limit = Catalog[index].MaxStack;
+            long emptySpace = (long)(Capacity - Occupied) * limit;
+            long partial = System.Math.Max(0, SpaceFor(index) - emptySpace);
+            return units <= partial ? 0 : 1 + (units - partial - 1) / limit;
+        }
+
         public long SpaceFor(int index)
         {
             if (!CanReceive(index))

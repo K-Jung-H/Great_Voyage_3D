@@ -7,36 +7,44 @@ using UnityEngine;
 namespace GreatVoyage.Items
 {
     [Serializable]
-    public sealed class InventorySnapshot
+    public sealed class InventorySnapshot : InventoryData
+    {
+        public FurnitureLayout layout;
+
+        internal static InventorySnapshot Capture(ShipInstance ship)
+        {
+            var saved = new InventorySnapshot { layout = ship.Grid.CaptureLayout() };
+            saved.ReadShip(ship, saved.layout);
+            return saved;
+        }
+    }
+
+    [Serializable]
+    public class InventoryData
     {
         public int version;
-        public FurnitureLayout layout;
         public List<ContainerRecord> containers;
         public List<DropRecord> drops;
         public List<DeliveryRecord> deliveries;
         public int dropCount;
         public int deliveryCount;
 
-        internal static InventorySnapshot Capture(ShipInstance ship)
+        internal void ReadShip(ShipInstance ship, FurnitureLayout layout)
         {
             if (!ship.Ready)
                 throw new InvalidOperationException("Ship is not ready.");
 
-            var saved = new InventorySnapshot
-            {
-                version = 5,
-                layout = ship.Grid.CaptureLayout(),
-                containers = new(),
-                drops = new(),
-                deliveries = new()
-            };
+            version = 5;
+            containers = new();
+            drops = new();
+            deliveries = new();
             foreach (var item in ship.Grid.Furniture)
             {
                 if (item.Storage != null)
                 {
-                    saved.Add("storage", item.InstanceId, item.Storage, item.PrimaryKey);
+                    Add("storage", item.InstanceId, item.Storage, item.PrimaryKey);
                     if (item.FoodStorage != null)
-                        saved.Add("storage", item.InstanceId, item.FoodStorage, "food");
+                        Add("storage", item.InstanceId, item.FoodStorage, CookingDefinition.FoodKey);
                 }
             }
             foreach (var zone in ship.Zones)
@@ -45,12 +53,12 @@ namespace GreatVoyage.Items
                 {
                     if (actor.IsPlayer)
                     {
-                        saved.Add("player", "player", actor.Inventory);
+                        Add("player", "player", actor.Inventory);
                     }
                 }
                 foreach (var drop in zone.FieldItems)
                 {
-                    saved.drops.Add(new DropRecord
+                    drops.Add(new DropRecord
                     {
                         id = drop.InstanceId, zone = zone.Id, local = drop.LocalPosition,
                         item = ship.Grid.Catalog.Items[drop.Stack.ItemIndex].ItemId, count = drop.Stack.Count
@@ -60,25 +68,24 @@ namespace GreatVoyage.Items
             var storageWorkers = new HashSet<string>();
             foreach (var member in ship.Crew.Members)
             {
-                saved.Add("crew", member.Human.Id, member.Human.Inventory);
+                Add("crew", member.Human.Id, member.Human.Inventory);
                 var order = member.Work.CaptureDelivery(member.Human.Id);
                 if (order != null)
                 {
-                    saved.deliveries.Add(order);
+                    deliveries.Add(order);
                     if (!order.field)
                         storageWorkers.Add(order.crew);
                 }
             }
             // A stack can change between the last crew tick and capture.
-            foreach (var item in saved.layout.furniture)
+            foreach (var item in layout.furniture)
                 item.work.RemoveAll(w => w.state == Movement.WorkingType.Transport &&
                     !string.IsNullOrEmpty(w.actorId) && !storageWorkers.Contains(w.actorId));
-            saved.deliveries.Sort((a, b) => ship.Transport.Position(a.crew).CompareTo(ship.Transport.Position(b.crew)));
-            saved.dropCount = saved.drops.Count;
-            saved.deliveryCount = saved.deliveries.Count;
-            saved.containers.Sort((a, b) => string.CompareOrdinal(a.owner, b.owner));
-            saved.drops.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
-            return saved;
+            deliveries.Sort((a, b) => ship.Transport.Position(a.crew).CompareTo(ship.Transport.Position(b.crew)));
+            dropCount = drops.Count;
+            deliveryCount = deliveries.Count;
+            containers.Sort((a, b) => string.CompareOrdinal(a.owner, b.owner));
+            drops.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
         }
 
         internal void Add(string kind, string owner, Inventory inventory, string key = "bag")

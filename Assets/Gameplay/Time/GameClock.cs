@@ -72,6 +72,13 @@ namespace GreatVoyage
             return true;
         }
 
+        internal void Apply(GameClock candidate)
+        {
+            Rules = candidate.Rules;
+            totalSeconds = candidate.totalSeconds;
+            FractionalSecond = candidate.FractionalSecond;
+        }
+
         public void Advance(double simulationSeconds)
         {
             if (!double.IsFinite(simulationSeconds) || simulationSeconds < 0)

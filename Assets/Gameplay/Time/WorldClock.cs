@@ -38,6 +38,12 @@ namespace GreatVoyage
             return true;
         }
 
+        internal void Apply(GameClock candidate)
+        {
+            Clock.Apply(candidate);
+            GameTime.ResetSpeed();
+        }
+
         private System.IDisposable debugPause;
 
         private void OnDisable() => ReleaseDebugPause();

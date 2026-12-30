@@ -23,6 +23,7 @@ namespace GreatVoyage.Zones
         private bool inputCaptured, inputWasEnabled, attached;
 
         public string CurrentZoneId { get; private set; }
+        public SaveManager Saves { get; private set; }
         public bool Ready => State == LoadState.Ready && ship && ship.Ready && player && playerInput;
         public LoadState State { get; private set; }
         public string LastError { get; private set; }
@@ -82,8 +83,7 @@ namespace GreatVoyage.Zones
             if (!template)
                 return null;
 
-            var candidate = new GameObject("Crew").AddComponent<PlanarActor>();
-            candidate.ConfigureMovement(actor.Profile);
+            var candidate = Navigation.CrewGroup.CreateActor(actor.Profile);
             if (!ship.TryMoveActor(candidate, current, point, Vector3.forward))
             {
                 Destroy(candidate.gameObject);
@@ -96,8 +96,7 @@ namespace GreatVoyage.Zones
                 population.TryEnroll(human, ship);
             }
             candidate.Human = human;
-            var visual = template.CreateVisual(candidate, new Color(.35f, 1f, .85f));
-            return ship.Crew.Add(ship, candidate, visual, population.AffiliationOf(human), population.Rules);
+            return ship.Crew.Add(ship, candidate, template, population.AffiliationOf(human), population.Rules);
         }
 
         private void Attach()
@@ -123,6 +122,12 @@ namespace GreatVoyage.Zones
                 SetCurrent(initial);
                 LastError = null;
                 State = LoadState.Ready;
+                var world = FindAnyObjectByType<WorldClock>();
+                if (world && world.Clock != null)
+                {
+                    Saves = new SaveManager(this, world);
+                    Saves.ContinueWorld();
+                }
             }
             catch (Exception exception)
             {
@@ -186,6 +191,7 @@ namespace GreatVoyage.Zones
 
         private void LateUpdate()
         {
+            Saves?.EndFrame();
             if (!Ready || (current && current.Contains(player.position)))
                 return;
             foreach (var zone in ship.Zones)
@@ -239,6 +245,8 @@ namespace GreatVoyage.Zones
 
         private void Detach()
         {
+            Saves?.Dispose();
+            Saves = null;
             bool notify = attached;
             attached = false;
             current = null;

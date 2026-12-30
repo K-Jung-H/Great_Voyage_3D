@@ -114,13 +114,10 @@ namespace GreatVoyage.Ships
                     incoming.TryGetValue(order.Item, out long previous);
                     incoming[order.Item] = previous + order.Quantity;
                 }
-            long empty = bag.Capacity - bag.Occupied;
             long space = bag.SpaceFor(item) - Reserved(bag, item, true, except);
             foreach (var pair in incoming)
             {
-                int stack = bag.Catalog[pair.Key].MaxStack;
-                long partial = Math.Max(0, bag.SpaceFor(pair.Key) - empty * stack);
-                long slots = (Math.Max(0, pair.Value - partial) + stack - 1) / stack;
+                long slots = bag.RequiredEmptySlots(pair.Key, pair.Value);
                 space -= slots * bag.Catalog[item].MaxStack;
             }
             return Math.Max(0, space);

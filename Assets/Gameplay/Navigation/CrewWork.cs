@@ -38,8 +38,7 @@ namespace GreatVoyage.Navigation
         internal Inventory Bag => Actor ? Actor.Inventory : null;
         internal bool Collecting => !ReferenceEquals(pickup, null);
         internal bool Active => machine != null || Collecting;
-        internal string Delivery => Collecting ? "Pick up" : Order != null ?
-            $"{Order.State} · {Bag.Catalog[Order.Item].DisplayName} ×{Order.Quantity}" : null;
+        internal FieldItem Pickup => pickup;
         internal bool Working => approach != null && approach.Working;
         internal bool Waiting => approach == null || !closing && !movement.Running && !Working;
         internal float Seconds => Working ? machine.WorkSeconds(Actor) : 0;

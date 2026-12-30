@@ -31,7 +31,7 @@ namespace GreatVoyage.Grid
         public Items.Inventory Storage { get; private set; }
         public Items.Inventory FoodStorage { get; private set; }
         internal bool HasStock => Storage?.Occupied > 0 || FoodStorage?.Occupied > 0;
-        internal string PrimaryKey => FoodStorage == null ? "main" : "ingredient";
+        internal string PrimaryKey => Definition.PrimaryKey;
 
         public bool CanAccessStorage(Movement.PlanarActor actor)
         {
@@ -145,22 +145,18 @@ namespace GreatVoyage.Grid
             return true;
         }
 
+        internal void SetLocation(FurnitureState.Entry state, SimulationZone zone)
+        {
+            entry = state;
+            Zone = zone;
+        }
+
         internal void Bind(ShipCellGrid owner, FurnitureState.Entry state,
             FurnitureDefinition type, SimulationZone zone)
         {
-            bool initialize = entry == null;
-            bool relocated = !initialize && (Zone != zone || Anchor != state.Anchor || Turns != state.Turns);
-            entry = state;
+            SetLocation(state, zone);
             boundDefinition = type;
             Owner = owner;
-            Zone = zone;
-            if (relocated)
-            {
-                Machine?.Relocated();
-            }
-            if (!initialize)
-                return;
-
             Footprint = GetComponent<FurnitureFootprint>();
             bool solid = false;
             shapes = GetComponentsInChildren<Collider>(true);
@@ -177,16 +173,8 @@ namespace GreatVoyage.Grid
             }
             PickSurfaces = solid ? null : GetComponentsInChildren<Renderer>(true);
             CurrentHp = type.MaxHp;
-            if (type.StorageSlots > 0)
-            {
-                if (type is CookingDefinition cooking)
-                {
-                    Storage = new Items.Inventory(owner.Catalog.Items, type.StorageSlots) { DepositFilter = owner.Catalog.Recipes.Accepts };
-                    FoodStorage = new Items.Inventory(owner.Catalog.Items, cooking.FoodSlots, item => item.FoodStorage);
-                }
-                else
-                    Storage = new Items.Inventory(owner.Catalog.Items, type.StorageSlots);
-            }
+            if (type.StorageSlots > 0 && Storage == null)
+                (Storage, FoodStorage) = type.CreateStorage(owner.Catalog);
             if (!type.IsDecorative)
             {
                 Machine = type.CreateMachine(this);

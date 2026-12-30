@@ -16,6 +16,13 @@ namespace GreatVoyage.Movement
         private readonly ShipPlanarMotion motion = new();
         private Object physicsSyncOwner;
 
+        internal float Heading => motion.Heading;
+
+        internal void RestoreHeading(float heading)
+        {
+            motion.Reset(heading);
+        }
+
         public int PhysicsSyncCount { get; private set; }
         public bool ValidateConfiguration(out string error)
         {

@@ -8,18 +8,24 @@ using UnityEngine;
 namespace GreatVoyage.People
 {
     [Serializable]
-    public sealed class PopulationSnapshot
+    public sealed class PopulationSnapshot : PopulationData
+    {
+        public int aboardCount;
+        public List<ActorRecord> aboard = new();
+        public InventorySnapshot inventory;
+    }
+
+    [Serializable]
+    public class PopulationData
     {
         public int version;
         public string playerId;
-        public int personCount, presetCount, relationCount, voyageCount, participationCount, aboardCount;
+        public int personCount, presetCount, relationCount, voyageCount, participationCount;
         public List<HumanSnapshot> people = new();
         public List<PresetRecord> presets = new();
         public List<RelationRecord> relations = new();
         public List<VoyageRecord> voyages = new();
         public List<ParticipationRecord> history = new();
-        public List<ActorRecord> aboard = new();
-        public InventorySnapshot inventory;
     }
 
     [Serializable]

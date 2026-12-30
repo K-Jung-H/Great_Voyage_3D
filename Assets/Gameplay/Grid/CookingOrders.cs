@@ -185,9 +185,8 @@ namespace GreatVoyage.Grid
                     return false;
             }
 
-            long empty = Output.Capacity - Output.Occupied;
-            long available = empty;
-            available -= SlotsNeeded(candidate, incoming[candidate.Product] + candidate.Recipe.ResultCount, empty);
+            long available = Output.Capacity - Output.Occupied;
+            available -= Output.RequiredEmptySlots(candidate.Product, incoming[candidate.Product] + candidate.Recipe.ResultCount);
             for (int i = 0; i < Seats.Count; i++)
             {
                 var current = Seats[i].Current;
@@ -200,17 +199,10 @@ namespace GreatVoyage.Grid
                 if (!counted)
                 {
                     var order = orders[indices[current]];
-                    available -= SlotsNeeded(order, incoming[order.Product], empty);
+                    available -= Output.RequiredEmptySlots(order.Product, incoming[order.Product]);
                 }
             }
             return available >= 0;
-        }
-
-        private long SlotsNeeded(Order order, long units, long empty)
-        {
-            int stack = order.Recipe.Result.MaxStack;
-            long partial = Output.SpaceFor(order.Product) - empty * stack;
-            return units <= partial ? 0 : (units - partial + stack - 1) / stack;
         }
 
         private int Pick(int seat, int cursor, bool forecast, out bool manual)

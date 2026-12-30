@@ -9,7 +9,8 @@ namespace GreatVoyage
         None,
         ManagementUI,
         ShipEditor,
-        Debug
+        Debug,
+        Persistence
     }
 
     [Flags]
@@ -39,7 +40,7 @@ namespace GreatVoyage
 
         public static IDisposable Pause(PauseType type, PauseTarget targets = PauseTarget.Gameplay)
         {
-            if (type is not (PauseType.ManagementUI or PauseType.ShipEditor or PauseType.Debug))
+            if (type is not (PauseType.ManagementUI or PauseType.ShipEditor or PauseType.Debug or PauseType.Persistence))
                 throw new ArgumentOutOfRangeException(nameof(type));
             if (type == PauseType.Debug && !Debug.isDebugBuild)
                 throw new InvalidOperationException("Debug pause is unavailable.");

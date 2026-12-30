@@ -37,8 +37,25 @@ namespace GreatVoyage.Navigation
         private int nextId;
         internal IReadOnlyList<Member> Members => members;
 
-        internal Member Add(ShipInstance ship, PlanarActor actor, SpriteRenderer visual, People.CrewAffiliation role, GameRule rules)
+        internal static PlanarActor CreateActor(ActorMovementProfile profile)
         {
+            var actor = new GameObject("Crew").AddComponent<PlanarActor>();
+            try
+            {
+                actor.ConfigureMovement(profile);
+                return actor;
+            }
+            catch
+            {
+                actor.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(actor.gameObject);
+                throw;
+            }
+        }
+
+        internal Member Add(ShipInstance ship, PlanarActor actor, ActorSpriteView template, People.CrewAffiliation role, GameRule rules)
+        {
+            var visual = template.CreateVisual(actor, new Color(.35f, 1f, .85f));
             var member = new Member(++nextId, ship, actor, visual, role, rules);
             members.Add(member);
             actor.Disabled += OnActorDisabled;

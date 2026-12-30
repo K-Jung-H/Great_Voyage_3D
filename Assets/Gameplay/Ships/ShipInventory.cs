@@ -79,7 +79,7 @@ namespace GreatVoyage.Ships
                     stores.Add(bag, new Store(this, owner, bag, key));
             }
             Add(owner.Storage, owner.PrimaryKey);
-            Add(owner.FoodStorage, "food");
+            Add(owner.FoodStorage, CookingDefinition.FoodKey);
             Manager?.Changed(owner);
         }
 

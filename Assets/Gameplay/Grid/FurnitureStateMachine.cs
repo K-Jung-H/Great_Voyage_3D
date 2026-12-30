@@ -406,9 +406,7 @@ namespace GreatVoyage.Grid
 
         internal Vector3 LocalSlot(Transform anchor)
         {
-            // 직속 자식은 선박의 월드 이동·회전에 따른 왕복 변환 오차를 피한다.
-            return anchor.parent == Item.transform ? anchor.localPosition :
-                Item.transform.InverseTransformPoint(anchor.position);
+            return Item.Footprint.LocalSlot(anchor);
         }
 
         private WorkRecord Describe(WorkingType state, Transform anchor)
@@ -463,7 +461,7 @@ namespace GreatVoyage.Grid
                 if (slot.state != work.state)
                     continue;
                 designated = true;
-                if (work.hasSlot && (LocalSlot(slot.anchor) - work.localSlot).sqrMagnitude < 1e-6f)
+                if (work.hasSlot && Item.Footprint.Matches(slot.anchor, work.localSlot))
                 {
                     anchor = slot.anchor;
                     return true;
@@ -477,7 +475,7 @@ namespace GreatVoyage.Grid
             if (record.seats != null)
                 foreach (var seat in record.seats)
                     foreach (var slot in Item.Footprint.Slots)
-                        if (slot.anchor && seat.type == slot.state && (seat.point - LocalSlot(slot.anchor)).sqrMagnitude < 1e-6f)
+                        if (slot.anchor && seat.type == slot.state && Item.Footprint.Matches(slot.anchor, seat.point))
                             Designate(slot.anchor, seat.humanId, seat.locked);
             disabled = record.disabled;
             repairRequested = record.repairRequested;
@@ -662,7 +660,7 @@ namespace GreatVoyage.Grid
                     !Permitted(slot.anchor, actor) || fixedSeat && !Designation(slot.anchor).locked)
                     continue;
 
-                if (preferredSlot.HasValue && (LocalSlot(slot.anchor) - preferredSlot.Value).sqrMagnitude < 1e-6f)
+                if (preferredSlot.HasValue && Item.Footprint.Matches(slot.anchor, preferredSlot.Value))
                 {
                     anchor = slot.anchor;
                     break;

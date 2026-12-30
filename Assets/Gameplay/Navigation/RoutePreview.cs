@@ -28,7 +28,7 @@ namespace GreatVoyage.Navigation
         private string status;
         private string hint;
         private ZonePortal[] portals;
-        private GUIStyle label;
+        private GUIStyle label, details;
         private readonly List<Rect> badges = new();
 
         internal void Bind(ZoneSceneLoader owner, ShipInstance vessel)
@@ -488,8 +488,14 @@ namespace GreatVoyage.Navigation
         private static string Describe(CrewGroup.Member member)
         {
             var job = member.Work;
-            if (job.Delivery != null)
-                return job.Delivery;
+            if (job.Order is { } order)
+                return $"{order.State} · {job.Bag.Catalog[order.Item].DisplayName} ×{order.Quantity}";
+            if (job.Pickup is { } drop && drop && !drop.Stack.IsEmpty)
+            {
+                int index = drop.Stack.ItemIndex;
+                long amount = System.Math.Min(job.Bag.SpaceFor(index), Mathf.Min(drop.Stack.Count, member.Human.MaxCarryAmount));
+                return $"Pick up · {job.Bag.Catalog[index].DisplayName} ×{amount}";
+            }
             var actor = member.Movement.Actor;
             if (actor.Assignment is Grid.FishingStateMachine fishing && fishing.Describe(actor) is string phase)
                 return phase;
@@ -504,6 +510,34 @@ namespace GreatVoyage.Navigation
             if (member.StateMachine.Command == CommandType.Autonomous && !member.Movement.Active)
                 return "Rest";
             return member.Movement.Active ? "Move" : "Idle";
+        }
+
+        private string DeliveryRoute(CrewWork job)
+        {
+            if (job.Pickup)
+                return $"\n출발   필드 물품   ID {job.Pickup.InstanceId}\n도착   선원 가방";
+            if (job.Order is not { } order)
+                return "";
+
+            string Endpoint(Items.Inventory inventory)
+            {
+                if (inventory == job.Bag)
+                    return "선원 가방";
+                var store = ship.Inventory.Find(inventory);
+                if (store == null || !store.Owner)
+                    return "등록 해제된 가구";
+                var furniture = store.Owner;
+                string name = furniture.Machine switch
+                {
+                    StorageStateMachine box => box.Label,
+                    FishingStateMachine => "낚시터",
+                    CookingStateMachine => store.Key == "food" ? "화덕 · 음식함" : "화덕 · 재료함",
+                    _ => furniture.Definition.name
+                };
+                return $"{name}   ID {furniture.InstanceId}";
+            }
+
+            return $"\n출발   {Endpoint(order.Source)}\n도착   {Endpoint(order.Destination)}";
         }
 
         private void DrawMember(CrewGroup.Member member, Vector2 position)
@@ -679,6 +713,7 @@ namespace GreatVoyage.Navigation
                 text += $"\n#{selected.Id} {crew.Zone.Id}   [{selected.StateMachine.Command}]   {(selected.Work.Active || selected.StateMachine.Command == CommandType.Autonomous ? Describe(selected) : crew.State)}";
                 if (Debug.isDebugBuild)
                 {
+                    text += DeliveryRoute(selected.Work);
                     var person = selected.Human;
                     text += $"\n{person.Personality}   {needNames[needIndex]} {person.Needs.Value(needTypes[needIndex]):0.#}" +
                         $"   Intent: {selected.StateMachine.DesiredLiving}";
@@ -717,9 +752,20 @@ namespace GreatVoyage.Navigation
             if (crew != null && crew.Destination)
                 text += $"\n{GoalLabel}   Left {actor.RemainingTransfers} stairs / {actor.RemainingCorners} corners";
 
-            float height = label.CalcSize(new GUIContent(text)).y + 14;
+            details ??= new GUIStyle(label)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(10, 10, 7, 7),
+                richText = false,
+                wordWrap = true
+            };
+            var content = new GUIContent(text);
+            float width = Mathf.Min(Screen.width - 24, Mathf.Max(480, details.CalcSize(content).x + 2));
+            float height = details.CalcHeight(content, width);
             float bottom = loader.PlayerInput.ChoosingWork ? 145 : 12;
-            Badge(new Rect(12, Screen.height - height - bottom, Mathf.Min(480, Screen.width - 24), height), text);
+            var panel = new Rect(12, Screen.height - height - bottom, width, height);
+            Fill(panel, new Color(.03f, .075f, .13f, .9f), 5);
+            GUI.Label(panel, content, details);
         }
 
         private string GoalLabel => $"Goal   {crew.Destination.Id}   X {crew.Goal.x:F2}   Z {crew.Goal.z:F2}";

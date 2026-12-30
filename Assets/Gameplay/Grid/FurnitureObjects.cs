@@ -153,6 +153,18 @@ namespace GreatVoyage.Grid
                     }
                 }
             }
+            ShowIn(zone);
+        }
+
+        public void Relocate(ShipCellGrid grid, FurniturePlacement item, FurnitureState.Entry entry, SimulationZone zone)
+        {
+            ApplyPose(grid, item, entry, item.Definition, zone);
+            item.SetLocation(entry, zone);
+            ShowIn(zone);
+        }
+
+        private void ShowIn(SimulationZone zone)
+        {
             if (!subscriptions.ContainsKey(zone))
             {
                 Action<bool> handler = _ => RefreshVisibility(zone);

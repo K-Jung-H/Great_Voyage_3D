@@ -19,6 +19,26 @@ namespace GreatVoyage.Grid
         [SerializeField] private WorkSlot[] slots = System.Array.Empty<WorkSlot>();
         public IReadOnlyList<WorkSlot> Slots => slots;
 
+        internal Vector3 LocalSlot(Transform anchor) => anchor.parent == transform
+            ? anchor.localPosition : transform.InverseTransformPoint(anchor.position);
+
+        internal bool Matches(Transform anchor, Vector3 point) =>
+            (LocalSlot(anchor) - point).sqrMagnitude < 1e-6f;
+
+        internal Transform FindSlot(WorkingType type, Vector3 point)
+        {
+            Transform found = null;
+            foreach (var slot in slots)
+            {
+                if (slot.state != type || !slot.anchor || !Matches(slot.anchor, point))
+                    continue;
+                if (found)
+                    return null;
+                found = slot.anchor;
+            }
+            return found;
+        }
+
         internal bool ValidateSlots(WorkingRequirement[] requirements, out string error)
         {
             error = null;
@@ -43,17 +63,18 @@ namespace GreatVoyage.Grid
                 area = shape;
             }
 
-            var positions = new HashSet<Vector3>();
+            var positions = new List<Vector3>();
             var counts = new Dictionary<WorkingType, int>();
             foreach (var slot in slots)
             {
-                if (!slot.anchor || !slot.anchor.IsChildOf(transform) || !positions.Add(slot.anchor.position) ||
+                if (!slot.anchor || !slot.anchor.IsChildOf(transform) || positions.Exists(p => Matches(slot.anchor, p)) ||
                     area && !Contains(area, slot.anchor.position) || solids.Exists(box => Contains(box, slot.anchor.position)))
                 {
                     error = "Invalid, duplicate, blocked or out-of-area slot: " + slot.state;
                     return false;
                 }
 
+                positions.Add(LocalSlot(slot.anchor));
                 counts.TryGetValue(slot.state, out int count);
                 counts[slot.state] = count + 1;
             }
